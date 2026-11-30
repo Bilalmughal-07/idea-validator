@@ -7,10 +7,14 @@
 - GitHub repository access and empty state verified.
 - Requirement categories, user capabilities, module boundaries, quantitative minimums and verdict
   rules captured in the analysis and traceability matrix.
+- Phase 1 branch implements strict Pydantic contracts, 11 committed JSON Schema snapshots, a
+  FastAPI gateway lifecycle skeleton and a pinned non-root Docker image.
+- Verification passed: 9 pytest tests, Ruff checks, documentation verification, image build and
+  container smoke test for health/readiness/Discover.
 
 ## In progress
 
-- Phase 0 documentation and persistent harness.
+- Phase 1 contracts and gateway foundation; M2 persistence and M11 engine are next.
 
 ## Not yet implemented
 

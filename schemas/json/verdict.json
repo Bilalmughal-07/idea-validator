@@ -1,0 +1,339 @@
+{
+  "$comment": "Generated from Verdict; contract version contracts-v1.",
+  "$defs": {
+    "DimensionName": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "DimensionName",
+      "type": "string"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionName"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Features",
+          "type": "object"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "rubric_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dimension",
+        "score",
+        "confidence",
+        "evidence_ids",
+        "reason",
+        "rubric_version",
+        "model"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "GateResult": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "GateResult",
+      "type": "string"
+    },
+    "SensitivityReport": {
+      "additionalProperties": false,
+      "properties": {
+        "flipped": {
+          "minimum": 0,
+          "title": "Flipped",
+          "type": "integer"
+        },
+        "runs": {
+          "minimum": 0,
+          "title": "Runs",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runs",
+        "flipped"
+      ],
+      "title": "SensitivityReport",
+      "type": "object"
+    },
+    "VerdictGates": {
+      "additionalProperties": false,
+      "properties": {
+        "duplicate": {
+          "$ref": "#/$defs/GateResult"
+        },
+        "evidence": {
+          "$ref": "#/$defs/GateResult"
+        },
+        "feasibility": {
+          "$ref": "#/$defs/GateResult"
+        },
+        "risk": {
+          "$ref": "#/$defs/GateResult"
+        }
+      },
+      "required": [
+        "evidence",
+        "feasibility",
+        "risk",
+        "duplicate"
+      ],
+      "title": "VerdictGates",
+      "type": "object"
+    },
+    "VerdictLabel": {
+      "enum": [
+        "GO",
+        "PIVOT",
+        "NO-GO",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "VerdictLabel",
+      "type": "string"
+    },
+    "VerdictWeights": {
+      "additionalProperties": false,
+      "properties": {
+        "competition": {
+          "minimum": 0,
+          "title": "Competition",
+          "type": "number"
+        },
+        "demand_pain": {
+          "minimum": 0,
+          "title": "Demand Pain",
+          "type": "number"
+        },
+        "differentiation": {
+          "minimum": 0,
+          "title": "Differentiation",
+          "type": "number"
+        },
+        "feasibility": {
+          "minimum": 0,
+          "title": "Feasibility",
+          "type": "number"
+        },
+        "learning": {
+          "minimum": 0,
+          "title": "Learning",
+          "type": "number"
+        },
+        "risk": {
+          "minimum": 0,
+          "title": "Risk",
+          "type": "number"
+        }
+      },
+      "required": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "VerdictWeights",
+      "type": "object"
+    },
+    "WhatWouldMakeGo": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Change",
+          "type": "string"
+        },
+        "new_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "New Score",
+          "type": "number"
+        },
+        "new_verdict": {
+          "$ref": "#/$defs/VerdictLabel"
+        }
+      },
+      "required": [
+        "change",
+        "new_score",
+        "new_verdict"
+      ],
+      "title": "WhatWouldMakeGo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "gates": {
+      "$ref": "#/$defs/VerdictGates"
+    },
+    "idea_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Idea Id",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "score": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Score",
+      "type": "number"
+    },
+    "scores": {
+      "items": {
+        "$ref": "#/$defs/DimensionScore"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "title": "Scores",
+      "type": "array"
+    },
+    "sensitivity": {
+      "$ref": "#/$defs/SensitivityReport"
+    },
+    "stability": {
+      "pattern": "^(STABLE|BORDERLINE)$",
+      "title": "Stability",
+      "type": "string"
+    },
+    "thresholds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Thresholds",
+      "type": "object"
+    },
+    "verdict": {
+      "$ref": "#/$defs/VerdictLabel"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "title": "Versions",
+      "type": "object"
+    },
+    "weakest_dimension": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DimensionName"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "weights": {
+      "$ref": "#/$defs/VerdictWeights"
+    },
+    "what_would_make_go": {
+      "items": {
+        "$ref": "#/$defs/WhatWouldMakeGo"
+      },
+      "title": "What Would Make Go",
+      "type": "array"
+    }
+  },
+  "required": [
+    "idea_id",
+    "version",
+    "run_id",
+    "verdict",
+    "stability",
+    "score",
+    "confidence",
+    "gates",
+    "weights",
+    "thresholds",
+    "scores",
+    "sensitivity",
+    "versions"
+  ],
+  "title": "Verdict",
+  "type": "object"
+}

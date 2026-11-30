@@ -1,10 +1,13 @@
-.PHONY: doctor verify setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
+.PHONY: doctor verify schema-export setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 doctor:
 	python scripts/doctor.py
 
 verify:
 	python scripts/verify_docs.py
+
+schema-export:
+	python -m scripts.export_schemas
 
 setup:
 	python scripts/doctor.py

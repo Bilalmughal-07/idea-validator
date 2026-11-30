@@ -37,8 +37,8 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M13-001 | Project p4 | Traces, budgets, prompt/rubric registry, evaluation, drift, dashboard | AgenticOps | Mandatory | Hanan | 10 | M3,M9,M11 | Trace/replay/metrics/drift evidence | Pending |
 | M14-001 | Project p4 | Protected main, PR workflow, Actions PR checks, Jenkins delivery/nightly | DevOps | Mandatory | Bilal | 1,9 | GitHub access | Green/failing pipeline evidence | Pending |
 | DATA-001 | Guide p4 | Official APIs first, terms/robots, limits, User-Agent, backoff, snapshots | Ethics | Mandatory | Bilal | 4 | M5 | Connector policy tests/docs | Pending |
-| API-001 | Guide p2 | Public/internal endpoints and /health,/ready on every service | API | Mandatory | Hanan | 1,2 | Contracts | OpenAPI/schema tests | Pending |
-| DATA-002 | Guide p1-2 | Shared JSON schemas validate all inter-module inputs/outputs | Contracts | Mandatory | Hanan | 1 | Architecture | Contract test suite | Pending |
+| API-001 | Guide p2 | Public/internal endpoints and /health,/ready on every service | API | Mandatory | Hanan | 1,2 | Contracts | OpenAPI/schema tests | Implemented but unverified |
+| DATA-002 | Guide p1-2 | Shared JSON schemas validate all inter-module inputs/outputs | Contracts | Mandatory | Hanan | 1 | Architecture | Contract test suite | Implemented but unverified |
 | CI-001 | Guide p5 | PR lint/type/unit/UI/retrieval/Docker/scan/manifest checks are required | CI | Mandatory | Bilal | 1,9 | Tests/images | GitHub Actions evidence | Pending |
 | CD-001 | Guide p5-6 | Jenkins build/tag/push/deploy/smoke/nightly, failure stops promotion | CD | Mandatory | Bilal | 9 | Registry/cluster | Jenkins logs/screenshots | Pending |
 | K8S-001 | Guide p6-7 | Deployments, stateful/PVC, CronJobs/Job, ConfigMaps/Secrets, probes/resources | Platform | Mandatory | Bilal | 1,9 | Containers | Manifest/cluster evidence | Pending |

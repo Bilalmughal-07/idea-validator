@@ -1,0 +1,52 @@
+{
+  "$comment": "Generated from EvidenceItem; contract version contracts-v1.",
+  "additionalProperties": false,
+  "properties": {
+    "card_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Card Id",
+      "type": "string"
+    },
+    "evidence_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "quote": {
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Quote",
+      "type": "string"
+    },
+    "retrieved_at": {
+      "format": "date-time",
+      "title": "Retrieved At",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "card_id",
+    "quote",
+    "source",
+    "url",
+    "retrieved_at"
+  ],
+  "title": "EvidenceItem",
+  "type": "object"
+}

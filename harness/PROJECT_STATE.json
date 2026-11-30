@@ -1,7 +1,7 @@
 {
   "project": "idea-validator",
   "course": "CS4032 Software Construction and Development",
-  "phase": 0,
+  "phase": 1,
   "status": "In progress",
   "authoritative_sources": [
     "Project.pdf",
@@ -11,9 +11,10 @@
   "repository": {
     "url": "https://github.com/Bilalmughal-07/idea-validator.git",
     "visibility": "private",
-    "default_branch": "main",
-    "remote_state": "empty repository verified through GitHub metadata",
-    "local_branch_at_baseline": "master"
+    "default_branch": "codex/phase-0-requirements-harness",
+    "intended_default_branch": "main",
+    "remote_state": "baseline pushed; Phase 1 contracts branch under implementation",
+    "local_branch_at_baseline": "codex/phase-1-contracts"
   },
   "members": [
     {
@@ -30,22 +31,28 @@
   ],
   "verified_requirements": [],
   "in_progress": [
-    "REQ-BASELINE-001: establish requirements, plan and harness"
+    "REQ-BASELINE-001: establish requirements, plan and harness",
+    "CONTRACT-001: shared Pydantic and JSON schemas",
+    "CONTRACT-002: gateway API contract and service template"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
-    "Repository branch protection and required-check configuration still needs to be applied"
+    "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Create checklist index and task backlog",
-    "Add repository remote and create the baseline branch/commit",
-    "Define shared JSON schemas and API contracts",
+    "Obtain genuine review for PR #2 and correct GitHub default/protected main",
+    "Implement M11 score types and deterministic gate engine",
+    "Add Postgres/Redis service foundation and migrations",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
   ],
   "last_verified": "2026-12-01",
   "evidence": [
-    "GitHub repository metadata: empty, private, default branch main, admin permission",
+    "GitHub repository metadata: private, admin permission, default branch currently codex/phase-0-requirements-harness",
     "PDF page counts: Project 6, Guide 8",
-    "PDF pages rendered under tmp/pdfs/ and visually inspected"
+    "PDF pages rendered under tmp/pdfs/ and visually inspected",
+    "Phase 1 contract tests: 9 passed",
+    "Ruff lint: passed for schemas, services, tests and scripts",
+    "Gateway image build: passed as idea-validator-gateway:phase1",
+    "Gateway container smoke test: non-root app, health/readiness/discover passed"
   ]
 }

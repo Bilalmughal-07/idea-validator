@@ -9,6 +9,9 @@
 - Local workspace has no commits and is currently on `master`; the two PDFs and temporary render
   output are untracked/ignored according to current state.
 - Requirements analysis, traceability, plans and harness instructions have been created.
+- Phase 1 branch `codex/phase-1-contracts` contains strict contracts, JSON Schema exports, a gateway
+  run lifecycle skeleton and a pinned Dockerfile. The branch passes 9 tests, Ruff, docs verification,
+  image build and non-root container smoke checks.
 
 ## Open decisions / human actions
 
@@ -20,7 +23,7 @@
 
 ## Next executable steps
 
-1. Add checklist index, detailed task backlog, screenshot matrix and submission checklist.
-2. Add `origin` and create a baseline branch/commit for review.
-3. Define shared schemas and the initial service template.
-4. Configure GitHub branch protection and PR checks after the baseline exists.
+1. Push Phase 1 branch and open a PR against `main`.
+2. Implement M11 score types and deterministic gate engine with boundary tests.
+3. Add Postgres/Redis foundation and migrations for M2.
+4. Configure GitHub default branch/protection and PR checks before merging feature work.

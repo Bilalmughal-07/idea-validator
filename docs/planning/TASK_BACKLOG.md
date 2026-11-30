@@ -9,8 +9,8 @@ existence alone.
 | BASE-001 | Add baseline docs, harness and checklists | Hanan | Bilal | docs/hanan/requirements-harness | none | Docs render, JSON parses, status recorded | In progress |
 | BASE-002 | Add repo remote, branch strategy and PR templates | Bilal | Hanan | ci/bilal/repository-foundation | BASE-001 | Remote, templates and workflow documented | Pending |
 | BASE-003 | Protect main and configure required checks | Bilal | Hanan | ci/bilal/branch-protection | BASE-002 | Settings screenshot and API readback | Pending |
-| CONTRACT-001 | Define shared JSON/Pydantic schemas | Hanan | Bilal | feat/hanan/shared-contracts | BASE-001 | All guide examples validate; contract tests | Pending |
-| CONTRACT-002 | Define OpenAPI and internal service contracts | Hanan | Bilal | feat/hanan/api-contracts | CONTRACT-001 | Endpoints and error shapes documented | Pending |
+| CONTRACT-001 | Define shared JSON/Pydantic schemas | Hanan | Bilal | feat/hanan/shared-contracts | BASE-001 | All guide examples validate; contract tests | In progress |
+| CONTRACT-002 | Define OpenAPI and internal service contracts | Hanan | Bilal | feat/hanan/api-contracts | CONTRACT-001 | Endpoints and error shapes documented | In progress |
 | M11-001 | Implement score/dimension/config types | Hanan | Bilal | feat/hanan/m11-types | CONTRACT-001 | Input validation and versioned config | Pending |
 | M11-002 | Implement deterministic gates and verdict mapping | Hanan | Bilal | feat/hanan/m11-verdict | M11-001 | Every gate/threshold boundary tested | Pending |
 | M11-003 | Implement confidence, sensitivity, challenge and what-if | Hanan | Bilal | feat/hanan/m11-stability | M11-002 | Worked example and reproducibility pass | Pending |
