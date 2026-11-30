@@ -9,7 +9,6 @@ from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypeVar
 
 import httpx
 
@@ -23,7 +22,6 @@ from services.collection.src.connectors import (
 from services.collection.src.ingestion import canonicalize_url, stable_id
 from services.collection.src.policy import PolicyViolation, SourcePolicy
 
-T = TypeVar("T")
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "data" / "local" / "corpus" / "cards.jsonl"
 ALLOWED_HOSTS = frozenset({"hacker-news.firebaseio.com", "api.github.com", "dev.to"})
@@ -38,6 +36,21 @@ GITHUB_QUERIES = (
     "open source collaboration",
     "machine learning application",
     "accessibility technology",
+    "developer experience",
+    "remote work software",
+    "cybersecurity startup",
+    "data engineering tool",
+    "creative technology",
+    "community platform",
+    "agriculture technology",
+    "legal technology",
+    "nonprofit technology",
+    "local commerce software",
+    "public sector technology",
+    "privacy software",
+    "language learning application",
+    "supply chain software",
+    "research software",
 )
 DEVTO_TAGS = (
     "startup",
@@ -50,13 +63,24 @@ DEVTO_TAGS = (
     "healthcare",
     "fintech",
     "climate",
+    "security",
+    "data",
+    "career",
+    "mobile",
+    "testing",
+    "python",
+    "javascript",
+    "productmanagement",
+    "womenintech",
+    "careerdev",
+    "devchallenge",
+    "discuss",
 )
 
 
 def collect_items(*, target: int, min_interval: float, timeout: float) -> list[SourceItem]:
     if target < 3:
         raise ValueError("target must allow at least one card per source")
-    source_target = max(1, (target + 2) // 3)
     policy = SourcePolicy(
         allowed_hosts=ALLOWED_HOSTS,
         min_interval_seconds=min_interval,
@@ -68,21 +92,23 @@ def collect_items(*, target: int, min_interval: float, timeout: float) -> list[S
     items: list[SourceItem] = []
 
     def fetch_hacker_news() -> list[SourceItem]:
-        return hacker_news.fetch_top(limit=min(source_target, 500))
+        return hacker_news.fetch_top(limit=min(target, 500))
 
     items.extend(_attempt(fetch_hacker_news))
     for query in GITHUB_QUERIES:
-        if _count_source(items, "github") >= source_target:
+        current_count = len(_deduplicate(items))
+        if current_count >= target:
             break
-        remaining = source_target - _count_source(items, "github")
+        remaining = target - current_count
         def fetch_github(query: str = query, remaining: int = remaining) -> list[SourceItem]:
             return github.search_repositories(query, limit=min(remaining, 100))
 
         items.extend(_attempt(fetch_github))
     for tag in DEVTO_TAGS:
-        if _count_source(items, "dev_to") >= source_target:
+        current_count = len(_deduplicate(items))
+        if current_count >= target:
             break
-        remaining = source_target - _count_source(items, "dev_to")
+        remaining = target - current_count
         def fetch_dev_to(tag: str = tag, remaining: int = remaining) -> list[SourceItem]:
             return dev_to.fetch_articles(tag=tag, limit=min(remaining, 100))
 
