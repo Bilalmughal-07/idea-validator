@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28, #31 and #34 open as drafts; mismatched PR #8 closed",
-    "local_branch_at_baseline": "codex/bilal-corpus-collector-audit",
-    "current_head": "d2357d8",
-    "active_issue": 32,
-    "active_pull_request": 34
+    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28, #31, #34 and #37 open as drafts; mismatched PR #8 closed",
+    "local_branch_at_baseline": "codex/bilal-retrieval-index-evidence",
+    "current_head": "e134260",
+    "active_issue": 35,
+    "active_pull_request": 37
   },
   "members": [
     {
@@ -43,14 +43,15 @@
     "M14/PLATFORM: Bilal CI, Compose and Kubernetes foundation",
     "M14/PLATFORM: Bilal image scanning and Jenkins delivery",
     "M14/PLATFORM: Bilal Kubernetes autoscaling and evidence collection",
-    "M4/M6: Bilal live corpus collection and provenance audit"
+    "M4/M6: Bilal live corpus collection and provenance audit",
+    "M6: Bilal keyword and sparse embedding index"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31 and #34",
+    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34 and #37",
     "Open one Hanan-authored PR for issues #7, #9 and #10 after Hanan authentication",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support",
@@ -82,6 +83,8 @@
     "Kubernetes operations verification: 47 pytest tests, Ruff, fresh non-incremental mypy, docs verification and manifest-only cluster evidence passed; local kubectl dry-run was blocked by protected kubeconfig, and live metrics-server/CNI/rollout/rollback evidence remain unverified",
     "Bilal issues #32 and #33 are open and assigned to Bilalmughal-07; draft PR #34 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/34",
     "Live corpus evidence: 1,500 cards collected from Hacker News (487), GitHub (298), and Dev.to (715); audit passed count, three-source coverage, unique canonical URLs/IDs, provenance, stable IDs, and non-empty text; raw snapshot remains ignored locally",
+    "Bilal issues #35 and #36 are open and assigned to Bilalmughal-07; draft PR #37 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/37",
+    "Live retrieval index evidence: 1,500 cards ingested into 1,526 chunks, 6,256 keyword terms and 1,526 deterministic 256-dimensional vectors; zero duplicate cards; 20-query quality gate remains passing",
     "PR #8 closed because it was opened by Bilal for Hanan-owned commits"
   ]
 }
