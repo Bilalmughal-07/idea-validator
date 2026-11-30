@@ -61,6 +61,11 @@
   bounded `POST /collect`, secret-free `GET /collect/metrics`, and corpus PVC wiring in Compose and
   Kubernetes. API, static, manifest, and collection-image smoke checks pass; live Kubernetes and
   production source-run evidence remain unverified.
+- Bilal-owned issues #50 and #51 are open and assigned to `Bilalmughal-07`; draft PR #52 is open
+  from Bilal and Hanan review is requested. The retrieval service now loads the shared corpus,
+  exposes bounded `POST /search` and `GET /index/status`, returns citation-complete evidence, and
+  fails closed for missing or invalid snapshots. The container loaded the verified 1,500-card
+  snapshot; live Kubernetes evidence remains unverified.
 
 ## Open decisions / human actions
 
@@ -72,7 +77,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46 and #49 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49 and #52 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
