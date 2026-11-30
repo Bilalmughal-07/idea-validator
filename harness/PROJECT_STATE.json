@@ -14,7 +14,10 @@
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
     "remote_state": "baseline pushed; GitHub currently selected the first pushed branch as default",
-    "local_branch_at_baseline": "codex/phase-0-requirements-harness"
+    "local_branch_at_baseline": "codex/phase-0-requirements-harness",
+    "current_head": "bfaebb7",
+    "active_issue": 1,
+    "active_pull_request": 2
   },
   "members": [
     {

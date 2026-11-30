@@ -10,6 +10,8 @@
   pushed branch. The two PDFs are committed as authoritative sources and temporary renders remain
   ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
+- GitHub issue #1 and draft pull request #2 are open; Hanan (`ranahananshafique`) is the requested
+  reviewer. Approval and merge are intentionally pending genuine peer review.
 
 ## Open decisions / human actions
 
