@@ -8,6 +8,7 @@ FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0
 RUN useradd --create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build /install /usr/local
+COPY schemas/ ./schemas/
 COPY services/collection/ ./services/collection/
 COPY services/guardrails/ ./services/guardrails/
 USER app
