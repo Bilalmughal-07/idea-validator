@@ -21,15 +21,20 @@
   Hanan review requested.
 - Bilal issues #19 and #20 are open and assigned to Bilal; draft PR #21 is open from Bilal with
   Hanan review requested.
+- Bilal issues #22, #23 and #24 are open and assigned to Bilal; draft PR #25 is open from Bilal
+  with Hanan review requested.
+- Platform foundation verification passed: 45 pytest tests, Ruff, mypy, documentation verification,
+  Compose config parsing and Kubernetes client dry-run. Live CI, image scanning, Jenkins, CNI
+  enforcement and cluster evidence remain unverified.
 
 ## In progress
 
-- Phase 2 profile foundation, M11 verdict engine, M4/M5/M6 collection foundation, and M6/M7
-  retrieval/trends foundation are implemented but unverified; PostgreSQL/Redis integration, UI, RAG
-  volume, Kubernetes evidence, and workflow integration remain. M8/M12 guardrails and debate are
-  also implemented but unverified.
+- Phase 2 profile foundation, M11 verdict engine, M4/M5/M6 collection foundation, M6/M7
+  retrieval/trends foundation, M8/M12 guardrails/debate, and the M14 platform foundation are
+  implemented but unverified; PostgreSQL/Redis integration, UI, RAG volume, live Kubernetes/CNI
+  evidence, image scanning, Jenkins delivery and workflow integration remain.
 
 ## Not yet implemented
 
-- Discover/Validate workflow, data collection, RAG, agent loop, fine-tuning, UI, deployment and final
-  evidence remain.
+- Discover/Validate workflow, data collection at required volume, fine-tuning, UI, live deployment
+  evidence and final submission evidence remain.
