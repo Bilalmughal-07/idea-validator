@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "Hanan M11 branch pushed; Bilal M4/M5/M6 branch implemented and awaiting Bilal PR creation",
+    "remote_state": "Hanan M11 branch pushed; Bilal M4/M5/M6 branch pushed; draft PR #14 open; mismatched PR #8 closed",
     "local_branch_at_baseline": "codex/bilal-m4-m5-m6-foundation",
-    "current_head": "pending-bilal-commit",
+    "current_head": "f4b0342",
     "active_issue": 11,
-    "active_pull_request": null
+    "active_pull_request": 14
   },
   "members": [
     {
@@ -46,7 +46,7 @@
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Commit and open one Bilal-authored PR for issues #11, #12 and #13",
+    "Obtain Hanan review for Bilal PR #14",
     "Open one Hanan-authored PR for issues #7, #9 and #10 after Hanan authentication",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
@@ -66,6 +66,7 @@
     "Verdict container build and smoke: non-root app, health/readiness and deterministic GO verdict passed",
     "Bilal collection tests: 31 total repository tests passed; Ruff/mypy/schema/docs checks passed",
     "Collection container build and smoke: non-root app, health/readiness, allowed-host and denied-host checks passed",
-    "Draft PR #8 with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/8"
+    "Draft PR #14 opened by Bilal with Hanan reviewer requested for issues #11, #12 and #13: https://github.com/Bilalmughal-07/idea-validator/pull/14",
+    "PR #8 closed because it was opened by Bilal for Hanan-owned commits"
   ]
 }

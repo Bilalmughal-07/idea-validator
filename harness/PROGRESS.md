@@ -13,12 +13,15 @@
   versioned cache keys, metrics, and a pinned non-root profile image.
 - Verification passed: 15 pytest tests, Ruff, mypy, schema export, documentation verification, profile
   image build and container smoke test for auth/profile/health/readiness/metrics.
-- Issue #7 and draft PR #8 are open for the Phase 2 work; Hanan review is requested.
+- Hanan issues #7, #9 and #10 are open and assigned to Hanan; PR #8 was closed because it was opened
+  by Bilal for Hanan-owned commits.
+- Bilal issues #11, #12 and #13 are open and assigned to Bilal; draft PR #14 is open from Bilal with
+  Hanan review requested.
 
 ## In progress
 
-- Phase 2 profile foundation and Phase 1 gateway are implemented but unverified; M11 engine and
-  PostgreSQL/Redis integration are next.
+- Phase 2 profile foundation, M11 verdict engine, and M4/M5/M6 collection foundation are implemented
+  but unverified; PostgreSQL/Redis integration, UI, RAG volume, and Kubernetes evidence remain.
 
 ## Not yet implemented
 
