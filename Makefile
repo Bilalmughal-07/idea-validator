@@ -1,4 +1,4 @@
-.PHONY: doctor verify schema-export verify-cluster collect-corpus audit-corpus build-index-manifest setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
+.PHONY: doctor verify schema-export verify-cluster collect-corpus audit-corpus build-index-manifest build-trend-report setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 PYTHON ?= python
 
@@ -22,6 +22,9 @@ audit-corpus:
 
 build-index-manifest:
 	$(PYTHON) -m scripts.build_index_manifest data/local/corpus/cards.jsonl --output data/local/corpus/index-manifest.json
+
+build-trend-report:
+	$(PYTHON) -m scripts.build_trend_report data/local/corpus/cards.jsonl --output data/local/corpus/trend-report.json
 
 setup:
 	python scripts/doctor.py
