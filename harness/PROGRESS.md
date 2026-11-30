@@ -19,12 +19,15 @@
   Hanan review requested.
 - Bilal issues #15, #16 and #17 are open and assigned to Bilal; draft PR #18 is open from Bilal with
   Hanan review requested.
+- Bilal issues #19 and #20 are open and assigned to Bilal; draft PR #21 is open from Bilal with
+  Hanan review requested.
 
 ## In progress
 
 - Phase 2 profile foundation, M11 verdict engine, M4/M5/M6 collection foundation, and M6/M7
   retrieval/trends foundation are implemented but unverified; PostgreSQL/Redis integration, UI, RAG
-  volume, and Kubernetes evidence remain.
+  volume, Kubernetes evidence, and workflow integration remain. M8/M12 guardrails and debate are
+  also implemented but unverified.
 
 ## Not yet implemented
 

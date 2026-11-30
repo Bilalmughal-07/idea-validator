@@ -22,6 +22,8 @@
   match the Hanan-owned commits.
 - Bilal-owned issues #15, #16 and #17 are open and assigned to `Bilalmughal-07`; draft PR #18 is
   open from Bilal and Hanan review is requested.
+- Bilal-owned issues #19 and #20 are open and assigned to `Bilalmughal-07`; draft PR #21 is open
+  from Bilal and Hanan review is requested.
 
 ## Open decisions / human actions
 
@@ -33,7 +35,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14 and #18 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18 and #21 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Configure GitHub default branch/protection and PR checks before merging feature work.
