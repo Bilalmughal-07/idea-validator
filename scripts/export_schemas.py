@@ -7,6 +7,7 @@ from pathlib import Path
 
 from schemas import (
     ApprovalRequest,
+    ChallengeAdjustment,
     DimensionScore,
     DiscoverRequest,
     EvidenceItem,
@@ -17,6 +18,8 @@ from schemas import (
     TraceRecord,
     ValidateRequest,
     Verdict,
+    VerdictRequest,
+    VerdictThresholds,
 )
 from schemas.version import CONTRACT_VERSION
 
@@ -24,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "schemas" / "json"
 MODELS = {
     "approval-request": ApprovalRequest,
+    "challenge-adjustment": ChallengeAdjustment,
     "dimension-score": DimensionScore,
     "discover-request": DiscoverRequest,
     "evidence-item": EvidenceItem,
@@ -34,6 +38,8 @@ MODELS = {
     "trace-record": TraceRecord,
     "validate-request": ValidateRequest,
     "verdict": Verdict,
+    "verdict-request": VerdictRequest,
+    "verdict-thresholds": VerdictThresholds,
 }
 
 
