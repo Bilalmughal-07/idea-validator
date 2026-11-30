@@ -32,6 +32,12 @@
 - Delivery verification passed: 46 pytest tests, Ruff, fresh non-incremental mypy, schema export and
   documentation verification. Live Trivy, Jenkins, registry, cluster, nightly and rollback evidence
   remain unverified.
+- Bilal issues #29 and #30 are open and assigned to Bilal; draft PR #31 is open from Bilal with
+  Hanan review requested. It adds the gateway HPA, rolling-update policy, and credential-free
+  Kubernetes evidence report.
+- Kubernetes operations verification passed: 47 pytest tests, Ruff, fresh non-incremental mypy,
+  documentation verification, and manifest-only cluster evidence. Local kubectl is blocked by the
+  protected kubeconfig; live metrics-server, CNI, rollout, and rollback evidence remain unverified.
 
 ## In progress
 

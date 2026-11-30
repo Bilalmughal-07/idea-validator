@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25 and #28 open as drafts; mismatched PR #8 closed",
-    "local_branch_at_baseline": "codex/bilal-jenkins-scanning",
-    "current_head": "dd8c7e3",
-    "active_issue": 26,
-    "active_pull_request": 28
+    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28 and #31 open as drafts; mismatched PR #8 closed",
+    "local_branch_at_baseline": "codex/bilal-k8s-ops-evidence",
+    "current_head": "58dfa1e",
+    "active_issue": 29,
+    "active_pull_request": 31
   },
   "members": [
     {
@@ -41,14 +41,15 @@
     "M11-001/M11-002/M11-003: deterministic score, gates, confidence and what-if",
     "M4/M5/M6: Bilal collection policy, connectors and idempotent ingestion",
     "M14/PLATFORM: Bilal CI, Compose and Kubernetes foundation",
-    "M14/PLATFORM: Bilal image scanning and Jenkins delivery"
+    "M14/PLATFORM: Bilal image scanning and Jenkins delivery",
+    "M14/PLATFORM: Bilal Kubernetes autoscaling and evidence collection"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25 and #28",
+    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28 and #31",
     "Open one Hanan-authored PR for issues #7, #9 and #10 after Hanan authentication",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support",
@@ -76,6 +77,8 @@
     "Platform verification: 45 pytest tests, Ruff, mypy, docs verification, Compose config parsing and Kubernetes client dry-run passed; live CI, image scanning, Jenkins, CNI enforcement and cluster evidence remain unverified",
     "Bilal issues #26 and #27 are open and assigned to Bilalmughal-07; draft PR #28 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/28",
     "Platform delivery verification: 46 pytest tests, Ruff, fresh non-incremental mypy, schema export and docs verification passed; live Trivy, Jenkins, registry, cluster, nightly and rollback evidence remain unverified",
+    "Bilal issues #29 and #30 are open and assigned to Bilalmughal-07; draft PR #31 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/31",
+    "Kubernetes operations verification: 47 pytest tests, Ruff, fresh non-incremental mypy, docs verification and manifest-only cluster evidence passed; local kubectl dry-run was blocked by protected kubeconfig, and live metrics-server/CNI/rollout/rollback evidence remain unverified",
     "PR #8 closed because it was opened by Bilal for Hanan-owned commits"
   ]
 }
