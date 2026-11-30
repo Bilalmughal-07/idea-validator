@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from schemas import (
     ApprovalRequest,
+    ChallengeAdjustment,
     DimensionScore,
     DiscoverRequest,
     EvidenceItem,
@@ -24,6 +25,8 @@ from schemas import (
     UserResponse,
     ValidateRequest,
     Verdict,
+    VerdictRequest,
+    VerdictThresholds,
 )
 from schemas.version import CONTRACT_VERSION
 
@@ -31,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "schemas" / "json"
 MODELS: dict[str, type[BaseModel]] = {
     "approval-request": ApprovalRequest,
+    "challenge-adjustment": ChallengeAdjustment,
     "dimension-score": DimensionScore,
     "discover-request": DiscoverRequest,
     "evidence-item": EvidenceItem,
@@ -46,6 +50,8 @@ MODELS: dict[str, type[BaseModel]] = {
     "validate-request": ValidateRequest,
     "verdict": Verdict,
     "user-response": UserResponse,
+    "verdict-request": VerdictRequest,
+    "verdict-thresholds": VerdictThresholds,
 }
 
 
