@@ -4,14 +4,16 @@
 
 - Both authoritative PDFs were extracted completely and all 14 rendered pages were visually
   inspected.
-- The GitHub repository `Bilalmughal-07/idea-validator` is private, empty and accessible with
-  administrative permissions through the connected GitHub integration.
-- Local workspace has no commits and is currently on `master`; the two PDFs and temporary render
-  output are untracked/ignored according to current state.
+- The GitHub repository `Bilalmughal-07/idea-validator` is private and accessible with
+  administrative permissions; the Phase 0 baseline is now pushed.
+- Local workspace has the Phase 0 root commit on `codex/phase-0-requirements-harness`, tracking the
+  pushed branch. The two PDFs are committed as authoritative sources and temporary renders remain
+  ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
 
 ## Open decisions / human actions
 
+- Set the GitHub default branch to `main`; the first pushed branch was selected as the current default.
 - Confirm Hanan's exact GitHub username spelling and both members' roll numbers.
 - Decide whether source PDFs should be kept in the repository or only referenced in local submission
   materials.
@@ -20,7 +22,6 @@
 
 ## Next executable steps
 
-1. Add checklist index, detailed task backlog, screenshot matrix and submission checklist.
-2. Add `origin` and create a baseline branch/commit for review.
-3. Define shared schemas and the initial service template.
-4. Configure GitHub branch protection and PR checks after the baseline exists.
+1. Configure `main` as default and protect it after the initial bootstrap.
+2. Define shared schemas and the initial service template.
+3. Open the first normal PR from the contract branch and obtain genuine peer review.

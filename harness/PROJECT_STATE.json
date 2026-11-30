@@ -11,9 +11,10 @@
   "repository": {
     "url": "https://github.com/Bilalmughal-07/idea-validator.git",
     "visibility": "private",
-    "default_branch": "main",
-    "remote_state": "empty repository verified through GitHub metadata",
-    "local_branch_at_baseline": "master"
+    "default_branch": "codex/phase-0-requirements-harness",
+    "intended_default_branch": "main",
+    "remote_state": "baseline pushed; GitHub currently selected the first pushed branch as default",
+    "local_branch_at_baseline": "codex/phase-0-requirements-harness"
   },
   "members": [
     {
@@ -34,17 +35,17 @@
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
-    "Repository branch protection and required-check configuration still needs to be applied"
+    "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
     "Create checklist index and task backlog",
-    "Add repository remote and create the baseline branch/commit",
+    "Set GitHub default branch to main and configure protection before feature merges",
     "Define shared JSON schemas and API contracts",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
   ],
   "last_verified": "2026-12-01",
   "evidence": [
-    "GitHub repository metadata: empty, private, default branch main, admin permission",
+    "GitHub repository metadata: private, admin permission; baseline branch pushed and default-branch setting needs correction",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected"
   ]

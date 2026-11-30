@@ -4,7 +4,8 @@
 
 - Source PDFs read: 6 + 8 pages.
 - Source PDFs rendered and visually inspected: all pages.
-- GitHub repository access and empty state verified.
+- GitHub repository access and empty state verified; Phase 0 baseline committed and pushed.
+- Initial `main` ref exists, but GitHub's default branch setting still needs correction.
 - Requirement categories, user capabilities, module boundaries, quantitative minimums and verdict
   rules captured in the analysis and traceability matrix.
 
