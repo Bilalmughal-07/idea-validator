@@ -15,7 +15,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | U8 | Project p2 | Challenge claims against evidence | Guardrails | Mandatory | Bilal | 8 | M12,M13 | Accepted/rejected claim tests | Pending |
 | U9 | Project p2 | History and two-idea comparison | Functional | Mandatory | Hanan | 2,8 | DB/version schema | UI and API tests | Pending |
 | U10 | Project p2 | Explain insufficient evidence without guessing | Safety | Mandatory | Bilal | 3,8 | Evidence/confidence gates | Boundary test and UI evidence | Pending |
-| ARCH-001 | Project p2-3 | Each module is containerized and reachable on Kubernetes | Architecture | Mandatory | Bilal | 1,9 | Contracts/images | Manifest validation and cluster smoke test | Pending |
+| ARCH-001 | Project p2-3 | Each module is containerized and reachable on Kubernetes | Architecture | Mandatory | Bilal | 1,9 | Contracts/images | Manifest validation and cluster smoke test | Implemented but unverified |
 | M1-001 | Project p3 | Web UI/API is only entrance; runtime API, validation, rate limits, tests | Module | Mandatory | Hanan | 2,8 | API schemas | Component/integration tests | Pending |
 | M2-001 | Project p3 | Postgres users/profiles/ideas/runs; migrations; layered backend | Data | Mandatory | Hanan | 2 | DB | Migration and repository tests | Implemented but unverified |
 | M2-002 | Project p3 | Redis cache with profile/rubric-aware versioned keys and visible hits | Performance | Mandatory | Hanan | 2,8 | M2 | Cache hit/invalidation test | Implemented but unverified |
@@ -35,14 +35,14 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M11-003 | Project p5 | Weights, thresholds, floor, confidence, challenge, sensitivity, what-if | Core logic | Mandatory | Hanan | 3 | M11-001 | Threshold/sensitivity tests and worked example | Implemented but unverified |
 | M12-001 | Project p4 | Claim check, injection defence, input rail and approval above budget | Security | Mandatory | Bilal | 4,8 | M5,M3 | Poisoned-page and approval tests | Implemented but unverified |
 | M13-001 | Project p4 | Traces, budgets, prompt/rubric registry, evaluation, drift, dashboard | AgenticOps | Mandatory | Hanan | 10 | M3,M9,M11 | Trace/replay/metrics/drift evidence | Pending |
-| M14-001 | Project p4 | Protected main, PR workflow, Actions PR checks, Jenkins delivery/nightly | DevOps | Mandatory | Bilal | 1,9 | GitHub access | Green/failing pipeline evidence | Pending |
+| M14-001 | Project p4 | Protected main, PR workflow, Actions PR checks, Jenkins delivery/nightly | DevOps | Mandatory | Bilal | 1,9 | GitHub access | Green/failing pipeline evidence | Implemented but unverified |
 | DATA-001 | Guide p4 | Official APIs first, terms/robots, limits, User-Agent, backoff, snapshots | Ethics | Mandatory | Bilal | 4 | M5 | Connector policy tests/docs | Pending |
 | API-001 | Guide p2 | Public/internal endpoints and /health,/ready on every service | API | Mandatory | Hanan | 1,2 | Contracts | OpenAPI/schema tests | Implemented but unverified |
 | DATA-002 | Guide p1-2 | Shared JSON schemas validate all inter-module inputs/outputs | Contracts | Mandatory | Hanan | 1 | Architecture | Contract test suite | Implemented but unverified |
-| CI-001 | Guide p5 | PR lint/type/unit/UI/retrieval/Docker/scan/manifest checks are required | CI | Mandatory | Bilal | 1,9 | Tests/images | GitHub Actions evidence | Pending |
+| CI-001 | Guide p5 | PR lint/type/unit/UI/retrieval/Docker/scan/manifest checks are required | CI | Mandatory | Bilal | 1,9 | Tests/images | GitHub Actions evidence | Implemented but unverified |
 | CD-001 | Guide p5-6 | Jenkins build/tag/push/deploy/smoke/nightly, failure stops promotion | CD | Mandatory | Bilal | 9 | Registry/cluster | Jenkins logs/screenshots | Pending |
-| K8S-001 | Guide p6-7 | Deployments, stateful/PVC, CronJobs/Job, ConfigMaps/Secrets, probes/resources | Platform | Mandatory | Bilal | 1,9 | Containers | Manifest/cluster evidence | Pending |
-| K8S-002 | Guide p7 | Default-deny egress; only M5 internet; DNS/service traffic allowed | Security | Mandatory | Bilal | 9 | CNI | Denied/allowed network test | Pending |
+| K8S-001 | Guide p6-7 | Deployments, stateful/PVC, CronJobs/Job, ConfigMaps/Secrets, probes/resources | Platform | Mandatory | Bilal | 1,9 | Containers | Manifest/cluster evidence | Implemented but unverified |
+| K8S-002 | Guide p7 | Default-deny egress; only M5 internet; DNS/service traffic allowed | Security | Mandatory | Bilal | 9 | CNI | Denied/allowed network test | Implemented but unverified |
 | K8S-003 | Guide p6-7 | API autoscaler, rolling update, rollout undo | Platform | Mandatory | Bilal | 9 | Metrics/images | Rollout/rollback evidence | Pending |
 | EVAL-001 | Guide p4,7 | Labelled set, human verdicts, confusion matrix, tune without overfit | Evaluation | Mandatory | Hanan | 10 | M11 | Before/after matrices and labels | Pending |
 | OPS-001 | Guide p4-5 | Replay traces, budgets, drift, dashboard, behaviour tests | Ops | Mandatory | Hanan | 10 | M13 | Replay and behaviour evidence | Pending |

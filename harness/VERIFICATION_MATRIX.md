@@ -12,6 +12,6 @@
 | Agents/guardrails | Bounded debate, claim checks, input rails, approval gate | `tests/agents/`, `tests/guardrails/`, service image smoke logs | Implemented but unverified |
 | Fine-tuning | Dataset audit, training logs, three-model comparison | `jobs/finetune/`, `eval/results/` | Pending |
 | Agents | Replay/behaviour tests and traces | `tests/agents/`, `traces/` | Pending |
-| CI/CD | PR checks, Jenkins green/failing runs | `.github/`, `Jenkinsfile`, screenshots | Pending |
-| Kubernetes | Apply, probes, resources, network denial/allow, rollout/rollback | `k8s/`, `docs/screenshots/` | Pending |
+| CI/CD | PR checks, Jenkins green/failing runs | `.github/`, `Jenkinsfile`, screenshots | Implemented but unverified |
+| Kubernetes | Apply, probes, resources, network denial/allow, rollout/rollback | `k8s/`, `docs/screenshots/` | Implemented but unverified |
 | Submission | Report, screenshots, decisions, AI log, contribution table | `docs/submission/` | Pending |

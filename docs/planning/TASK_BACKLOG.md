@@ -34,10 +34,10 @@ existence alone.
 | M13-001 | Implement trace, budget, replay and metrics | Hanan | Bilal | feat/hanan/m13-agentops | M3-001 | JSONL traces/replay/metrics tests | Pending |
 | E2E-001 | Wire Discover workflow and live UI | Hanan | Bilal | feat/hanan/discover-workflow | M3-001,M8-001 | U2/U3/U4/U9 evidence | Pending |
 | E2E-002 | Wire Validate/challenge/what-if workflow | Hanan | Bilal | feat/hanan/validate-workflow | M3-001,M9-001,M11-003,M12-001 | U5-U10 evidence | Pending |
-| PLATFORM-001 | Add Dockerfiles/Compose and image scanning | Bilal | Hanan | build/bilal/container-foundation | CONTRACT-002 | Pinned, non-root, SHA tags | Pending |
-| PLATFORM-002 | Add GitHub Actions PR pipeline | Bilal | Hanan | ci/bilal/github-actions | PLATFORM-001 | Required checks and failure gate | Pending |
-| PLATFORM-003 | Add Kubernetes manifests and probes | Bilal | Hanan | devops/bilal/kubernetes | PLATFORM-001 | Apply/health/limits/autoscale | Pending |
-| PLATFORM-004 | Add NetworkPolicy and prove denial/allow | Bilal | Hanan | devops/bilal/network-policy | PLATFORM-003 | Non-M5 denied; M5 allowed | Pending |
+| PLATFORM-001 | Add Dockerfiles/Compose and image scanning | Bilal | Hanan | build/bilal/container-foundation | CONTRACT-002 | Pinned, non-root, SHA tags | Implemented but unverified |
+| PLATFORM-002 | Add GitHub Actions PR pipeline | Bilal | Hanan | ci/bilal/github-actions | PLATFORM-001 | Required checks and failure gate | Implemented but unverified |
+| PLATFORM-003 | Add Kubernetes manifests and probes | Bilal | Hanan | devops/bilal/kubernetes | PLATFORM-001 | Apply/health/limits/autoscale | Implemented but unverified |
+| PLATFORM-004 | Add NetworkPolicy and prove denial/allow | Bilal | Hanan | devops/bilal/network-policy | PLATFORM-003 | Non-M5 denied; M5 allowed | Implemented but unverified |
 | PLATFORM-005 | Add Jenkins delivery/nightly/rollback | Bilal | Hanan | ci/bilal/jenkins-delivery | PLATFORM-003 | Green/failing/rollback evidence | Pending |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
