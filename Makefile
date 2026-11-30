@@ -35,7 +35,11 @@ build:
 	docker build --file services/gateway/Dockerfile --tag idea-validator-gateway:local .
 	docker build --file services/profile/Dockerfile --tag idea-validator-profile:local .
 	docker build --file services/collection/Dockerfile --tag idea-validator-collection:local .
+	docker build --file services/retrieval/Dockerfile --tag idea-validator-retrieval:local .
 
-test-e2e eval-rag eval-agents eval-model deploy smoke-test rollback:
+eval-rag:
+	$(PYTHON) -m scripts.evaluate_retrieval
+
+test-e2e eval-agents eval-model deploy smoke-test rollback:
 	@echo "Target '$@' is pending its phase implementation; it will fail closed until then."
 	@exit 1

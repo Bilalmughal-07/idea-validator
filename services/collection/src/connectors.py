@@ -43,6 +43,7 @@ class SourceItem:
     url: str
     text: str
     published_at: datetime | None = None
+    niche_tags: tuple[str, ...] = ()
 
 
 class BaseConnector:

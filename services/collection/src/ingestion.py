@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .connectors import SourceItem
@@ -19,6 +20,8 @@ class CardRecord:
     summary: str
     url: str
     text: str
+    published_at: datetime | None = None
+    niche_tags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,8 @@ class CardIngestionService:
                 summary=item.summary.strip(),
                 url=canonical_url,
                 text=item.text.strip(),
+                published_at=item.published_at,
+                niche_tags=item.niche_tags,
             )
             self.store.cards[card_id] = card
             new_cards += 1

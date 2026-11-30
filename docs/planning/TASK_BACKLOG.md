@@ -21,9 +21,9 @@ existence alone.
 | M4-001 | Implement Hacker News connector via official API | Bilal | Hanan | feat/bilal/m4-hackernews-scout | M5-001 | Fixture, retry and provenance tests | Implemented but unverified |
 | M4-002 | Add GitHub and third permitted source connectors | Bilal | Hanan | feat/bilal/m4-source-connectors | M4-001 | Three-source collection contract | Implemented but unverified |
 | M6I-001 | Implement idempotent card ingestion/dedup/chunking | Bilal | Hanan | feat/bilal/m6i-ingestion | M4-002 | Repeat run creates no duplicates | Implemented but unverified |
-| M6-001 | Implement keyword/semantic/hybrid retrieval | Bilal | Hanan | feat/bilal/m6-hybrid-search | M6I-001 | Evidence IDs and filters returned | Pending |
-| M6-002 | Build 20-query retrieval evaluation/gate | Bilal | Hanan | test/bilal/rag-evaluation | M6-001 | Baseline and failing regression case | Pending |
-| M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Pending |
+| M6-001 | Implement keyword/semantic/hybrid retrieval | Bilal | Hanan | feat/bilal/m6-hybrid-search | M6I-001 | Evidence IDs and filters returned | Implemented but unverified |
+| M6-002 | Build 20-query retrieval evaluation/gate | Bilal | Hanan | test/bilal/rag-evaluation | M6-001 | Baseline and failing regression case | Implemented but unverified |
+| M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Implemented but unverified |
 | M8-001 | Implement ideator/gap analyst/skeptic loop | Bilal | Hanan | feat/bilal/m8-ideation-agents | M6-001,M7-001,M5-001 | Bounded evidence-backed debate replay | Pending |
 | M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | feat/hanan/m9-validation-scorers | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Pending |
 | M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Pending |

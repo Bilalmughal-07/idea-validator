@@ -7,7 +7,8 @@
 | Collection/policy/ingestion | Connector fixtures, policy tests, dedup/chunk tests | `tests/collection/`, collection image smoke logs | Implemented but unverified |
 | Verdict | Unit, boundary, reproducibility, worked example | `tests/verdict/`, verdict image smoke logs | Implemented but unverified |
 | Data collection | Connector fixtures, rate/backoff/security tests, snapshots | `tests/scouts/`, `data/` | Pending |
-| RAG | 20-query retrieval evaluation and regression gate | `eval/retrieval/`, `eval/results/` | Pending |
+| RAG | 20-query retrieval evaluation and regression gate | `eval/retrieval/`, `tests/retrieval/`, retrieval image smoke logs | Implemented but unverified |
+| Trends | Niche/month time series and classification tests | `services/retrieval/src/trends.py`, `tests/retrieval/test_trends.py` | Implemented but unverified |
 | Fine-tuning | Dataset audit, training logs, three-model comparison | `jobs/finetune/`, `eval/results/` | Pending |
 | Agents | Replay/behaviour tests and traces | `tests/agents/`, `traces/` | Pending |
 | CI/CD | PR checks, Jenkins green/failing runs | `.github/`, `Jenkinsfile`, screenshots | Pending |
