@@ -70,6 +70,10 @@
   from Bilal and Hanan review is requested. The guardrails service now exposes typed `POST /check`
   and `POST /approval` contracts for cited claims and above-budget work. API tests and container
   smoke calls pass; live Kubernetes and gateway integration remain unverified.
+- Bilal-owned issues #56 and #57 are open and assigned to `Bilalmughal-07`; draft PR #58 is open
+  from Bilal and Hanan review is requested. The agents service now exposes bounded `POST /debate`
+  and `POST /debate/replay` contracts with deterministic role turns and replay digests. Tests and
+  container smoke calls pass; live Kubernetes and gateway integration remain unverified.
 
 ## Open decisions / human actions
 
@@ -81,7 +85,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52 and #55 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55 and #58 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
