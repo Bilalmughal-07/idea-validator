@@ -1,0 +1,79 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: collection-refresh
+  namespace: idea-validator
+spec:
+  schedule: "17 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: collection
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: collection-refresh
+              image: idea-validator-collection:ci
+              command: ["python", "-m", "scripts.collect_corpus"]
+              args:
+                [
+                  "--target",
+                  "1500",
+                  "--min-interval",
+                  "0.25",
+                  "--output",
+                  "/var/lib/idea-validator/corpus/cards.jsonl",
+                ]
+              volumeMounts:
+                - name: corpus-artifacts
+                  mountPath: /var/lib/idea-validator
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: 1000m, memory: 1Gi}
+          volumes:
+            - name: corpus-artifacts
+              persistentVolumeClaim:
+                claimName: corpus-artifacts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: retrieval-evaluation
+  namespace: idea-validator
+spec:
+  schedule: "47 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app: retrieval
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: retrieval-evaluation
+              image: idea-validator-retrieval:ci
+              command: ["python", "-m", "scripts.evaluate_retrieval"]
+              args: ["--report", "/var/lib/idea-validator/eval/retrieval-baseline.json"]
+              volumeMounts:
+                - name: corpus-artifacts
+                  mountPath: /var/lib/idea-validator
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: 500m, memory: 1Gi}
+          volumes:
+            - name: corpus-artifacts
+              persistentVolumeClaim:
+                claimName: corpus-artifacts

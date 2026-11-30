@@ -9,6 +9,7 @@ RUN useradd --create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build /install /usr/local
 COPY services/collection/ ./services/collection/
+COPY scripts/ ./scripts/
 USER app
 EXPOSE 8000
 ENV PYTHONPATH=/app

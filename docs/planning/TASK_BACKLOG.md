@@ -45,6 +45,8 @@ existence alone.
 | DATA-004 | Add corpus provenance and quality audit | Bilal | Hanan | data/bilal/corpus-collector | DATA-003 | 1,500-card/3-source audit report | Implemented but unverified |
 | RAG-003 | Build keyword and sparse embedding indexes | Bilal | Hanan | rag/bilal/retrieval-index | M6-001 | Index stats and hybrid citations | Implemented but unverified |
 | RAG-004 | Add repeatable retrieval index manifest | Bilal | Hanan | rag/bilal/retrieval-index | RAG-003 | Rebuild manifest and evidence | Implemented but unverified |
+| PLATFORM-008 | Add Kubernetes scheduled collection and evaluation jobs | Bilal | Hanan | devops/bilal/scheduled-jobs | PLATFORM-006,DATA-003 | CronJob success/failure evidence | Implemented but unverified |
+| PLATFORM-009 | Persist corpus and evaluation artifacts on Kubernetes storage | Bilal | Hanan | devops/bilal/scheduled-jobs | PLATFORM-008 | PVC-backed artifact evidence | Implemented but unverified |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |
