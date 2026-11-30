@@ -20,6 +20,7 @@ from services.collection.src.connectors import (
     SourceItem,
 )
 from services.collection.src.ingestion import canonicalize_url, stable_id
+from services.collection.src.metrics import CollectionMetrics
 from services.collection.src.policy import PolicyViolation, SourcePolicy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,7 +79,9 @@ DEVTO_TAGS = (
 )
 
 
-def collect_items(*, target: int, min_interval: float, timeout: float) -> list[SourceItem]:
+def collect_items(
+    *, target: int, min_interval: float, timeout: float, metrics: CollectionMetrics | None = None
+) -> list[SourceItem]:
     if target < 3:
         raise ValueError("target must allow at least one card per source")
     policy = SourcePolicy(
@@ -86,41 +89,55 @@ def collect_items(*, target: int, min_interval: float, timeout: float) -> list[S
         min_interval_seconds=min_interval,
         timeout_seconds=timeout,
     )
-    hacker_news = HackerNewsConnector(policy=policy)
-    github = GitHubConnector(policy=policy)
-    dev_to = DevToConnector(policy=policy)
+    hacker_news = HackerNewsConnector(policy=policy, metrics=metrics)
+    github = GitHubConnector(policy=policy, metrics=metrics)
+    dev_to = DevToConnector(policy=policy, metrics=metrics)
     items: list[SourceItem] = []
 
     def fetch_hacker_news() -> list[SourceItem]:
         return hacker_news.fetch_top(limit=min(target, 500))
 
-    items.extend(_attempt(fetch_hacker_news))
+    items.extend(_attempt(fetch_hacker_news, metrics=metrics, source="hacker_news"))
     for query in GITHUB_QUERIES:
         current_count = len(_deduplicate(items))
-        if current_count >= target:
+        if current_count >= target and _count_source(items, "github") >= 1:
             break
-        remaining = target - current_count
+        remaining = max(1, target - current_count)
         def fetch_github(query: str = query, remaining: int = remaining) -> list[SourceItem]:
             return github.search_repositories(query, limit=min(remaining, 100))
 
-        items.extend(_attempt(fetch_github))
+        items.extend(_attempt(fetch_github, metrics=metrics, source="github"))
     for tag in DEVTO_TAGS:
         current_count = len(_deduplicate(items))
-        if current_count >= target:
+        if current_count >= target and _count_source(items, "dev_to") >= 1:
             break
-        remaining = target - current_count
+        remaining = max(1, target - current_count)
         def fetch_dev_to(tag: str = tag, remaining: int = remaining) -> list[SourceItem]:
             return dev_to.fetch_articles(tag=tag, limit=min(remaining, 100))
 
-        items.extend(replace(item, niche_tags=(tag,)) for item in _attempt(fetch_dev_to))
-    return _deduplicate(items)
+        items.extend(
+            replace(item, niche_tags=(tag,))
+            for item in _attempt(fetch_dev_to, metrics=metrics, source="dev_to")
+        )
+    result = _deduplicate(items)
+    if metrics is not None:
+        metrics.record_cards(seen=len(items), written=len(result))
+    return result
 
 
-def _attempt(fetch: Callable[[], list[SourceItem]], attempts: int = 3) -> list[SourceItem]:
+def _attempt(
+    fetch: Callable[[], list[SourceItem]],
+    *,
+    metrics: CollectionMetrics | None,
+    source: str,
+    attempts: int = 3,
+) -> list[SourceItem]:
     for attempt in range(attempts):
         try:
             return fetch()
         except (ConnectorError, PolicyViolation, httpx.HTTPError):
+            if metrics is not None:
+                metrics.record_failure(source, "collection_attempt")
             if attempt == attempts - 1:
                 return []
             time.sleep(2**attempt)
@@ -174,13 +191,32 @@ def main() -> int:
     parser.add_argument("--min-interval", type=float, default=0.25)
     parser.add_argument("--timeout", type=float, default=10.0)
     parser.add_argument("--allow-partial", action="store_true")
+    parser.add_argument("--metrics-output", type=Path)
     args = parser.parse_args()
-    items = collect_items(target=args.target, min_interval=args.min_interval, timeout=args.timeout)
+    metrics = CollectionMetrics()
+    items = collect_items(
+        target=args.target,
+        min_interval=args.min_interval,
+        timeout=args.timeout,
+        metrics=metrics,
+    )
     count = write_snapshot(items, args.output)
     sources = sorted({item.source for item in items})
+    metrics_report = metrics.as_dict(sources=sources)
+    if args.metrics_output:
+        args.metrics_output.parent.mkdir(parents=True, exist_ok=True)
+        args.metrics_output.write_text(
+            json.dumps(metrics_report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
     print(
         json.dumps(
-            {"cards": count, "sources": sources, "output": str(args.output)}, sort_keys=True
+            {
+                "cards": count,
+                "sources": sources,
+                "output": str(args.output),
+                "metrics": metrics_report,
+            },
+            sort_keys=True,
         )
     )
     if count < args.target and not args.allow_partial:

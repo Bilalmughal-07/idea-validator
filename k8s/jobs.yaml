@@ -30,6 +30,8 @@ spec:
                   "0.25",
                   "--output",
                   "/var/lib/idea-validator/corpus/cards.jsonl",
+                  "--metrics-output",
+                  "/var/lib/idea-validator/corpus/collection-metrics.json",
                 ]
               volumeMounts:
                 - name: corpus-artifacts
