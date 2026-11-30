@@ -1,4 +1,4 @@
-.PHONY: doctor verify schema-export verify-cluster setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
+.PHONY: doctor verify schema-export verify-cluster collect-corpus audit-corpus setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 PYTHON ?= python
 
@@ -13,6 +13,12 @@ schema-export:
 
 verify-cluster:
 	$(PYTHON) scripts/verify_cluster.py --manifest-only
+
+collect-corpus:
+	$(PYTHON) -m scripts.collect_corpus --target 1500
+
+audit-corpus:
+	$(PYTHON) -m scripts.audit_corpus data/local/corpus/cards.jsonl --report data/local/corpus/audit.json
 
 setup:
 	python scripts/doctor.py
