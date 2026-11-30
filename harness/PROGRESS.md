@@ -11,6 +11,7 @@
   FastAPI gateway lifecycle skeleton and a pinned non-root Docker image.
 - Verification passed: 9 pytest tests, Ruff checks, documentation verification, image build and
   container smoke test for health/readiness/Discover.
+- Issue #3 and draft PR #4 are open for the Phase 1 contracts/gateway work; Hanan review is requested.
 
 ## In progress
 

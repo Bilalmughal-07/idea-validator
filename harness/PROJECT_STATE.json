@@ -13,8 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "baseline pushed; Phase 1 contracts branch under implementation",
-    "local_branch_at_baseline": "codex/phase-1-contracts"
+    "remote_state": "baseline pushed; Phase 1 contracts branch pushed and draft PR open",
+    "local_branch_at_baseline": "codex/phase-1-contracts",
+    "current_head": "f840c88",
+    "active_issue": 3,
+    "active_pull_request": 4
   },
   "members": [
     {
@@ -40,7 +43,7 @@
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain genuine review for PR #2 and correct GitHub default/protected main",
+    "Obtain genuine review for PR #4 and correct GitHub default/protected main",
     "Implement M11 score types and deterministic gate engine",
     "Add Postgres/Redis service foundation and migrations",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
