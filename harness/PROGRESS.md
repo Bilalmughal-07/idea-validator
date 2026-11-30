@@ -7,17 +7,20 @@
 - GitHub repository access and empty state verified.
 - Requirement categories, user capabilities, module boundaries, quantitative minimums and verdict
   rules captured in the analysis and traceability matrix.
-- Phase 1 branch implements strict Pydantic contracts, 11 committed JSON Schema snapshots, a
-  FastAPI gateway lifecycle skeleton and a pinned non-root Docker image.
-- Verification passed: 9 pytest tests, Ruff checks, documentation verification, image build and
-  container smoke test for health/readiness/Discover.
-- Issue #3 and draft PR #4 are open for the Phase 1 contracts/gateway work; Hanan review is requested.
+- Phase 1 branch implements strict Pydantic contracts, JSON Schema snapshots, a FastAPI gateway
+  lifecycle skeleton and a pinned non-root Docker image.
+- Phase 2 branch implements auth/profile persistence, a PostgreSQL migration reference, Redis-ready
+  versioned cache keys, metrics, and a pinned non-root profile image.
+- Verification passed: 15 pytest tests, Ruff, mypy, schema export, documentation verification, profile
+  image build and container smoke test for auth/profile/health/readiness/metrics.
+- Issue #7 and draft PR #8 are open for the Phase 2 work; Hanan review is requested.
 
 ## In progress
 
-- Phase 1 contracts and gateway foundation; M2 persistence and M11 engine are next.
+- Phase 2 profile foundation and Phase 1 gateway are implemented but unverified; M11 engine and
+  PostgreSQL/Redis integration are next.
 
 ## Not yet implemented
 
-- All application modules, schemas, tests, data collection, model training, deployments and final
-  evidence.
+- Discover/Validate workflow, data collection, RAG, agent loop, fine-tuning, UI, deployment and final
+  evidence remain.

@@ -1,7 +1,7 @@
 {
   "project": "idea-validator",
   "course": "CS4032 Software Construction and Development",
-  "phase": 1,
+  "phase": 2,
   "status": "In progress",
   "authoritative_sources": [
     "Project.pdf",
@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "baseline pushed; Phase 1 contracts branch pushed and draft PR open",
-    "local_branch_at_baseline": "codex/phase-1-contracts",
-    "current_head": "f840c88",
-    "active_issue": 3,
-    "active_pull_request": 4
+    "remote_state": "baseline pushed; Phase 1 contracts and Phase 2 profile branch pushed; draft PRs open",
+    "local_branch_at_baseline": "codex/phase-2-profile-cache",
+    "current_head": "a537816",
+    "active_issue": 7,
+    "active_pull_request": 8
   },
   "members": [
     {
@@ -36,14 +36,16 @@
   "in_progress": [
     "REQ-BASELINE-001: establish requirements, plan and harness",
     "CONTRACT-001: shared Pydantic and JSON schemas",
-    "CONTRACT-002: gateway API contract and service template"
+    "CONTRACT-002: gateway API contract and service template",
+    "M2-001/M2-002: auth, profile persistence and versioned cache"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain genuine review for PR #4 and correct GitHub default/protected main",
+    "Obtain genuine review for PR #8 and correct GitHub default/protected main",
+    "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Implement M11 score types and deterministic gate engine",
     "Add Postgres/Redis service foundation and migrations",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
@@ -56,6 +58,9 @@
     "Phase 1 contract tests: 9 passed",
     "Ruff lint: passed for schemas, services, tests and scripts",
     "Gateway image build: passed as idea-validator-gateway:phase1",
-    "Gateway container smoke test: non-root app, health/readiness/discover passed"
+    "Gateway container smoke test: non-root app, health/readiness/discover passed",
+    "M2 tests: 15 passed; Ruff/mypy/schema export/docs verification passed",
+    "Profile container build and smoke: non-root app, health/readiness/register/profile/metrics passed",
+    "Draft PR #8 with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/8"
   ]
 }
