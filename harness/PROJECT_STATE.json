@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "baseline pushed; Phase 1 contracts branch pushed and draft PR open",
-    "local_branch_at_baseline": "codex/phase-1-contracts",
-    "current_head": "f840c88",
-    "active_issue": 3,
-    "active_pull_request": 4
+    "remote_state": "Phase 1 contracts branch and Phase 3 verdict branch pushed; draft PRs open",
+    "local_branch_at_baseline": "codex/phase-3-verdict-engine",
+    "current_head": "e3a86d9",
+    "active_issue": 5,
+    "active_pull_request": 6
   },
   "members": [
     {
@@ -36,15 +36,15 @@
   "in_progress": [
     "REQ-BASELINE-001: establish requirements, plan and harness",
     "CONTRACT-001: shared Pydantic and JSON schemas",
-    "CONTRACT-002: gateway API contract and service template"
+    "CONTRACT-002: gateway API contract and service template",
+    "M11-001/M11-002/M11-003: deterministic verdict engine pending review"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain genuine review for PR #4 and correct GitHub default/protected main",
-    "Implement M11 score types and deterministic gate engine",
+    "Obtain genuine review for PR #6 and correct GitHub default/protected main",
     "Add Postgres/Redis service foundation and migrations",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
   ],
@@ -53,9 +53,10 @@
     "GitHub repository metadata: private, admin permission, default branch currently codex/phase-0-requirements-harness",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",
-    "Phase 1 contract tests: 9 passed",
+    "Phase 1 contract and M11 tests: 18 passed",
     "Ruff lint: passed for schemas, services, tests and scripts",
     "Gateway image build: passed as idea-validator-gateway:phase1",
-    "Gateway container smoke test: non-root app, health/readiness/discover passed"
+    "Gateway container smoke test: non-root app, health/readiness/discover passed",
+    "Verdict container smoke test: non-root app, health/readiness/worked-example verdict passed"
   ]
 }

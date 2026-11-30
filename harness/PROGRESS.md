@@ -12,10 +12,11 @@
 - Verification passed: 9 pytest tests, Ruff checks, documentation verification, image build and
   container smoke test for health/readiness/Discover.
 - Issue #3 and draft PR #4 are open for the Phase 1 contracts/gateway work; Hanan review is requested.
+- Issue #5 and draft PR #6 are open for the M11 engine; Hanan review is requested.
 
 ## In progress
 
-- Phase 1 contracts and gateway foundation; M2 persistence and M11 engine are next.
+- Phase 1 contracts/gateway and M11 engine are implemented but awaiting review; M2 persistence/auth is next.
 
 ## Not yet implemented
 

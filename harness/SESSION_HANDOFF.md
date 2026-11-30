@@ -14,6 +14,8 @@
   image build and non-root container smoke checks.
 - GitHub issue #3 and draft PR #4 are open; Hanan (`ranahananshafique`) is the requested reviewer.
   Approval and merge remain pending genuine peer review.
+- GitHub issue #5 and draft PR #6 are open against the contracts branch; Hanan is the requested
+  reviewer for M11. Approval and merge remain pending genuine peer review.
 
 ## Open decisions / human actions
 
@@ -25,7 +27,7 @@
 
 ## Next executable steps
 
-1. Obtain review for PR #4 and correct GitHub default/protected main.
-2. Implement M11 score types and deterministic gate engine with boundary tests.
-3. Add Postgres/Redis foundation and migrations for M2.
+1. Obtain review for PR #6 and correct GitHub default/protected main.
+2. Add Postgres/Redis foundation and migrations for M2.
+3. Implement profile/auth persistence and cache invalidation.
 4. Configure GitHub default branch/protection and PR checks before merging feature work.
