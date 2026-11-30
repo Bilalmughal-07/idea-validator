@@ -4,6 +4,7 @@ from .models import (
     ApprovalDecision,
     ApprovalRequest,
     CardStage,
+    ChallengeAdjustment,
     ComputeAvailability,
     DimensionName,
     DimensionScore,
@@ -26,6 +27,8 @@ from .models import (
     Verdict,
     VerdictGates,
     VerdictLabel,
+    VerdictRequest,
+    VerdictThresholds,
     VerdictWeights,
     WhatWouldMakeGo,
 )
@@ -34,6 +37,7 @@ __all__ = [
     "ApprovalDecision",
     "ApprovalRequest",
     "CardStage",
+    "ChallengeAdjustment",
     "ComputeAvailability",
     "DimensionName",
     "DimensionScore",
@@ -56,6 +60,8 @@ __all__ = [
     "Verdict",
     "VerdictGates",
     "VerdictLabel",
+    "VerdictRequest",
+    "VerdictThresholds",
     "VerdictWeights",
     "WhatWouldMakeGo",
 ]

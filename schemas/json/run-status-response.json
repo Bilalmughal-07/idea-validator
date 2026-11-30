@@ -197,6 +197,14 @@
           "title": "Flipped",
           "type": "integer"
         },
+        "flips": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Flips",
+          "type": "array"
+        },
         "runs": {
           "minimum": 0,
           "title": "Runs",
@@ -218,6 +226,13 @@
           "minimum": 0,
           "title": "Confidence",
           "type": "number"
+        },
+        "gate_explanations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Gate Explanations",
+          "type": "object"
         },
         "gates": {
           "$ref": "#/$defs/VerdictGates"
@@ -258,11 +273,7 @@
           "type": "string"
         },
         "thresholds": {
-          "additionalProperties": {
-            "type": "number"
-          },
-          "title": "Thresholds",
-          "type": "object"
+          "$ref": "#/$defs/VerdictThresholds"
         },
         "verdict": {
           "$ref": "#/$defs/VerdictLabel"
@@ -354,6 +365,41 @@
       ],
       "title": "VerdictLabel",
       "type": "string"
+    },
+    "VerdictThresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "floor": {
+          "default": 1.5,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Floor",
+          "type": "number"
+        },
+        "min_confidence": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Confidence",
+          "type": "number"
+        },
+        "t_go": {
+          "default": 70,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T Go",
+          "type": "number"
+        },
+        "t_no": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T No",
+          "type": "number"
+        }
+      },
+      "title": "VerdictThresholds",
+      "type": "object"
     },
     "VerdictWeights": {
       "additionalProperties": false,
