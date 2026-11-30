@@ -116,6 +116,46 @@ class StudentProfile(StrictModel):
         return cleaned
 
 
+class RegisterRequest(StrictModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=320)
+    password: str = Field(min_length=12, max_length=256)
+
+
+class LoginRequest(StrictModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=320)
+    password: str = Field(min_length=1, max_length=256)
+
+
+class ProfileUpdateRequest(StrictModel):
+    skills: list[str] = Field(min_length=1, max_length=50)
+    hours_per_week: int = Field(ge=1, le=168)
+    weeks_available: int = Field(ge=1, le=520)
+    team_size: int = Field(ge=1, le=100)
+    compute: ComputeAvailability
+    goal: Goal
+    interests: list[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("skills", "interests")
+    @classmethod
+    def non_empty_values(cls, values: list[str]) -> list[str]:
+        cleaned = [value.strip() for value in values]
+        if any(not value for value in cleaned):
+            raise ValueError("list values must not be empty")
+        return cleaned
+
+
+class UserResponse(StrictModel):
+    user_id: str = Field(min_length=1, max_length=128)
+    email: str = Field(min_length=3, max_length=320)
+    created_at: datetime
+
+
+class TokenResponse(StrictModel):
+    access_token: str = Field(min_length=1)
+    token_type: str = "bearer"
+    user: UserResponse
+
+
 class IdeaCard(StrictModel):
     id: str = Field(min_length=1, max_length=128)
     name: str = Field(min_length=1, max_length=200)

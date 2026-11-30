@@ -5,16 +5,23 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from schemas import (
     ApprovalRequest,
     DimensionScore,
     DiscoverRequest,
     EvidenceItem,
     IdeaCard,
+    LoginRequest,
+    ProfileUpdateRequest,
+    RegisterRequest,
     RunEvent,
     RunStatusResponse,
     StudentProfile,
+    TokenResponse,
     TraceRecord,
+    UserResponse,
     ValidateRequest,
     Verdict,
 )
@@ -22,18 +29,23 @@ from schemas.version import CONTRACT_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "schemas" / "json"
-MODELS = {
+MODELS: dict[str, type[BaseModel]] = {
     "approval-request": ApprovalRequest,
     "dimension-score": DimensionScore,
     "discover-request": DiscoverRequest,
     "evidence-item": EvidenceItem,
     "idea-card": IdeaCard,
+    "login-request": LoginRequest,
+    "profile-update-request": ProfileUpdateRequest,
+    "register-request": RegisterRequest,
     "run-event": RunEvent,
     "run-status-response": RunStatusResponse,
     "student-profile": StudentProfile,
+    "token-response": TokenResponse,
     "trace-record": TraceRecord,
     "validate-request": ValidateRequest,
     "verdict": Verdict,
+    "user-response": UserResponse,
 }
 
 

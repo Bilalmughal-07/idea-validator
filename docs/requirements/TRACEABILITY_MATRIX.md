@@ -5,7 +5,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 
 | ID | Source | Requirement | Category | Priority | Owner | Phase | Dependencies | Acceptance / verification | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| U1 | Project p2 | Signup, login, persisted editable profile | Functional/Auth | Mandatory | Hanan | 2 | DB/auth | Auth/profile integration tests and UI evidence | Pending |
+| U1 | Project p2 | Signup, login, persisted editable profile | Functional/Auth | Mandatory | Hanan | 2 | DB/auth | Auth/profile integration tests and UI evidence | Implemented but unverified |
 | U2 | Project p2 | Discover returns ranked ideas with verdict/reason | Functional | Mandatory | Bilal | 8 | M3,M6-M9,M11 | E2E Discover run with citations | Pending |
 | U3 | Project p2 | Live agent, tools and spend | UX/AgenticOps | Mandatory | Hanan | 8 | M1,M3,M13 | SSE/WebSocket trace and UI evidence | Pending |
 | U4 | Project p2 | Approval before expensive work | Security/UX | Mandatory | Bilal | 8 | M3,M12,M13 | Approval/decline tests and screenshot | Pending |
@@ -17,8 +17,8 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | U10 | Project p2 | Explain insufficient evidence without guessing | Safety | Mandatory | Bilal | 3,8 | Evidence/confidence gates | Boundary test and UI evidence | Pending |
 | ARCH-001 | Project p2-3 | Each module is containerized and reachable on Kubernetes | Architecture | Mandatory | Bilal | 1,9 | Contracts/images | Manifest validation and cluster smoke test | Pending |
 | M1-001 | Project p3 | Web UI/API is only entrance; runtime API, validation, rate limits, tests | Module | Mandatory | Hanan | 2,8 | API schemas | Component/integration tests | Pending |
-| M2-001 | Project p3 | Postgres users/profiles/ideas/runs; migrations; layered backend | Data | Mandatory | Hanan | 2 | DB | Migration and repository tests | Pending |
-| M2-002 | Project p3 | Redis cache with profile/rubric-aware versioned keys and visible hits | Performance | Mandatory | Hanan | 2,8 | M2 | Cache hit/invalidation test | Pending |
+| M2-001 | Project p3 | Postgres users/profiles/ideas/runs; migrations; layered backend | Data | Mandatory | Hanan | 2 | DB | Migration and repository tests | Implemented but unverified |
+| M2-002 | Project p3 | Redis cache with profile/rubric-aware versioned keys and visible hits | Performance | Mandatory | Hanan | 2,8 | M2 | Cache hit/invalidation test | Implemented but unverified |
 | M3-001 | Project p3 | Discover/Validate testable state machines with retries/timeouts/budget stop | Orchestration | Mandatory | Hanan | 8 | M1,M12,M13 | State-machine tests and traces | Pending |
 | M4-001 | Project p3 | Scheduled/on-demand collection from at least 3 public sources | Data collection | Mandatory | Bilal | 4 | M5 | Connector tests and CronJob evidence | Pending |
 | M5-001 | Project p3 | Controlled internet exit with allow-list, rate limit, robots, cache, sanitizer | Security | Mandatory | Bilal | 4 | NetworkPolicy | Unit/security tests and cluster denial proof | Pending |

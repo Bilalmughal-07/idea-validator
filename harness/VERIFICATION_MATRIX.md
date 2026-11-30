@@ -3,7 +3,7 @@
 | Area | Planned verification | Evidence location | Status |
 |---|---|---|---|
 | Requirements | Matrix row review against both PDFs | `docs/requirements/TRACEABILITY_MATRIX.md` | In progress |
-| Auth/profile | API/integration/component tests | `tests/`, CI artifacts, screenshots | Pending |
+| Auth/profile | API/integration/component tests | `tests/profile/`, profile image smoke logs, screenshots | Implemented but unverified |
 | Verdict | Unit, boundary, reproducibility, worked example | `tests/verdict/`, `eval/results/` | Pending |
 | Data collection | Connector fixtures, rate/backoff/security tests, snapshots | `tests/scouts/`, `data/` | Pending |
 | RAG | 20-query retrieval evaluation and regression gate | `eval/retrieval/`, `eval/results/` | Pending |

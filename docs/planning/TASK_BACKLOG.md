@@ -14,9 +14,9 @@ existence alone.
 | M11-001 | Implement score/dimension/config types | Hanan | Bilal | feat/hanan/m11-types | CONTRACT-001 | Input validation and versioned config | Pending |
 | M11-002 | Implement deterministic gates and verdict mapping | Hanan | Bilal | feat/hanan/m11-verdict | M11-001 | Every gate/threshold boundary tested | Pending |
 | M11-003 | Implement confidence, sensitivity, challenge and what-if | Hanan | Bilal | feat/hanan/m11-stability | M11-002 | Worked example and reproducibility pass | Pending |
-| M1M2-001 | Create gateway/profile service skeleton | Hanan | Bilal | feat/hanan/core-service-skeleton | CONTRACT-002 | Health/readiness and config tests | Pending |
-| M1M2-002 | Implement auth, profile and migrations | Hanan | Bilal | feat/hanan/auth-profile | M1M2-001 | Register/login/profile integration pass | Pending |
-| M1M2-003 | Implement Redis cache keys/invalidation/history | Hanan | Bilal | feat/hanan/cache-history | M1M2-002 | Profile/rubric-aware cache tests | Pending |
+| M1M2-001 | Create gateway/profile service skeleton | Hanan | Bilal | feat/hanan/core-service-skeleton | CONTRACT-002 | Health/readiness and config tests | Implemented but unverified |
+| M1M2-002 | Implement auth, profile and migrations | Hanan | Bilal | feat/hanan/auth-profile | M1M2-001 | Register/login/profile integration pass | Implemented but unverified |
+| M1M2-003 | Implement Redis cache keys/invalidation/history | Hanan | Bilal | feat/hanan/cache-history | M1M2-002 | Profile/rubric-aware cache tests | Implemented but unverified |
 | M5-001 | Implement allow-list, rate limit, robots and sanitizer | Bilal | Hanan | feat/bilal/m5-tool-policy | CONTRACT-001 | Security/poisoned-text tests | Pending |
 | M4-001 | Implement Hacker News connector via official API | Bilal | Hanan | feat/bilal/m4-hackernews-scout | M5-001 | Fixture, retry and provenance tests | Pending |
 | M4-002 | Add GitHub and third permitted source connectors | Bilal | Hanan | feat/bilal/m4-source-connectors | M4-001 | Three-source collection contract | Pending |

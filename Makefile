@@ -1,5 +1,7 @@
 .PHONY: doctor verify schema-export setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
+PYTHON ?= python
+
 doctor:
 	python scripts/doctor.py
 
@@ -11,12 +13,28 @@ schema-export:
 
 setup:
 	python scripts/doctor.py
-	@echo "Baseline verified. Service dependency installation is added with Phase 1."
+	@echo "Baseline verified. Install requirements-dev.txt before running service checks."
 
 dev:
 	@echo "Development services are not implemented yet; see harness/PROJECT_STATE.json."
 	@exit 1
 
-lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback:
+lint:
+	$(PYTHON) -m ruff check .
+
+typecheck:
+	$(PYTHON) -m mypy schemas services/profile scripts
+
+test:
+	$(PYTHON) -m pytest -q
+
+test-integration:
+	$(PYTHON) -m pytest -q tests/profile tests/gateway
+
+build:
+	docker build --file services/gateway/Dockerfile --tag idea-validator-gateway:local .
+	docker build --file services/profile/Dockerfile --tag idea-validator-profile:local .
+
+test-e2e eval-rag eval-agents eval-model deploy smoke-test rollback:
 	@echo "Target '$@' is pending its phase implementation; it will fail closed until then."
 	@exit 1
