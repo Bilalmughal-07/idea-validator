@@ -34,6 +34,7 @@ test-integration:
 build:
 	docker build --file services/gateway/Dockerfile --tag idea-validator-gateway:local .
 	docker build --file services/profile/Dockerfile --tag idea-validator-profile:local .
+	docker build --file services/collection/Dockerfile --tag idea-validator-collection:local .
 
 test-e2e eval-rag eval-agents eval-model deploy smoke-test rollback:
 	@echo "Target '$@' is pending its phase implementation; it will fail closed until then."

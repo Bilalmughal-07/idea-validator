@@ -4,6 +4,7 @@
 |---|---|---|---|
 | Requirements | Matrix row review against both PDFs | `docs/requirements/TRACEABILITY_MATRIX.md` | In progress |
 | Auth/profile | API/integration/component tests | `tests/profile/`, profile image smoke logs, screenshots | Implemented but unverified |
+| Collection/policy/ingestion | Connector fixtures, policy tests, dedup/chunk tests | `tests/collection/`, collection image smoke logs | Implemented but unverified |
 | Verdict | Unit, boundary, reproducibility, worked example | `tests/verdict/`, verdict image smoke logs | Implemented but unverified |
 | Data collection | Connector fixtures, rate/backoff/security tests, snapshots | `tests/scouts/`, `data/` | Pending |
 | RAG | 20-query retrieval evaluation and regression gate | `eval/retrieval/`, `eval/results/` | Pending |

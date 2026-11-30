@@ -17,10 +17,10 @@ existence alone.
 | M1M2-001 | Create gateway/profile service skeleton | Hanan | Bilal | feat/hanan/core-service-skeleton | CONTRACT-002 | Health/readiness and config tests | Implemented but unverified |
 | M1M2-002 | Implement auth, profile and migrations | Hanan | Bilal | feat/hanan/auth-profile | M1M2-001 | Register/login/profile integration pass | Implemented but unverified |
 | M1M2-003 | Implement Redis cache keys/invalidation/history | Hanan | Bilal | feat/hanan/cache-history | M1M2-002 | Profile/rubric-aware cache tests | Implemented but unverified |
-| M5-001 | Implement allow-list, rate limit, robots and sanitizer | Bilal | Hanan | feat/bilal/m5-tool-policy | CONTRACT-001 | Security/poisoned-text tests | Pending |
-| M4-001 | Implement Hacker News connector via official API | Bilal | Hanan | feat/bilal/m4-hackernews-scout | M5-001 | Fixture, retry and provenance tests | Pending |
-| M4-002 | Add GitHub and third permitted source connectors | Bilal | Hanan | feat/bilal/m4-source-connectors | M4-001 | Three-source collection contract | Pending |
-| M6I-001 | Implement idempotent card ingestion/dedup/chunking | Bilal | Hanan | feat/bilal/m6i-ingestion | M4-002 | Repeat run creates no duplicates | Pending |
+| M5-001 | Implement allow-list, rate limit, robots and sanitizer | Bilal | Hanan | feat/bilal/m5-tool-policy | CONTRACT-001 | Security/poisoned-text tests | Implemented but unverified |
+| M4-001 | Implement Hacker News connector via official API | Bilal | Hanan | feat/bilal/m4-hackernews-scout | M5-001 | Fixture, retry and provenance tests | Implemented but unverified |
+| M4-002 | Add GitHub and third permitted source connectors | Bilal | Hanan | feat/bilal/m4-source-connectors | M4-001 | Three-source collection contract | Implemented but unverified |
+| M6I-001 | Implement idempotent card ingestion/dedup/chunking | Bilal | Hanan | feat/bilal/m6i-ingestion | M4-002 | Repeat run creates no duplicates | Implemented but unverified |
 | M6-001 | Implement keyword/semantic/hybrid retrieval | Bilal | Hanan | feat/bilal/m6-hybrid-search | M6I-001 | Evidence IDs and filters returned | Pending |
 | M6-002 | Build 20-query retrieval evaluation/gate | Bilal | Hanan | test/bilal/rag-evaluation | M6-001 | Baseline and failing regression case | Pending |
 | M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Pending |
