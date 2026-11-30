@@ -38,7 +38,7 @@ existence alone.
 | PLATFORM-002 | Add GitHub Actions PR pipeline | Bilal | Hanan | ci/bilal/github-actions | PLATFORM-001 | Required checks and failure gate | Implemented but unverified |
 | PLATFORM-003 | Add Kubernetes manifests and probes | Bilal | Hanan | devops/bilal/kubernetes | PLATFORM-001 | Apply/health/limits/autoscale | Implemented but unverified |
 | PLATFORM-004 | Add NetworkPolicy and prove denial/allow | Bilal | Hanan | devops/bilal/network-policy | PLATFORM-003 | Non-M5 denied; M5 allowed | Implemented but unverified |
-| PLATFORM-005 | Add Jenkins delivery/nightly/rollback | Bilal | Hanan | ci/bilal/jenkins-delivery | PLATFORM-003 | Green/failing/rollback evidence | Pending |
+| PLATFORM-005 | Add Jenkins delivery/nightly/rollback | Bilal | Hanan | ci/bilal/jenkins-delivery | PLATFORM-003 | Green/failing/rollback evidence | Implemented but unverified |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |

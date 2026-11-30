@@ -40,7 +40,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | API-001 | Guide p2 | Public/internal endpoints and /health,/ready on every service | API | Mandatory | Hanan | 1,2 | Contracts | OpenAPI/schema tests | Implemented but unverified |
 | DATA-002 | Guide p1-2 | Shared JSON schemas validate all inter-module inputs/outputs | Contracts | Mandatory | Hanan | 1 | Architecture | Contract test suite | Implemented but unverified |
 | CI-001 | Guide p5 | PR lint/type/unit/UI/retrieval/Docker/scan/manifest checks are required | CI | Mandatory | Bilal | 1,9 | Tests/images | GitHub Actions evidence | Implemented but unverified |
-| CD-001 | Guide p5-6 | Jenkins build/tag/push/deploy/smoke/nightly, failure stops promotion | CD | Mandatory | Bilal | 9 | Registry/cluster | Jenkins logs/screenshots | Pending |
+| CD-001 | Guide p5-6 | Jenkins build/tag/push/deploy/smoke/nightly, failure stops promotion | CD | Mandatory | Bilal | 9 | Registry/cluster | Jenkins logs/screenshots | Implemented but unverified |
 | K8S-001 | Guide p6-7 | Deployments, stateful/PVC, CronJobs/Job, ConfigMaps/Secrets, probes/resources | Platform | Mandatory | Bilal | 1,9 | Containers | Manifest/cluster evidence | Implemented but unverified |
 | K8S-002 | Guide p7 | Default-deny egress; only M5 internet; DNS/service traffic allowed | Security | Mandatory | Bilal | 9 | CNI | Denied/allowed network test | Implemented but unverified |
 | K8S-003 | Guide p6-7 | API autoscaler, rolling update, rollout undo | Platform | Mandatory | Bilal | 9 | Metrics/images | Rollout/rollback evidence | Pending |

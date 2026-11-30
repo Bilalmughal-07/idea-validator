@@ -1,0 +1,119 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(false)
+    }
+
+    triggers {
+        cron('H 2 * * *')
+    }
+
+    parameters {
+        string(name: 'REGISTRY', defaultValue: 'registry.example.invalid/idea-validator', description: 'Registry/repository prefix supplied by the Jenkins job')
+        choice(name: 'DEPLOY_ENV', choices: ['none', 'staging'], description: 'Deploy only when the staging cluster is explicitly selected')
+        booleanParam(name: 'PUSH_IMAGES', defaultValue: false, description: 'Push images using the configured Jenkins registry credential')
+    }
+
+    environment {
+        SERVICES = 'gateway profile collection retrieval guardrails agents'
+        IMAGE_TAG = "${env.GIT_COMMIT ?: 'local'}"
+    }
+
+    stages {
+        stage('Validate') {
+            steps {
+                sh 'python -m ruff check .'
+                sh 'python -m mypy schemas services scripts'
+                sh 'python -m pytest -q'
+                sh 'python -m scripts.evaluate_retrieval'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh '''
+                    set -eu
+                    for service in ${SERVICES}; do
+                      docker build --file "services/${service}/Dockerfile" \
+                        --tag "${REGISTRY}/${service}:${IMAGE_TAG}" .
+                    done
+                '''
+            }
+        }
+
+        stage('Scan') {
+            steps {
+                sh '''
+                    set -eu
+                    command -v trivy
+                    for service in ${SERVICES}; do
+                      trivy image --ignore-unfixed --severity HIGH,CRITICAL \
+                        --exit-code 1 "${REGISTRY}/${service}:${IMAGE_TAG}"
+                    done
+                '''
+            }
+        }
+
+        stage('Push') {
+            when {
+                expression { return params.PUSH_IMAGES }
+            }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'idea-validator-registry', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
+                    sh '''
+                        set -eu
+                        echo "${REGISTRY_PASSWORD}" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
+                        for service in ${SERVICES}; do
+                          docker push "${REGISTRY}/${service}:${IMAGE_TAG}"
+                        done
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                expression { return params.DEPLOY_ENV == 'staging' }
+            }
+            steps {
+                sh 'kubectl apply -f k8s/'
+                sh 'kubectl -n idea-validator rollout status deployment/gateway --timeout=120s'
+            }
+        }
+
+        stage('Smoke') {
+            when {
+                expression { return params.DEPLOY_ENV == 'staging' }
+            }
+            steps {
+                sh 'kubectl -n idea-validator run smoke --rm --restart=Never --image=curlimages/curl:8.11.1 -- curl --fail http://gateway:8000/health'
+            }
+        }
+
+        stage('Nightly evaluation') {
+            when {
+                triggeredBy 'TimerTrigger'
+            }
+            steps {
+                sh 'python -m scripts.evaluate_retrieval'
+                sh 'python -m pytest -q'
+            }
+        }
+    }
+
+    post {
+        failure {
+            script {
+                if (params.DEPLOY_ENV == 'staging') {
+                    sh 'kubectl -n idea-validator rollout undo deployment/gateway || true'
+                }
+            }
+        }
+        always {
+            sh 'docker image prune --force || true'
+        }
+    }
+}
