@@ -14,3 +14,8 @@ M8 runs a bounded ideator/gap-analyst/skeptic sequence. The loop stops with
 `INSUFFICIENT_EVIDENCE` when fewer than three cited evidence items exist or the skeptic cannot
 support the candidate claim. Every substantive turn carries the candidate evidence IDs, and the
 fixed role order/max-rounds makes replay deterministic.
+
+The agents service exposes bounded `POST /debate` and `POST /debate/replay` contracts. Both return
+the role turns, cited evidence IDs, status, reason, and a canonical replay digest. The request
+limits candidate text, evidence count, and rounds; missing evidence produces
+`INSUFFICIENT_EVIDENCE` rather than an invented claim.
