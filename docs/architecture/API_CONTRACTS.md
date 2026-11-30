@@ -32,7 +32,8 @@ These are required by the Guide and are not yet implemented in the Phase 1 skele
 - M6 `GET /index/status` (implemented with credential-free index counts)
 - M10 `POST /score`
 - M11 `POST /verdict`, `POST /whatif`
-- M12 `POST /check`
+- M12 `POST /check` (implemented with cited-evidence claim checking)
+- M12 `POST /approval` (implemented with explicit above-budget approval)
 - M13 `POST /trace`, `GET /runs/{id}/trace`
 
 All services must expose `/health` and `/ready`. Any contract change requires a versioned schema
