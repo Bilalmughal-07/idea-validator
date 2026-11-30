@@ -1,0 +1,14 @@
+# Verification Matrix
+
+| Area | Planned verification | Evidence location | Status |
+|---|---|---|---|
+| Requirements | Matrix row review against both PDFs | `docs/requirements/TRACEABILITY_MATRIX.md` | In progress |
+| Auth/profile | API/integration/component tests | `tests/`, CI artifacts, screenshots | Pending |
+| Verdict | Unit, boundary, reproducibility, worked example | `tests/verdict/`, `eval/results/` | Pending |
+| Data collection | Connector fixtures, rate/backoff/security tests, snapshots | `tests/scouts/`, `data/` | Pending |
+| RAG | 20-query retrieval evaluation and regression gate | `eval/retrieval/`, `eval/results/` | Pending |
+| Fine-tuning | Dataset audit, training logs, three-model comparison | `jobs/finetune/`, `eval/results/` | Pending |
+| Agents | Replay/behaviour tests and traces | `tests/agents/`, `traces/` | Pending |
+| CI/CD | PR checks, Jenkins green/failing runs | `.github/`, `Jenkinsfile`, screenshots | Pending |
+| Kubernetes | Apply, probes, resources, network denial/allow, rollout/rollback | `k8s/`, `docs/screenshots/` | Pending |
+| Submission | Report, screenshots, decisions, AI log, contribution table | `docs/submission/` | Pending |

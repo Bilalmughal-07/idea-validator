@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.token
+
+# Local runtime data
+tmp/
+data/local/
+traces/local/
+eval/results/local/
+*.sqlite3
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Model artifacts and archives
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.zip
