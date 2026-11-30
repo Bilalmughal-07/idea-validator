@@ -6,7 +6,7 @@
   inspected.
 - The GitHub repository `Bilalmughal-07/idea-validator` is private and accessible with
   administrative permissions; the baseline and Phase 1 branches are pushed.
-- Local workspace is on `codex/bilal-retrieval-index-evidence`, tracking the pushed branch. The two PDFs are
+- Local workspace is on `codex/bilal-k8s-scheduled-artifacts`, tracking the pushed branch. The two PDFs are
   committed as authoritative sources and temporary renders remain ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
 - Phase 1 branch `codex/phase-1-contracts` contains strict contracts, JSON Schema exports, a gateway
@@ -44,6 +44,10 @@
   from Bilal and Hanan review is requested. The retrieval index rebuild produced 1,526 chunks,
   6,256 keyword terms, and 1,526 deterministic vectors with zero duplicate cards; the 20-query
   quality gate remains passing.
+- Bilal-owned issues #38 and #39 are open and assigned to `Bilalmughal-07`; draft PR #40 is open
+  from Bilal and Hanan review is requested. The branch adds collection/evaluation CronJobs and a
+  PVC; 26-manifest evidence and scheduled-command container smoke checks pass, but live CronJob,
+  PVC, and cluster evidence remain unverified.
 
 ## Open decisions / human actions
 
@@ -55,7 +59,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34 and #37 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37 and #40 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.

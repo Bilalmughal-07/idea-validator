@@ -45,6 +45,10 @@
 - Bilal issues #35 and #36 are open and assigned to Bilal; draft PR #37 is open from Bilal with
   Hanan review requested. The retrieval index rebuild produced 1,526 chunks, 6,256 keyword terms,
   and 1,526 deterministic vectors with zero duplicate cards; the 20-query quality gate remains passing.
+- Bilal issues #38 and #39 are open and assigned to Bilal; draft PR #40 is open from Bilal with
+  Hanan review requested. The branch adds collection/evaluation CronJobs and a PVC; 26-manifest
+  evidence and scheduled-command container smoke checks pass, while live CronJob/PVC/cluster evidence
+  remains unverified.
 
 ## In progress
 
