@@ -1,0 +1,395 @@
+{
+  "$comment": "Generated from VerdictRequest; contract version contracts-v1.",
+  "$defs": {
+    "ChallengeAdjustment": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence_reduction": {
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Confidence Reduction",
+          "type": "number"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionName"
+        },
+        "score_reduction": {
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Score Reduction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dimension",
+        "score_reduction",
+        "confidence_reduction"
+      ],
+      "title": "ChallengeAdjustment",
+      "type": "object"
+    },
+    "ComputeAvailability": {
+      "enum": [
+        "laptop",
+        "free_gpu",
+        "paid"
+      ],
+      "title": "ComputeAvailability",
+      "type": "string"
+    },
+    "DimensionName": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "DimensionName",
+      "type": "string"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionName"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Features",
+          "type": "object"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "rubric_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dimension",
+        "score",
+        "confidence",
+        "evidence_ids",
+        "reason",
+        "rubric_version",
+        "model"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "StudentProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "compute": {
+          "$ref": "#/$defs/ComputeAvailability"
+        },
+        "goal": {
+          "$ref": "#/$defs/Goal"
+        },
+        "hours_per_week": {
+          "maximum": 168,
+          "minimum": 1,
+          "title": "Hours Per Week",
+          "type": "integer"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Interests",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Skills",
+          "type": "array"
+        },
+        "team_size": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Team Size",
+          "type": "integer"
+        },
+        "user_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "User Id",
+          "type": "string"
+        },
+        "weeks_available": {
+          "maximum": 520,
+          "minimum": 1,
+          "title": "Weeks Available",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user_id",
+        "skills",
+        "hours_per_week",
+        "weeks_available",
+        "team_size",
+        "compute",
+        "goal"
+      ],
+      "title": "StudentProfile",
+      "type": "object"
+    },
+    "VerdictThresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "floor": {
+          "default": 1.5,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Floor",
+          "type": "number"
+        },
+        "min_confidence": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Confidence",
+          "type": "number"
+        },
+        "t_go": {
+          "default": 70,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T Go",
+          "type": "number"
+        },
+        "t_no": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "T No",
+          "type": "number"
+        }
+      },
+      "title": "VerdictThresholds",
+      "type": "object"
+    },
+    "VerdictWeights": {
+      "additionalProperties": false,
+      "properties": {
+        "competition": {
+          "minimum": 0,
+          "title": "Competition",
+          "type": "number"
+        },
+        "demand_pain": {
+          "minimum": 0,
+          "title": "Demand Pain",
+          "type": "number"
+        },
+        "differentiation": {
+          "minimum": 0,
+          "title": "Differentiation",
+          "type": "number"
+        },
+        "feasibility": {
+          "minimum": 0,
+          "title": "Feasibility",
+          "type": "number"
+        },
+        "learning": {
+          "minimum": 0,
+          "title": "Learning",
+          "type": "number"
+        },
+        "risk": {
+          "minimum": 0,
+          "title": "Risk",
+          "type": "number"
+        }
+      },
+      "required": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "VerdictWeights",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accepted_challenges": {
+      "items": {
+        "$ref": "#/$defs/ChallengeAdjustment"
+      },
+      "maxItems": 100,
+      "title": "Accepted Challenges",
+      "type": "array"
+    },
+    "duplicate_product": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duplicate Product"
+    },
+    "engine_version": {
+      "default": "m11@v1",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "estimated_build_hours": {
+      "minimum": 0,
+      "title": "Estimated Build Hours",
+      "type": "number"
+    },
+    "evidence_platforms": {
+      "minimum": 0,
+      "title": "Evidence Platforms",
+      "type": "integer"
+    },
+    "evidence_sources": {
+      "minimum": 0,
+      "title": "Evidence Sources",
+      "type": "integer"
+    },
+    "idea_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Idea Id",
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/StudentProfile"
+    },
+    "risk_blocker": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk Blocker"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "same_user_duplicate": {
+      "default": false,
+      "title": "Same User Duplicate",
+      "type": "boolean"
+    },
+    "scores": {
+      "items": {
+        "$ref": "#/$defs/DimensionScore"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "title": "Scores",
+      "type": "array"
+    },
+    "thresholds": {
+      "$ref": "#/$defs/VerdictThresholds"
+    },
+    "version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "weights": {
+      "$ref": "#/$defs/VerdictWeights"
+    }
+  },
+  "required": [
+    "idea_id",
+    "run_id",
+    "profile",
+    "scores",
+    "weights",
+    "evidence_sources",
+    "evidence_platforms",
+    "estimated_build_hours"
+  ],
+  "title": "VerdictRequest",
+  "type": "object"
+}

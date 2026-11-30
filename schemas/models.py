@@ -199,6 +199,12 @@ class DimensionScore(StrictModel):
         return values
 
 
+class ChallengeAdjustment(StrictModel):
+    dimension: DimensionName
+    score_reduction: float = Field(ge=0, le=0.5)
+    confidence_reduction: float = Field(ge=0, le=0.1)
+
+
 class VerdictWeights(StrictModel):
     demand_pain: float = Field(ge=0)
     competition: float = Field(ge=0)
@@ -211,6 +217,19 @@ class VerdictWeights(StrictModel):
     def weights_must_sum_to_100(self) -> Self:
         if abs(sum(self.model_dump().values()) - 100) > 1e-6:
             raise ValueError("verdict weights must sum to 100")
+        return self
+
+
+class VerdictThresholds(StrictModel):
+    t_go: float = Field(default=70, ge=0, le=100)
+    t_no: float = Field(default=50, ge=0, le=100)
+    floor: float = Field(default=1.5, ge=0, le=5)
+    min_confidence: float = Field(default=0.5, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def thresholds_must_be_ordered(self) -> Self:
+        if self.t_no > self.t_go:
+            raise ValueError("t_no must not exceed t_go")
         return self
 
 
@@ -230,6 +249,7 @@ class WhatWouldMakeGo(StrictModel):
 class SensitivityReport(StrictModel):
     runs: int = Field(ge=0)
     flipped: int = Field(ge=0)
+    flips: list[str] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
     def flipped_cannot_exceed_runs(self) -> Self:
@@ -247,13 +267,40 @@ class Verdict(StrictModel):
     score: float = Field(ge=0, le=100)
     confidence: float = Field(ge=0, le=1)
     gates: VerdictGates
+    gate_explanations: dict[str, str] = Field(default_factory=dict)
     weights: VerdictWeights
-    thresholds: dict[str, float]
+    thresholds: VerdictThresholds
     scores: list[DimensionScore] = Field(min_length=6, max_length=6)
     weakest_dimension: DimensionName | None = None
     what_would_make_go: list[WhatWouldMakeGo] = Field(default_factory=list)
     sensitivity: SensitivityReport
     versions: dict[str, str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def scores_must_cover_each_dimension(self) -> Self:
+        names = [score.dimension for score in self.scores]
+        expected = set(DimensionName)
+        if set(names) != expected or len(names) != len(expected):
+            raise ValueError("scores must contain each of the six dimensions exactly once")
+        return self
+
+
+class VerdictRequest(StrictModel):
+    idea_id: str = Field(min_length=1, max_length=128)
+    version: int = Field(default=1, ge=1)
+    run_id: str = Field(min_length=1, max_length=128)
+    profile: StudentProfile
+    scores: list[DimensionScore] = Field(min_length=6, max_length=6)
+    weights: VerdictWeights
+    thresholds: VerdictThresholds = Field(default_factory=VerdictThresholds)
+    evidence_sources: int = Field(ge=0)
+    evidence_platforms: int = Field(ge=0)
+    estimated_build_hours: float = Field(ge=0)
+    risk_blocker: str | None = Field(default=None, max_length=2_000)
+    same_user_duplicate: bool = False
+    duplicate_product: str | None = Field(default=None, max_length=2_000)
+    accepted_challenges: list[ChallengeAdjustment] = Field(default_factory=list, max_length=100)
+    engine_version: str = Field(default="m11@v1", min_length=1, max_length=128)
 
     @model_validator(mode="after")
     def scores_must_cover_each_dimension(self) -> Self:
