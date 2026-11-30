@@ -74,6 +74,10 @@
   Hanan review requested. The agents service now exposes bounded debate and replay APIs with stable
   digests. Verification passed: 68 pytest tests, Ruff, mypy, docs, manifest audit, Compose config,
   agents image build, and container-backed debate/replay calls.
+- Bilal issues #59 and #60 are open and assigned to Bilal; draft PR #61 is open from Bilal with
+  Hanan review requested. The collection service now exposes policy-bound fetch and safe fetch
+  metrics. Verification passed: 72 pytest tests, Ruff, mypy, docs, manifest audit, Compose config,
+  collection image build, transport-isolation, cache/rate-limit/sanitizer, and container boundary checks.
 
 ## In progress
 
