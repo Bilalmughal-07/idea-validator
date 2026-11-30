@@ -53,6 +53,9 @@
   Hanan review requested. The branch adds the public API terms/robots record and secret-free run
   metrics; a live bounded three-source probe passed, while scheduled metrics and live NetworkPolicy
   evidence remain unverified.
+- Bilal issues #44 and #45 are open and assigned to Bilal; draft PR #46 is open from Bilal with
+  Hanan review requested. The corpus-backed M7 report rebuilt 1,500 cards with deterministic tags
+  and monthly classifications; its November timestamp concentration is recorded as a limitation.
 
 ## In progress
 
