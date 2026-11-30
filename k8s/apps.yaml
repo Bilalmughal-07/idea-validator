@@ -5,6 +5,10 @@ metadata:
   namespace: idea-validator
 spec:
   replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: gateway}}
   template:
     metadata: {labels: {app: gateway}}
@@ -29,6 +33,10 @@ kind: Deployment
 metadata: {name: profile, namespace: idea-validator}
 spec:
   replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: profile}}
   template:
     metadata: {labels: {app: profile}}
@@ -59,6 +67,10 @@ kind: Deployment
 metadata: {name: collection, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: collection}}
   template:
     metadata: {labels: {app: collection}}
@@ -83,6 +95,10 @@ kind: Deployment
 metadata: {name: retrieval, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: retrieval}}
   template:
     metadata: {labels: {app: retrieval}}
@@ -107,6 +123,10 @@ kind: Deployment
 metadata: {name: guardrails, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: guardrails}}
   template:
     metadata: {labels: {app: guardrails}}
@@ -131,6 +151,10 @@ kind: Deployment
 metadata: {name: agents, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: agents}}
   template:
     metadata: {labels: {app: agents}}

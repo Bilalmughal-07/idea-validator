@@ -42,6 +42,11 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
         assert "readinessProbe" in container
         assert "livenessProbe" in container
         assert "resources" in container
+        assert deployment["spec"]["strategy"]["type"] == "RollingUpdate"
+        assert deployment["spec"]["revisionHistoryLimit"] == 3
+
+    hpas = [document for document in documents if document.get("kind") == "HorizontalPodAutoscaler"]
+    assert any(document["metadata"]["name"] == "gateway" for document in hpas)
 
 
 def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
@@ -53,3 +58,18 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "cron('H 2 * * *')" in jenkinsfile
     assert "kubectl -n idea-validator rollout undo deployment/gateway" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
+
+
+def test_cluster_evidence_script_manifest_mode() -> None:
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "scripts/verify_cluster.py", "--manifest-only"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert '"gateway_hpa_present": true' in result.stdout
+    assert '"rolling_update_complete": true' in result.stdout

@@ -43,7 +43,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | CD-001 | Guide p5-6 | Jenkins build/tag/push/deploy/smoke/nightly, failure stops promotion | CD | Mandatory | Bilal | 9 | Registry/cluster | Jenkins logs/screenshots | Implemented but unverified |
 | K8S-001 | Guide p6-7 | Deployments, stateful/PVC, CronJobs/Job, ConfigMaps/Secrets, probes/resources | Platform | Mandatory | Bilal | 1,9 | Containers | Manifest/cluster evidence | Implemented but unverified |
 | K8S-002 | Guide p7 | Default-deny egress; only M5 internet; DNS/service traffic allowed | Security | Mandatory | Bilal | 9 | CNI | Denied/allowed network test | Implemented but unverified |
-| K8S-003 | Guide p6-7 | API autoscaler, rolling update, rollout undo | Platform | Mandatory | Bilal | 9 | Metrics/images | Rollout/rollback evidence | Pending |
+| K8S-003 | Guide p6-7 | API autoscaler, rolling update, rollout undo | Platform | Mandatory | Bilal | 9 | Metrics/images | Rollout/rollback evidence | Implemented but unverified |
 | EVAL-001 | Guide p4,7 | Labelled set, human verdicts, confusion matrix, tune without overfit | Evaluation | Mandatory | Hanan | 10 | M11 | Before/after matrices and labels | Pending |
 | OPS-001 | Guide p4-5 | Replay traces, budgets, drift, dashboard, behaviour tests | Ops | Mandatory | Hanan | 10 | M13 | Replay and behaviour evidence | Pending |
 | GIT-001 | Guide p3 | Protected main, one issue/task, focused branches, conventional commits | Collaboration | Mandatory | Bilal | 1 | Repo access | Settings/history evidence | Pending |

@@ -1,0 +1,162 @@
+"""Validate Kubernetes manifests or collect bounded live-cluster evidence."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import yaml  # type: ignore[import-untyped]
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST_DIR = ROOT / "k8s"
+REQUIRED_KINDS = {"Namespace", "ConfigMap", "Secret", "Deployment", "StatefulSet", "Service"}
+REQUIRED_POLICIES = {"default-deny-egress", "allow-dns-and-internal-services"}
+
+
+def load_manifests(manifest_dir: Path = MANIFEST_DIR) -> list[dict[str, Any]]:
+    documents: list[dict[str, Any]] = []
+    for path in sorted(manifest_dir.glob("*.yaml")):
+        for document in yaml.safe_load_all(path.read_text(encoding="utf-8")):
+            if isinstance(document, dict):
+                documents.append(document)
+    return documents
+
+
+def manifest_report(documents: list[dict[str, Any]]) -> dict[str, Any]:
+    kinds = Counter(str(document.get("kind", "")) for document in documents)
+    names = {
+        str(document.get("metadata", {}).get("name", ""))
+        for document in documents
+        if isinstance(document.get("metadata"), dict)
+    }
+    deployments = [
+        document
+        for document in documents
+        if document.get("kind") == "Deployment"
+        and isinstance(document.get("metadata"), dict)
+        and document["metadata"].get("name") != "redis"
+    ]
+    probe_complete = all(
+        isinstance(document.get("spec"), dict)
+        and isinstance(document["spec"].get("template"), dict)
+        and isinstance(document["spec"]["template"].get("spec"), dict)
+        and isinstance(document["spec"]["template"]["spec"].get("containers"), list)
+        and all(
+            isinstance(container, dict)
+            and {"readinessProbe", "livenessProbe", "resources"} <= set(container)
+            for container in document["spec"]["template"]["spec"]["containers"]
+        )
+        for document in deployments
+    )
+    rollout_complete = all(
+        isinstance(document.get("spec"), dict)
+        and document["spec"].get("revisionHistoryLimit") == 3
+        and isinstance(document["spec"].get("strategy"), dict)
+        and document["spec"]["strategy"].get("type") == "RollingUpdate"
+        for document in deployments
+    )
+    service_names = {
+        str(document.get("metadata", {}).get("name", ""))
+        for document in documents
+        if document.get("kind") == "Service" and isinstance(document.get("metadata"), dict)
+    }
+    policy_names = {
+        str(document.get("metadata", {}).get("name", ""))
+        for document in documents
+        if document.get("kind") == "NetworkPolicy"
+        and isinstance(document.get("metadata"), dict)
+    }
+    hpa_present = "gateway" in names and any(
+        document.get("kind") == "HorizontalPodAutoscaler"
+        and isinstance(document.get("metadata"), dict)
+        and document["metadata"].get("name") == "gateway"
+        for document in documents
+    )
+    return {
+        "manifest_count": len(documents),
+        "kinds": dict(sorted(kinds.items())),
+        "required_kinds_present": REQUIRED_KINDS <= set(kinds),
+        "service_names": sorted(service_names),
+        "required_services_present": {
+            "gateway",
+            "profile",
+            "collection",
+            "retrieval",
+            "guardrails",
+            "agents",
+        }
+        <= service_names,
+        "required_policies_present": REQUIRED_POLICIES <= policy_names,
+        "application_probes_complete": probe_complete,
+        "rolling_update_complete": rollout_complete,
+        "gateway_hpa_present": hpa_present,
+    }
+
+
+def run_kubectl(arguments: list[str]) -> dict[str, Any]:
+    completed = subprocess.run(
+        ["kubectl", *arguments], capture_output=True, text=True, check=False
+    )
+    return {
+        "command": "kubectl " + " ".join(arguments),
+        "returncode": completed.returncode,
+        "output": (completed.stdout + completed.stderr).strip(),
+    }
+
+
+def live_report(namespace: str) -> dict[str, Any]:
+    if shutil.which("kubectl") is None:
+        raise RuntimeError("kubectl is required for live evidence; use --manifest-only locally")
+    commands = [
+        ["apply", "--dry-run=client", "-f", str(MANIFEST_DIR)],
+        [
+            "-n",
+            namespace,
+            "get",
+            "deployments,statefulsets,pods,services,endpoints,hpa,networkpolicy",
+        ],
+        ["-n", namespace, "rollout", "status", "deployment/gateway", "--timeout=120s"],
+    ]
+    results = [run_kubectl(command) for command in commands]
+    return {"mode": "live", "namespace": namespace, "commands": results}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest-only", action="store_true")
+    parser.add_argument("--namespace", default="idea-validator")
+    args = parser.parse_args()
+
+    report = manifest_report(load_manifests())
+    report["mode"] = "manifest-only"
+    if args.manifest_only:
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return int(
+            not all(
+                report[key]
+                for key in (
+                    "required_kinds_present",
+                    "required_services_present",
+                    "required_policies_present",
+                    "application_probes_complete",
+                    "rolling_update_complete",
+                    "gateway_hpa_present",
+                )
+            )
+        )
+
+    try:
+        live = live_report(args.namespace)
+    except RuntimeError as exc:
+        parser.error(str(exc))
+    print(json.dumps({"manifests": report, "live": live}, indent=2, sort_keys=True))
+    return int(any(result["returncode"] != 0 for result in live["commands"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
