@@ -18,3 +18,7 @@ ignored by Git and must be handled under the course's submission/retention rules
 Collection runs can write a secret-free JSON metrics report with `--metrics-output`; it records
 source request/cache/success/failure counts and card deduplication counts, but never response bodies,
 tokens, passwords, or private identifiers.
+
+The M5 `POST /fetch` boundary uses the same controls for on-demand reads. `GET /fetch/metrics`
+reports only request, cache, network, success, and failure counters; it does not return fetched
+content.

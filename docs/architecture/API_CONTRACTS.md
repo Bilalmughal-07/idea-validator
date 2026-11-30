@@ -27,7 +27,7 @@ These are required by the Guide and are not yet implemented in the Phase 1 skele
 
 ## Planned internal endpoints
 
-- M5 `POST /fetch`
+- M5 `POST /fetch` and `GET /fetch/metrics` (implemented behind the source policy boundary)
 - M6 `POST /search` (implemented with bounded filters, retrieval version, and citations)
 - M6 `GET /index/status` (implemented with credential-free index counts)
 - M10 `POST /score`
