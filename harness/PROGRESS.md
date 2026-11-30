@@ -26,13 +26,19 @@
 - Platform foundation verification passed: 45 pytest tests, Ruff, mypy, documentation verification,
   Compose config parsing and Kubernetes client dry-run. Live CI, image scanning, Jenkins, CNI
   enforcement and cluster evidence remain unverified.
+- Bilal issues #26 and #27 are open and assigned to Bilal; draft PR #28 is open from Bilal with
+  Hanan review requested. The delivery slice adds the Trivy CI gate and Jenkins delivery, nightly,
+  smoke and rollback pipeline.
+- Delivery verification passed: 46 pytest tests, Ruff, fresh non-incremental mypy, schema export and
+  documentation verification. Live Trivy, Jenkins, registry, cluster, nightly and rollback evidence
+  remain unverified.
 
 ## In progress
 
 - Phase 2 profile foundation, M11 verdict engine, M4/M5/M6 collection foundation, M6/M7
   retrieval/trends foundation, M8/M12 guardrails/debate, and the M14 platform foundation are
   implemented but unverified; PostgreSQL/Redis integration, UI, RAG volume, live Kubernetes/CNI
-  evidence, image scanning, Jenkins delivery and workflow integration remain.
+  evidence, live image scanning, Jenkins delivery evidence and workflow integration remain.
 
 ## Not yet implemented
 

@@ -6,7 +6,7 @@
   inspected.
 - The GitHub repository `Bilalmughal-07/idea-validator` is private and accessible with
   administrative permissions; the baseline and Phase 1 branches are pushed.
-- Local workspace is on `codex/bilal-platform-ci-compose-k8s`, tracking the pushed branch. The two PDFs are
+- Local workspace is on `codex/bilal-jenkins-scanning`, tracking the pushed branch. The two PDFs are
   committed as authoritative sources and temporary renders remain ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
 - Phase 1 branch `codex/phase-1-contracts` contains strict contracts, JSON Schema exports, a gateway
@@ -28,6 +28,10 @@
   open from Bilal and Hanan review is requested. The platform foundation passed 45 tests, Ruff,
   mypy, docs verification, Compose config parsing and Kubernetes client dry-run; live CI, image
   scanning, Jenkins, CNI enforcement and cluster evidence remain unverified.
+- Bilal-owned issues #26 and #27 are open and assigned to `Bilalmughal-07`; draft PR #28 is open
+  from Bilal and Hanan review is requested. The branch adds the Trivy CI gate and Jenkins delivery,
+  nightly, smoke and rollback pipeline; live Trivy, Jenkins, registry, cluster, nightly and rollback
+  evidence remain unverified.
 
 ## Open decisions / human actions
 
@@ -39,8 +43,8 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21 and #25 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25 and #28 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
-4. Add Bilal Jenkins delivery/nightly/rollback workflow and collect live Kubernetes/CNI evidence.
+4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Configure GitHub default branch/protection and PR checks before merging feature work.
