@@ -79,9 +79,19 @@ spec:
         - name: collection
           image: idea-validator-collection:ci
           ports: [{containerPort: 8000}]
+          env:
+            - name: CORPUS_OUTPUT_PATH
+              value: /var/lib/idea-validator/corpus/cards.jsonl
+          volumeMounts:
+            - name: corpus-artifacts
+              mountPath: /var/lib/idea-validator
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      volumes:
+        - name: corpus-artifacts
+          persistentVolumeClaim:
+            claimName: corpus-artifacts
 ---
 apiVersion: v1
 kind: Service
