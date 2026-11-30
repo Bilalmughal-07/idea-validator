@@ -17,11 +17,14 @@
   by Bilal for Hanan-owned commits.
 - Bilal issues #11, #12 and #13 are open and assigned to Bilal; draft PR #14 is open from Bilal with
   Hanan review requested.
+- Bilal issues #15, #16 and #17 are open and assigned to Bilal; draft PR #18 is open from Bilal with
+  Hanan review requested.
 
 ## In progress
 
-- Phase 2 profile foundation, M11 verdict engine, and M4/M5/M6 collection foundation are implemented
-  but unverified; PostgreSQL/Redis integration, UI, RAG volume, and Kubernetes evidence remain.
+- Phase 2 profile foundation, M11 verdict engine, M4/M5/M6 collection foundation, and M6/M7
+  retrieval/trends foundation are implemented but unverified; PostgreSQL/Redis integration, UI, RAG
+  volume, and Kubernetes evidence remain.
 
 ## Not yet implemented
 
