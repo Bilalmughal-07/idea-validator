@@ -23,19 +23,21 @@ lint:
 	$(PYTHON) -m ruff check .
 
 typecheck:
-	$(PYTHON) -m mypy schemas services/profile scripts
+	$(PYTHON) -m mypy schemas services scripts
 
 test:
 	$(PYTHON) -m pytest -q
 
 test-integration:
-	$(PYTHON) -m pytest -q tests/profile tests/gateway
+	$(PYTHON) -m pytest -q tests/profile tests/gateway tests/collection tests/retrieval tests/guardrails tests/agents
 
 build:
 	docker build --file services/gateway/Dockerfile --tag idea-validator-gateway:local .
 	docker build --file services/profile/Dockerfile --tag idea-validator-profile:local .
 	docker build --file services/collection/Dockerfile --tag idea-validator-collection:local .
 	docker build --file services/retrieval/Dockerfile --tag idea-validator-retrieval:local .
+	docker build --file services/guardrails/Dockerfile --tag idea-validator-guardrails:local .
+	docker build --file services/agents/Dockerfile --tag idea-validator-agents:local .
 
 eval-rag:
 	$(PYTHON) -m scripts.evaluate_retrieval

@@ -9,6 +9,7 @@
 | Data collection | Connector fixtures, rate/backoff/security tests, snapshots | `tests/scouts/`, `data/` | Pending |
 | RAG | 20-query retrieval evaluation and regression gate | `eval/retrieval/`, `tests/retrieval/`, retrieval image smoke logs | Implemented but unverified |
 | Trends | Niche/month time series and classification tests | `services/retrieval/src/trends.py`, `tests/retrieval/test_trends.py` | Implemented but unverified |
+| Agents/guardrails | Bounded debate, claim checks, input rails, approval gate | `tests/agents/`, `tests/guardrails/`, service image smoke logs | Implemented but unverified |
 | Fine-tuning | Dataset audit, training logs, three-model comparison | `jobs/finetune/`, `eval/results/` | Pending |
 | Agents | Replay/behaviour tests and traces | `tests/agents/`, `traces/` | Pending |
 | CI/CD | PR checks, Jenkins green/failing runs | `.github/`, `Jenkinsfile`, screenshots | Pending |
