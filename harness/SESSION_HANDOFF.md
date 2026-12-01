@@ -82,6 +82,11 @@
   from Bilal and Hanan review is requested. The guardrails service now exposes `POST /challenge`
   with keep/remove outcomes and the shared bounded challenge adjustment. The shared-schema image and
   container endpoint pass; live Kubernetes and gateway integration remain unverified.
+- Bilal-owned issues #65 and #66 are open and assigned to `Bilalmughal-07`; draft PR #67 is open
+  from Bilal and Hanan review is requested. The repository now verifies its Actions/Jenkins delivery
+  contracts structurally, runs that verifier in both validation paths, and records a machine-readable
+  artifact with `live_runs_verified: false`. Live runners, registry, and Kubernetes execution remain
+  unverified.
 
 ## Open decisions / human actions
 
@@ -93,7 +98,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61 and #64 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64 and #67 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.

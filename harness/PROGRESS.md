@@ -82,6 +82,11 @@
   Hanan review requested. The guardrails service now exposes evidence-backed challenge outcomes and
   bounded verdict adjustments. Verification passed: 73 pytest tests, Ruff, mypy, docs, manifest audit,
   Compose config, shared-schema guardrails image build, and container-backed challenge checks.
+- Bilal issues #65 and #66 are open and assigned to Bilal; draft PR #67 is open from Bilal with
+  Hanan review requested. The repository now has a structural CI/CD verifier enforced in Actions and
+  Jenkins, a Make target, and explicit delivery evidence. Verification passed: 74 pytest tests,
+  Ruff, mypy, docs, manifest audit, Compose config, and all 15 delivery-contract checks; live runners,
+  registry, and Kubernetes execution remain unverified.
 
 ## In progress
 
