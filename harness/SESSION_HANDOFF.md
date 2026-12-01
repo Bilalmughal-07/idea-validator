@@ -6,16 +6,16 @@
   blocked by GitHub's Pro-plan requirement; no protected-main claim is made.
 - The consolidated open issue set is 19 Bilal phase issues, Hanan core issue #7, and baseline issue
   #1. Superseded issue records are closed.
-- PR #79 is the single active Bilal phase PR. It is open as a draft from `Bilalmughal-07` on the
+- PR #79 is the consolidated Bilal phase PR. It is open as a draft from `Bilalmughal-07` on the
   professional `workflow-github-state` branch, retargeted to `main`, and requests Hanan review.
 - PR #78 is the single active Hanan core PR. It is open as a draft from `ranahananshafique` on the
   professional `phase-3-m2-implementation` branch and requests Bilal review.
-- Historical Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55,
-  #58, #61, #64, #67, #70 and #73 are closed as superseded by #79. Their commits remain in the
-  repository history; no merge or approval was performed.
+- Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61,
+  #64, #67, #70 and #73 were restored to open draft state after the consolidation pass. Their commits
+  remain in the repository history; no merge or approval was performed.
 
-The detailed implementation bullets below are historical evidence for the work now represented by
-PR #79; they are not additional active PRs or issue assignments.
+The detailed implementation bullets below are historical evidence for the phase work; current PR state is
+recorded above and no PR may be approved or merged without the cross-member review policy.
 
 ## Historical implementation evidence
 

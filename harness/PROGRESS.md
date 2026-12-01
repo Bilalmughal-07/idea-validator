@@ -10,8 +10,8 @@
   Bilal requested as reviewer. Bilal PR #79 is open as a draft from `Bilalmughal-07` on
   `workflow-github-state`, with Hanan requested as reviewer.
 - Earlier Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58,
-  #61, #64, #67, #70 and #73 are closed as superseded by #79. Their implementation commits remain
-  reachable from the consolidated branch and they are not additional active work items.
+  #61, #64, #67, #70 and #73 were restored to open draft state after the consolidation pass; their
+  implementation commits remain reachable from the consolidated branch. No PR has been approved or merged.
 
 ## Verified
 
