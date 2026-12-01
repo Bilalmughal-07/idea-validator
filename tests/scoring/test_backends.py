@@ -1,12 +1,26 @@
-from services.scoring.src.backends import BaselineBackend, ModelRouter
-from services.scoring.src.scorer import ScoringRequest
+from __future__ import annotations
+
+import json
+from typing import Any
+from urllib.request import Request
+
+import pytest
+
+from services.scoring.src import backends
+from services.scoring.src.backends import (
+    BaselineBackend,
+    ModelRouter,
+    RemoteScorerBackend,
+    RemoteScorerError,
+)
+from services.scoring.src.scorer import ScoringRequest, ScoringResponse
 from tests.scoring.test_scorer import evidence, profile
 
 
 class BrokenBackend:
     name = "fine-tuned@unavailable"
 
-    def score(self, request: ScoringRequest):
+    def score(self, request: ScoringRequest) -> ScoringResponse:
         raise TimeoutError("model server timed out")
 
 
@@ -34,3 +48,61 @@ def test_primary_failure_falls_back_without_silently_returning_empty_scores() ->
     assert result.fallback_used is True
     assert result.fallback_reason == "model server timed out"
     assert len(result.response.scores) == 6
+
+
+class FakeHTTPResponse:
+    def __init__(self, body: dict[str, Any]) -> None:
+        self._body = json.dumps(body).encode("utf-8")
+
+    def __enter__(self) -> FakeHTTPResponse:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self._body
+
+
+def test_remote_backend_requires_a_contract_valid_complete_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    expected = BaselineBackend().score(request())
+    sent: dict[str, object] = {}
+
+    def fake_urlopen(outbound: Request, *, timeout: float) -> FakeHTTPResponse:
+        sent["url"] = outbound.full_url
+        sent["timeout"] = timeout
+        return FakeHTTPResponse(expected.model_dump(mode="json"))
+
+    monkeypatch.setattr(backends, "urlopen", fake_urlopen)
+
+    result = RemoteScorerBackend("https://scorer.example", timeout_seconds=2).score(request())
+
+    assert result.scores == expected.scores
+    assert sent == {"url": "https://scorer.example/score", "timeout": 2}
+
+
+def test_remote_backend_rejects_incomplete_dimension_coverage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    malformed = BaselineBackend().score(request()).model_dump(mode="json")
+    malformed["scores"] = malformed["scores"][:5]
+
+    monkeypatch.setattr(backends, "urlopen", lambda *_args, **_kwargs: FakeHTTPResponse(malformed))
+
+    with pytest.raises(RemoteScorerError, match="all six dimensions"):
+        RemoteScorerBackend("https://scorer.example").score(request())
+
+
+def test_invalid_remote_configuration_is_explicit_baseline_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("M10_SCORER_URL", "file:///not-a-service")
+
+    router = ModelRouter.from_environment()
+    result = router.score(request())
+
+    assert result.fallback_used is True
+    assert result.fallback_reason == "M10_SCORER_URL must use http or https"
+    assert router.model_status()["primary_configured"] is False

@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
 from typing import Protocol
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from schemas import DimensionName
 
 from .scorer import ParallelScoringService, ScoringRequest, ScoringResponse
 
@@ -13,6 +19,59 @@ class ScoringBackend(Protocol):
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
         """Return schema-valid scores or raise when the backend is unavailable."""
+
+
+class RemoteScorerError(RuntimeError):
+    """The configured M10 scorer cannot safely provide a usable response."""
+
+
+class RemoteScorerBackend:
+    """HTTP adapter for an optional separately served M10 model.
+
+    The adapter uses the existing `/score` request/response contract. It never treats an HTTP 200
+    alone as success: the model response must parse and account for all six dimensions before the
+    router may use it.
+    """
+
+    name = "m10-remote"
+
+    def __init__(self, base_url: str, *, timeout_seconds: float = 5.0) -> None:
+        normalized = base_url.rstrip("/")
+        if not normalized.startswith(("http://", "https://")):
+            raise ValueError("M10_SCORER_URL must use http or https")
+        if timeout_seconds <= 0:
+            raise ValueError("M10_SCORER_TIMEOUT_SECONDS must be greater than zero")
+        self.base_url = normalized
+        self.timeout_seconds = timeout_seconds
+
+    def score(self, request: ScoringRequest) -> ScoringResponse:
+        payload = request.model_dump(mode="json")
+        outbound = Request(
+            f"{self.base_url}/score",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"content-type": "application/json", "accept": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(outbound, timeout=self.timeout_seconds) as response:  # noqa: S310
+                body = json.loads(response.read().decode("utf-8"))
+            parsed = ScoringResponse.model_validate(body)
+        except (
+            HTTPError,
+            URLError,
+            TimeoutError,
+            OSError,
+            ValueError,
+            json.JSONDecodeError,
+        ) as exc:
+            raise RemoteScorerError(
+                "remote M10 scorer is unavailable or returned invalid JSON"
+            ) from exc
+
+        if parsed.idea_id != request.idea_id or parsed.run_id != request.run_id:
+            raise RemoteScorerError("remote M10 scorer response does not match the request")
+        _validate_dimension_coverage(parsed)
+        return parsed
 
 
 @dataclass(frozen=True)
@@ -41,9 +100,40 @@ class ModelRouter:
         *,
         primary: ScoringBackend | None = None,
         fallback: ScoringBackend | None = None,
+        primary_configuration_error: str | None = None,
     ) -> None:
         self.primary = primary
         self.fallback = fallback or BaselineBackend()
+        self.primary_configuration_error = primary_configuration_error
+
+    @classmethod
+    def from_environment(cls) -> ModelRouter:
+        raw_url = os.getenv("M10_SCORER_URL", "").strip()
+        if not raw_url:
+            return cls()
+        try:
+            timeout_seconds = float(os.getenv("M10_SCORER_TIMEOUT_SECONDS", "5"))
+            return cls(primary=RemoteScorerBackend(raw_url, timeout_seconds=timeout_seconds))
+        except ValueError as exc:
+            return cls(primary_configuration_error=str(exc))
+
+    def model_status(self) -> dict[str, str | bool]:
+        """Describe primary-model availability without overstating baseline readiness."""
+
+        if self.primary is not None:
+            return {
+                "primary_configured": True,
+                "primary_backend": self.primary.name,
+                "fallback_backend": self.fallback.name,
+                "mode": "remote_primary_with_fail_closed_fallback",
+            }
+        return {
+            "primary_configured": False,
+            "primary_backend": "unconfigured",
+            "fallback_backend": self.fallback.name,
+            "mode": "baseline_fallback_only",
+            "primary_configuration_error": self.primary_configuration_error or "not configured",
+        }
 
     def score(self, request: ScoringRequest) -> BackendResult:
         if self.primary is None:
@@ -54,7 +144,9 @@ class ModelRouter:
                 ),
                 backend=self.fallback.name,
                 fallback_used=True,
-                fallback_reason="no fine-tuned backend is configured",
+                fallback_reason=(
+                    self.primary_configuration_error or "no fine-tuned backend is configured"
+                ),
             )
         try:
             response = self.primary.score(request)
@@ -79,4 +171,19 @@ class ModelRouter:
             )
 
 
-__all__ = ["BackendResult", "BaselineBackend", "ModelRouter", "ScoringBackend"]
+def _validate_dimension_coverage(response: ScoringResponse) -> None:
+    scored = {score.dimension for score in response.scores}
+    abstained = set(response.abstained_dimensions)
+    expected = set(DimensionName)
+    if scored & abstained or scored | abstained != expected:
+        raise RemoteScorerError("remote M10 scorer response must account for all six dimensions")
+
+
+__all__ = [
+    "BackendResult",
+    "BaselineBackend",
+    "ModelRouter",
+    "RemoteScorerBackend",
+    "RemoteScorerError",
+    "ScoringBackend",
+]
