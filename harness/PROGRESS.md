@@ -13,6 +13,9 @@
   `INSUFFICIENT_EVIDENCE`. This verifies the local gateway path with the existing corpus.
 - The combined branch also passed Ruff, mypy, the 20-case retrieval gate, frontend lint and
   interaction tests, the Vite build, and an npm audit with zero reported vulnerabilities.
+- GitHub Actions run 46582932770 passed the Python quality job and all six image build and scan
+  jobs for integration revision `d167aa2` on draft PR #86. The frontend profile regression was
+  found after that run and has its own local interaction test.
 
 ## Earlier GitHub readback
 
