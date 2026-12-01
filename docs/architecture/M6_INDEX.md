@@ -6,6 +6,10 @@ The retrieval service builds two deterministic indexes from the ingested chunks:
 - `SparseEmbeddingIndex` stores 256-dimensional signed hashed-token vectors and scores candidates
   with cosine similarity. It is credential-free and replaceable by a model-backed embedding index.
 
+The hashed-vector fallback ranks evidence that shares a query term in its text, title or summary.
+A positive cosine score from a shared hash bucket alone is insufficient to cite a result. A
+configured semantic scorer can still retrieve relevant evidence without exact term overlap.
+
 `HybridRetriever.refresh_indexes()` rebuilds both indexes after ingestion and clears the retrieval
 cache. `index_stats` exposes card, chunk, keyword, and vector counts for evidence. The manifest
 command rebuilds the ingestion/index path from a JSONL snapshot:

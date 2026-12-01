@@ -67,6 +67,20 @@ def test_retrieval_version_and_date_filters_change_the_cache_key_and_results() -
     assert len(retriever.cache._values) == 3
 
 
+def test_configured_semantic_scorer_can_retrieve_without_exact_term_overlap() -> None:
+    class EducationScorer:
+        def score(self, query: str, text: str) -> float:
+            return 0.8 if query == "learning" and "education" in text else 0.0
+
+    retriever = HybridRetriever(build_store().store, semantic_scorer=EducationScorer())
+
+    hits = retriever.search("learning")
+
+    assert len(hits) == 1
+    assert hits[0].source == "fixture"
+    assert hits[0].lexical_score == 0
+
+
 def test_retrieval_builds_keyword_and_sparse_embedding_indexes() -> None:
     service = build_store()
     retriever = HybridRetriever(service.store)
