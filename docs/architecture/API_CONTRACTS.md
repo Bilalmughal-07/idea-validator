@@ -9,10 +9,10 @@ from the typed models; internal modules will adopt the same schemas before they 
 |---|---|---|---|---|
 | GET | `/health` | none | `HealthResponse` | Implemented |
 | GET | `/ready` | none | `HealthResponse` | Implemented; dependency checks added in M2 |
-| POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Skeleton implemented |
-| POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Skeleton implemented |
+| POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
+| POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
 | GET | `/runs/{id}` | path ID | `RunStatusResponse` | Implemented with in-memory store |
-| GET | `/runs/{id}/events` | path ID | `RunEvent[]` | Implemented; SSE/WebSocket is an M3 task |
+| GET | `/runs/{id}/events` | path ID | `RunEvent[]` | M3 lifecycle events implemented; SSE/WebSocket remains pending |
 | GET | `/metrics` | none | JSON metrics | Implemented baseline |
 
 ## Planned public endpoints

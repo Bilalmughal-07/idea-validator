@@ -6,7 +6,8 @@ orchestration and verdict computation are intentionally separate Phase 2/3 tasks
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
@@ -15,7 +16,6 @@ from schemas import (
     DiscoverRequest,
     HealthResponse,
     RunEvent,
-    RunEventKind,
     RunKind,
     RunStartedResponse,
     RunStatus,
@@ -23,6 +23,12 @@ from schemas import (
     ValidateRequest,
 )
 from schemas.version import CONTRACT_VERSION
+from services.orchestration.src.workflow import (
+    StepDefinition,
+    StepOutput,
+    WorkflowOrchestrator,
+    WorkflowRun,
+)
 
 SERVICE_VERSION = "0.1.0"
 
@@ -30,14 +36,10 @@ SERVICE_VERSION = "0.1.0"
 @dataclass
 class StoredRun:
     started: RunStartedResponse
-    events: list[RunEvent] = field(default_factory=list)
+    workflow: WorkflowRun
 
     def status(self) -> RunStatus:
-        if self.events and self.events[-1].kind == RunEventKind.RUN_FAILED:
-            return RunStatus.FAILED
-        if self.events and self.events[-1].kind == RunEventKind.RUN_COMPLETED:
-            return RunStatus.COMPLETED
-        return RunStatus.RUNNING
+        return self.workflow.status
 
 
 class InMemoryRunStore:
@@ -45,19 +47,26 @@ class InMemoryRunStore:
 
     def __init__(self) -> None:
         self._runs: dict[str, StoredRun] = {}
+        self._orchestrator = WorkflowOrchestrator()
 
-    def create(self, kind: RunKind) -> StoredRun:
-        started = RunStartedResponse(kind=kind, status=RunStatus.QUEUED)
-        run = StoredRun(started=started)
-        run.events.append(
-            RunEvent(
-                sequence=1,
-                run_id=started.run_id,
-                kind=RunEventKind.RUN_STARTED,
-                message=f"{kind.value} run accepted by gateway",
-                agent="gateway",
-            )
+    def create(self, kind: RunKind, request: Any) -> StoredRun:
+        workflow = self._orchestrator.start(
+            kind,
+            {"request": request.model_dump(), "kind": kind.value},
+            (
+                StepDefinition(
+                    "accept_request",
+                    _accept_request,
+                    input_keys=("request",),
+                    estimated_cost_usd=0.0,
+                    max_retries=0,
+                ),
+            ),
+            budget_usd=0.0,
         )
+        workflow = self._orchestrator.execute(workflow.run_id)
+        started = RunStartedResponse(run_id=workflow.run_id, kind=kind, status=RunStatus.QUEUED)
+        run = StoredRun(started=started, workflow=workflow)
         self._runs[started.run_id] = run
         return run
 
@@ -69,7 +78,7 @@ class InMemoryRunStore:
             run_id=run.started.run_id,
             kind=run.started.kind,
             status=run.status(),
-            events=run.events,
+            events=run.workflow.events,
         )
 
 
@@ -87,11 +96,15 @@ def ready() -> HealthResponse:
     return HealthResponse(service="gateway", status="ready", version=SERVICE_VERSION)
 
 
+def _accept_request(context: Mapping[str, Any]) -> StepOutput:
+    """Keep the first gateway step deterministic until downstream agents are wired."""
+
+    return StepOutput({"accepted": True, "kind": context["kind"]})
+
+
 def _start_run(kind: RunKind, request: Any) -> RunStartedResponse:
-    # Model validation occurs before this function. The request is retained only to make the
-    # future M2/M3 handoff explicit; no user input is silently discarded by the API contract.
-    _ = request
-    return store.create(kind).started
+    # Model validation occurs before this function; the orchestrator retains the validated input.
+    return store.create(kind, request).started
 
 
 @app.post("/discover", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -117,7 +130,7 @@ def get_run_events(run_id: str) -> list[RunEvent]:
     run = store.get(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    return run.events
+    return run.workflow.events
 
 
 @app.get("/metrics")
