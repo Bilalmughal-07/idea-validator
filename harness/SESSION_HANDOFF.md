@@ -32,9 +32,10 @@
   reports training readiness as false.
 - The scoring API now exposes an explicit model-router fallback result; the branch suite passes 39
   tests, while a fine-tuned primary backend and comparison evidence remain pending.
-- The gateway serves the dependency-free UI shell at `/ui/` and now runs the configurable retrieval
-  -> scoring -> deterministic verdict pipeline. The full branch suite passes 42 tests; persistent
-  runtime storage, complete ranked results, history and live streaming remain unverified.
+- The gateway serves the dependency-free UI shell at `/ui/`, proxies auth/profile to the configured
+  profile service, and runs the configurable retrieval -> scoring -> deterministic verdict pipeline.
+  The full branch suite passes 44 tests; persistent runtime storage, complete ranked results, history
+  and live streaming remain unverified.
 
 ## Open decisions / human actions
 

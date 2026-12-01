@@ -34,10 +34,12 @@
   `ready_for_training=false`.
 - The M10 model-router boundary now reports explicit baseline fallback when no fine-tuned backend is
   configured or the primary backend fails; no fine-tuned primary model is claimed.
-- The gateway now runs a typed retrieval -> scoring -> deterministic verdict pipeline when
+- The gateway now proxies auth/profile to the configured profile service and runs a typed retrieval
+  -> scoring -> deterministic verdict pipeline when
   `RETRIEVAL_URL` is configured, returns ranked candidate results, exposes the approval boundary,
   and fails closed with `INSUFFICIENT_EVIDENCE` when retrieval is unavailable. Persistent runtime
-  storage, complete approval UI, live streaming and runtime evidence remain unverified.
+  storage, complete approval UI, live streaming and runtime evidence remain unverified. The full
+  Hanan branch suite passes 44 tests.
 
 ## Not yet implemented
 
