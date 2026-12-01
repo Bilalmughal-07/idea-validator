@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from schemas import (
     DiscoverRequest,
@@ -84,6 +87,14 @@ class InMemoryRunStore:
 
 store = InMemoryRunStore()
 app = FastAPI(title="Idea Validator Gateway", version=SERVICE_VERSION)
+WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
+if WEB_ROOT.exists():
+    app.mount("/ui", StaticFiles(directory=WEB_ROOT, html=True), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def homepage() -> FileResponse:
+    return FileResponse(WEB_ROOT / "index.html")
 
 
 @app.get("/health", response_model=HealthResponse)

@@ -32,6 +32,9 @@
   `ready_for_training=false`.
 - The M10 model-router boundary now reports explicit baseline fallback when no fine-tuned backend is
   configured or the primary backend fails; no fine-tuned primary model is claimed.
+- The gateway now serves a dependency-free UI shell for profile, Discover and Validate requests and
+  renders polled run events; ranked evidence results, verdict cards, approvals and live streaming
+  remain unverified.
 
 ## Not yet implemented
 

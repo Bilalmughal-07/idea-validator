@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Idea Validator</title>
+    <link rel="stylesheet" href="/ui/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <p class="eyebrow">Evidence-backed product discovery</p>
+        <h1>Idea Validator</h1>
+        <p class="lede">Describe your constraints, then discover or validate an idea.</p>
+      </header>
+
+      <form id="run-form" class="card">
+        <section>
+          <h2>Student profile</h2>
+          <div class="grid">
+            <label>User ID <input id="user-id" value="demo-user" required /></label>
+            <label>Skills <input id="skills" value="python, research" required /></label>
+            <label>Hours/week <input id="hours" type="number" min="1" max="168" value="10" required /></label>
+            <label>Weeks available <input id="weeks" type="number" min="1" value="12" required /></label>
+            <label>Team size <input id="team-size" type="number" min="1" value="1" required /></label>
+            <label>Compute
+              <select id="compute"><option value="laptop">Laptop</option><option value="free_gpu">Free GPU</option><option value="paid">Paid</option></select>
+            </label>
+            <label>Goal
+              <select id="goal"><option value="portfolio">Portfolio</option><option value="startup">Startup</option><option value="course_project">Course project</option></select>
+            </label>
+            <label>Interests <input id="interests" value="education" /></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Run request</h2>
+          <div class="grid">
+            <label>Niche <input id="niche" placeholder="education, climate, fintech" /></label>
+            <label class="wide">Idea for validation <textarea id="idea" rows="3" placeholder="Optional for Discover; required for Validate"></textarea></label>
+          </div>
+          <div class="actions">
+            <button type="button" data-kind="discover">Discover ideas</button>
+            <button type="button" data-kind="validate" class="secondary">Validate idea</button>
+          </div>
+        </section>
+      </form>
+
+      <section class="card" aria-live="polite">
+        <div class="section-heading"><h2>Run activity</h2><span id="status" class="pill">Idle</span></div>
+        <ol id="events" class="events"><li>Start a run to see lifecycle events.</li></ol>
+        <pre id="result" class="result">No result yet.</pre>
+      </section>
+    </main>
+    <script src="/ui/app.js" type="module"></script>
+  </body>
+</html>

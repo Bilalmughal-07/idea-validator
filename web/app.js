@@ -1,0 +1,64 @@
+const form = document.querySelector("#run-form");
+const status = document.querySelector("#status");
+const events = document.querySelector("#events");
+const result = document.querySelector("#result");
+
+function profile() {
+  return {
+    user_id: document.querySelector("#user-id").value.trim(),
+    skills: document.querySelector("#skills").value.split(",").map((item) => item.trim()).filter(Boolean),
+    hours_per_week: Number(document.querySelector("#hours").value),
+    weeks_available: Number(document.querySelector("#weeks").value),
+    team_size: Number(document.querySelector("#team-size").value),
+    compute: document.querySelector("#compute").value,
+    goal: document.querySelector("#goal").value,
+    interests: document.querySelector("#interests").value.split(",").map((item) => item.trim()).filter(Boolean),
+  };
+}
+
+function payload(kind) {
+  const body = { profile: profile(), deep_search: false };
+  if (kind === "discover") body.niche = document.querySelector("#niche").value.trim() || null;
+  if (kind === "validate") body.idea = document.querySelector("#idea").value.trim();
+  return body;
+}
+
+function showRun(run) {
+  status.textContent = run.status;
+  events.replaceChildren(...run.events.map((event) => {
+    const item = document.createElement("li");
+    item.textContent = `${event.kind}: ${event.message}${event.agent ? ` (${event.agent})` : ""}`;
+    return item;
+  }));
+  result.textContent = JSON.stringify(run, null, 2);
+}
+
+async function start(kind) {
+  status.textContent = "Starting";
+  result.textContent = "Submitting request…";
+  try {
+    const response = await fetch(`/${kind}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload(kind)) });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : "Request rejected");
+    await poll(body.run_id);
+  } catch (error) {
+    status.textContent = "Error";
+    result.textContent = error.message;
+  }
+}
+
+async function poll(runId) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const response = await fetch(`/runs/${runId}`);
+    const run = await response.json();
+    if (!response.ok) throw new Error(run.detail || "Run status unavailable");
+    showRun(run);
+    if (["completed", "failed", "cancelled"].includes(run.status)) return;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  status.textContent = "Timeout";
+}
+
+form.querySelectorAll("button[data-kind]").forEach((button) => {
+  button.addEventListener("click", () => start(button.dataset.kind));
+});

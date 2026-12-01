@@ -30,6 +30,9 @@
   reports training readiness as false.
 - The scoring API now exposes an explicit model-router fallback result; the branch suite passes 39
   tests, while a fine-tuned primary backend and comparison evidence remain pending.
+- The gateway serves the dependency-free UI shell at `/ui/`; the full branch suite now passes 40
+  tests. Complete ranked results, verdict cards, approvals, history and live streaming remain
+  unverified.
 
 ## Open decisions / human actions
 
@@ -46,4 +49,4 @@
 2. Correct the GitHub default branch to `main` and configure protection and required checks.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Add PostgreSQL/Redis integration evidence and live run-event evidence.
-5. Obtain 60 genuine human label checks, implement and verify M10 training/evaluation, then finish the remaining collection/retrieval/UI/platform and submission requirements.
+5. Obtain 60 genuine human label checks, implement and verify M10 training/evaluation, then finish the remaining ranked workflow, retrieval/UI/platform and submission requirements.

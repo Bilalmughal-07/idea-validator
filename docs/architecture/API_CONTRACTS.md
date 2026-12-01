@@ -15,6 +15,10 @@ from the typed models; internal modules will adopt the same schemas before they 
 | GET | `/runs/{id}/events` | path ID | `RunEvent[]` | M3 lifecycle events implemented; SSE/WebSocket remains pending |
 | GET | `/metrics` | none | JSON metrics | Implemented baseline |
 
+The gateway also serves the dependency-free UI shell at `/ui/` (and `/`), which submits the two
+public run contracts and renders the returned lifecycle events. The complete interactive workflow
+and live SSE/WebSocket stream remain pending.
+
 ## Planned public endpoints
 
 These are required by the Guide and are not yet implemented in the Phase 1 skeleton:
