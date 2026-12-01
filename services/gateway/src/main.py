@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from _thread import LockType
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from threading import Lock
 from typing import Any
 from uuid import uuid4
 
@@ -53,6 +55,7 @@ class StoredRun:
     workflow: WorkflowRun
     trace: TraceRecorder
     result: Any | None = None
+    decision_lock: LockType = field(default_factory=Lock, repr=False, compare=False)
 
     def status(self) -> RunStatus:
         return self.workflow.status
@@ -264,18 +267,24 @@ def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
     run = store.get(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    if request.decision.value == "decline":
-        run.workflow.status = RunStatus.CANCELLED
-        run.workflow.emit(
-            RunEventKind.RUN_CANCELLED,
-            "deep-search approval was declined; no chargeable step was run",
-            agent="gateway",
-        )
+    with run.decision_lock:
+        if run.status() != RunStatus.WAITING_FOR_APPROVAL:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for approval"
+            )
+        if request.decision.value == "decline":
+            run.workflow.pending_cost_usd = 0.0
+            run.workflow.status = RunStatus.CANCELLED
+            run.workflow.emit(
+                RunEventKind.RUN_CANCELLED,
+                "deep-search approval was declined; no chargeable step was run",
+                agent="gateway",
+            )
+        else:
+            run.workflow = store._orchestrator.execute(run_id, approved=True)
+            if run.workflow.records["run_pipeline"].status.value == "completed":
+                run.result = run.workflow.records["run_pipeline"].output
         return store.snapshot(run)
-    run.workflow = store._orchestrator.execute(run_id, approved=True)
-    if run.workflow.records["run_pipeline"].status.value == "completed":
-        run.result = run.workflow.records["run_pipeline"].output
-    return store.snapshot(run)
 
 
 @app.get("/metrics")
