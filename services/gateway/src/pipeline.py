@@ -25,12 +25,14 @@ from schemas import (
     RunKind,
     RunResult,
     StudentProfile,
+    TraceKind,
     ValidateRequest,
     Verdict,
     VerdictRequest,
     VerdictThresholds,
     VerdictWeights,
 )
+from services.agentops.src.tracing import TraceRecorder
 from services.scoring.src.backends import BackendResult, ModelRouter
 from services.scoring.src.scorer import ScoringRequest
 from services.verdict.src.engine import VerdictEngine
@@ -120,15 +122,23 @@ class GatewayPipeline:
         request: DiscoverRequest | ValidateRequest,
         *,
         run_id: str,
+        trace: TraceRecorder | None = None,
     ) -> RunResult:
         query = _query_for(kind, request)
-        evidence = self._search(query)
+        evidence = self._search(query, trace=trace)
         if isinstance(request, ValidateRequest):
             ideas = [request.idea]
         else:
             ideas = _candidate_hypotheses(query, evidence)
 
         if not evidence or not ideas:
+            if trace is not None:
+                trace.record(
+                    agent="orchestrator",
+                    kind=TraceKind.DECISION,
+                    input={"evidence_count": len(evidence), "candidate_count": len(ideas)},
+                    output={"outcome": "insufficient_evidence"},
+                )
             return RunResult(
                 outcome="insufficient_evidence",
                 query=query,
@@ -154,6 +164,26 @@ class GatewayPipeline:
                     evidence=evidence,
                 )
             )
+            if trace is not None:
+                trace.record(
+                    agent="scoring",
+                    kind=TraceKind.LLM_CALL,
+                    input={
+                        "idea_id": f"idea_{run_id}_{index}",
+                        "evidence_ids": [item.evidence_id for item in evidence],
+                    },
+                    output={
+                        "dimensions": [
+                            score.dimension.value for score in scoring_result.response.scores
+                        ],
+                        "abstained": [
+                            dimension.value
+                            for dimension in scoring_result.response.abstained_dimensions
+                        ],
+                    },
+                    model=scoring_result.backend,
+                    cache_hit=False,
+                )
             backend_name, fallback_used = _backend_metadata(scoring_result)
             if not scoring_result.response.scores:
                 candidates.append(
@@ -178,6 +208,19 @@ class GatewayPipeline:
                     estimated_build_hours=self.dependencies.estimated_build_hours,
                 )
             )
+            if trace is not None:
+                trace.record(
+                    agent="verdict",
+                    kind=TraceKind.DECISION,
+                    input={"idea_id": verdict.idea_id, "score_count": len(verdict.scores)},
+                    output={
+                        "verdict": verdict.verdict.value,
+                        "score": verdict.score,
+                        "confidence": verdict.confidence,
+                        "gates": verdict.gates.model_dump(mode="json"),
+                    },
+                    model=verdict.versions["engine"],
+                )
             if first_verdict is None:
                 first_verdict = verdict
             candidates.append(
@@ -210,10 +253,28 @@ class GatewayPipeline:
             ),
         )
 
-    def _search(self, query: str) -> list[EvidenceItem]:
+    def _search(self, query: str, *, trace: TraceRecorder | None = None) -> list[EvidenceItem]:
         try:
-            return self.dependencies.evidence_provider.search(query, top_k=5)
+            evidence = self.dependencies.evidence_provider.search(query, top_k=5)
+            if trace is not None:
+                trace.record(
+                    agent="retrieval",
+                    kind=TraceKind.TOOL_CALL,
+                    tool="search_kb",
+                    input={"query": query, "top_k": 5},
+                    output={"evidence_ids": [item.evidence_id for item in evidence]},
+                )
+            return evidence
         except (RetrievalHTTPError, KeyError, TypeError, ValueError):
+            if trace is not None:
+                trace.record(
+                    agent="retrieval",
+                    kind=TraceKind.TOOL_CALL,
+                    tool="search_kb",
+                    input={"query": query, "top_k": 5},
+                    output={"evidence_ids": []},
+                    error="retrieval service is unavailable",
+                )
             return []
 
 

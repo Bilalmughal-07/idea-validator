@@ -84,6 +84,7 @@ class RunEventKind(StrEnum):
     AGENT_COMPLETED = "agent_completed"
     RUN_COMPLETED = "run_completed"
     RUN_FAILED = "run_failed"
+    RUN_CANCELLED = "run_cancelled"
 
 
 class TraceKind(StrEnum):
@@ -385,6 +386,8 @@ class RunStatusResponse(StrictModel):
     events: list[RunEvent] = Field(default_factory=list)
     verdict: Verdict | None = None
     result: RunResult | None = None
+    spent_usd: float = Field(default=0, ge=0)
+    pending_cost_usd: float = Field(default=0, ge=0)
 
 
 class TraceRecord(StrictModel):

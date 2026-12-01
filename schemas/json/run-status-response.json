@@ -292,7 +292,8 @@
         "approval_required",
         "agent_completed",
         "run_completed",
-        "run_failed"
+        "run_failed",
+        "run_cancelled"
       ],
       "title": "RunEventKind",
       "type": "string"
@@ -695,6 +696,12 @@
     "kind": {
       "$ref": "#/$defs/RunKind"
     },
+    "pending_cost_usd": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Pending Cost Usd",
+      "type": "number"
+    },
     "result": {
       "anyOf": [
         {
@@ -709,6 +716,12 @@
     "run_id": {
       "title": "Run Id",
       "type": "string"
+    },
+    "spent_usd": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Spent Usd",
+      "type": "number"
     },
     "status": {
       "$ref": "#/$defs/RunStatus"

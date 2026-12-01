@@ -198,7 +198,7 @@ class WorkflowOrchestrator:
                 )
                 continue
             if any(
-                run.records[parent].status != StepStatus.COMPLETED
+                run.records[parent].status not in {StepStatus.COMPLETED, StepStatus.SKIPPED}
                 for parent in step.depends_on
             ):
                 record.status = StepStatus.FAILED

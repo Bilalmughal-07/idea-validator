@@ -74,6 +74,42 @@ def test_budget_pauses_before_expensive_step_and_approval_resumes() -> None:
     assert calls == ["cheap", "expensive"]
 
 
+def test_approved_step_can_depend_on_a_reused_completed_step() -> None:
+    calls: list[str] = []
+
+    def accept(_: object) -> str:
+        calls.append("accept")
+        return "accepted"
+
+    def expensive(context: dict[str, object]) -> str:
+        calls.append("expensive")
+        return f"{context['accept']}-complete"
+
+    runner = WorkflowOrchestrator()
+    run = runner.start(
+        RunKind.VALIDATE,
+        {},
+        (
+            StepDefinition("accept", accept),
+            StepDefinition(
+                "expensive",
+                expensive,
+                depends_on=("accept",),
+                estimated_cost_usd=1.0,
+            ),
+        ),
+        budget_usd=0.5,
+    )
+
+    assert runner.execute(run.run_id).status == RunStatus.WAITING_FOR_APPROVAL
+    completed = runner.execute(run.run_id, approved=True)
+
+    assert completed.status == RunStatus.COMPLETED
+    assert completed.records["accept"].status == StepStatus.SKIPPED
+    assert completed.records["expensive"].output == "accepted-complete"
+    assert calls == ["accept", "expensive"]
+
+
 def test_changed_input_reruns_only_affected_steps() -> None:
     calls: list[str] = []
 

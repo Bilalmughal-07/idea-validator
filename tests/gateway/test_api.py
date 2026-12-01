@@ -52,6 +52,47 @@ def test_unknown_run_is_not_found() -> None:
     assert client.get("/runs/run_missing").status_code == 404
 
 
+def test_deep_search_waits_for_approval_and_records_a_trace() -> None:
+    response = client.post(
+        "/discover", json={**payload(), "niche": "education", "deep_search": True}
+    )
+    assert response.status_code == 202
+    assert response.json()["status"] == "waiting_for_approval"
+    run_id = response.json()["run_id"]
+
+    waiting = client.get(f"/runs/{run_id}").json()
+    assert waiting["pending_cost_usd"] == 0.05
+    assert waiting["result"] is None
+
+    approved = client.post(f"/runs/{run_id}/approve", json={"decision": "approve"})
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "completed"
+    assert approved.json()["result"]["outcome"] == "insufficient_evidence"
+
+    trace = client.get(f"/runs/{run_id}/trace")
+    assert trace.status_code == 200
+    assert [record["agent"] for record in trace.json()] == ["retrieval", "orchestrator"]
+
+    stream = client.get(f"/runs/{run_id}/events", headers={"accept": "text/event-stream"})
+    assert stream.status_code == 200
+    assert "event: run_event" in stream.text
+    assert "event: end" in stream.text
+
+
+def test_declining_deep_search_cancels_without_running_the_pipeline() -> None:
+    started = client.post(
+        "/discover", json={**payload(), "niche": "education", "deep_search": True}
+    )
+    run_id = started.json()["run_id"]
+
+    declined = client.post(f"/runs/{run_id}/approve", json={"decision": "decline"})
+
+    assert declined.status_code == 200
+    assert declined.json()["status"] == "cancelled"
+    assert declined.json()["result"] is None
+    assert declined.json()["events"][-1]["kind"] == "run_cancelled"
+
+
 class FakeProfileClient:
     def __init__(self) -> None:
         self.profile = StudentProfile(

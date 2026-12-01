@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI, Header, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Header, HTTPException, Request, status
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from schemas import (
@@ -20,6 +20,7 @@ from schemas import (
     ProfileUpdateRequest,
     RegisterRequest,
     RunEvent,
+    RunEventKind,
     RunKind,
     RunStartedResponse,
     RunStatus,
@@ -29,6 +30,7 @@ from schemas import (
     ValidateRequest,
 )
 from schemas.version import CONTRACT_VERSION
+from services.agentops.src.tracing import TraceMetrics, TraceRecorder
 from services.gateway.src.pipeline import GatewayPipeline
 from services.gateway.src.profile import (
     ProfileClient,
@@ -49,6 +51,7 @@ SERVICE_VERSION = "0.1.0"
 class StoredRun:
     started: RunStartedResponse
     workflow: WorkflowRun
+    trace: TraceRecorder
     result: Any | None = None
 
     def status(self) -> RunStatus:
@@ -65,9 +68,11 @@ class InMemoryRunStore:
 
     def create(self, kind: RunKind, request: Any) -> StoredRun:
         started = RunStartedResponse(run_id=f"run_{uuid4().hex[:12]}", kind=kind)
+        trace = TraceRecorder(started.run_id)
 
         def run_pipeline(context: Mapping[str, Any]) -> StepOutput:
-            result = self._pipeline.execute(kind, request, run_id=started.run_id)
+            del context
+            result = self._pipeline.execute(kind, request, run_id=started.run_id, trace=trace)
             return StepOutput(result)
 
         workflow = self._orchestrator.start(
@@ -86,7 +91,7 @@ class InMemoryRunStore:
                     run_pipeline,
                     input_keys=("request", "kind"),
                     depends_on=("accept_request",),
-                    estimated_cost_usd=0.0,
+                    estimated_cost_usd=0.05 if getattr(request, "deep_search", False) else 0.0,
                     max_retries=0,
                 ),
             ),
@@ -96,7 +101,7 @@ class InMemoryRunStore:
         workflow = self._orchestrator.execute(workflow.run_id)
         pipeline_record = workflow.records["run_pipeline"]
         result = pipeline_record.output if pipeline_record.status.value == "completed" else None
-        run = StoredRun(started=started, workflow=workflow, result=result)
+        run = StoredRun(started=started, workflow=workflow, trace=trace, result=result)
         self._runs[started.run_id] = run
         return run
 
@@ -111,6 +116,8 @@ class InMemoryRunStore:
             events=run.workflow.events,
             verdict=run.result.verdict if run.result is not None else None,
             result=run.result,
+            spent_usd=run.workflow.spent_usd,
+            pending_cost_usd=run.workflow.pending_cost_usd,
         )
 
 
@@ -199,7 +206,8 @@ def _accept_request(context: Mapping[str, Any]) -> StepOutput:
 
 def _start_run(kind: RunKind, request: Any) -> RunStartedResponse:
     # Model validation occurs before this function; the orchestrator retains the validated input.
-    return store.create(kind, request).started
+    run = store.create(kind, request)
+    return run.started.model_copy(update={"status": run.workflow.status})
 
 
 @app.post("/discover", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
@@ -221,22 +229,48 @@ def get_run(run_id: str) -> RunStatusResponse:
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
-def get_run_events(run_id: str) -> list[RunEvent]:
+def get_run_events(run_id: str, request: Request) -> list[RunEvent] | StreamingResponse:
     run = store.get(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    if "text/event-stream" in request.headers.get("accept", ""):
+        return StreamingResponse(
+            _event_stream(run.workflow.events),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
     return run.workflow.events
+
+
+def _event_stream(events: list[RunEvent]) -> Iterator[str]:
+    for event in events:
+        payload = event.model_dump_json()
+        yield f"event: run_event\ndata: {payload}\n\n"
+    yield "event: end\ndata: {}\n\n"
+
+
+@app.get("/runs/{run_id}/trace")
+def get_run_trace(run_id: str) -> list[dict[str, Any]]:
+    run = store.get(run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    return [record.model_dump(mode="json") for record in run.trace.records]
 
 
 @app.post("/runs/{run_id}/approve", response_model=RunStatusResponse)
 def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
-    """Keep the approval contract explicit even when the current local pipeline costs zero."""
+    """Resume a budget-paused deep search only after an explicit user decision."""
 
     run = store.get(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
     if request.decision.value == "decline":
         run.workflow.status = RunStatus.CANCELLED
+        run.workflow.emit(
+            RunEventKind.RUN_CANCELLED,
+            "deep-search approval was declined; no chargeable step was run",
+            agent="gateway",
+        )
         return store.snapshot(run)
     run.workflow = store._orchestrator.execute(run_id, approved=True)
     if run.workflow.records["run_pipeline"].status.value == "completed":
@@ -245,9 +279,26 @@ def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
 
 
 @app.get("/metrics")
-def metrics() -> dict[str, int | str]:
+def metrics() -> dict[str, int | float | str]:
+    trace_metrics = _aggregate_trace_metrics(store._runs.values())
     return {
         "service": "gateway",
         "contract_version": CONTRACT_VERSION,
         "runs_created": len(store._runs),
+        "trace_steps": trace_metrics.steps,
+        "trace_cost_usd": trace_metrics.cost_usd,
+        "trace_cache_hits": trace_metrics.cache_hits,
+        "trace_errors": trace_metrics.errors,
     }
+
+
+def _aggregate_trace_metrics(runs: Iterable[StoredRun]) -> TraceMetrics:
+    records = [record for run in runs for record in run.trace.records]
+    return TraceMetrics(
+        steps=len(records),
+        tokens=sum(record.tokens_in + record.tokens_out for record in records),
+        cost_usd=round(sum(record.cost_usd for record in records), 8),
+        cache_hits=sum(record.cache_hit for record in records),
+        errors=sum(record.error is not None for record in records),
+        retries=sum(record.retries for record in records),
+    )

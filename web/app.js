@@ -3,7 +3,10 @@ const status = document.querySelector("#status");
 const events = document.querySelector("#events");
 const result = document.querySelector("#result");
 const authStatus = document.querySelector("#auth-status");
+const approvalControls = document.querySelector("#approval-controls");
+const approvalCost = document.querySelector("#approval-cost");
 let accessToken = "";
+let activeRunId = null;
 
 async function request(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -28,7 +31,7 @@ function profile() {
 }
 
 function payload(kind) {
-  const body = { profile: profile(), deep_search: false };
+  const body = { profile: profile(), deep_search: document.querySelector("#deep-search").checked };
   if (kind === "discover") body.niche = document.querySelector("#niche").value.trim() || null;
   if (kind === "validate") body.idea = document.querySelector("#idea").value.trim();
   return body;
@@ -42,6 +45,20 @@ function showRun(run) {
     return item;
   }));
   result.textContent = JSON.stringify(run, null, 2);
+  activeRunId = run.run_id;
+  const waiting = run.status === "waiting_for_approval";
+  approvalControls.hidden = !waiting;
+  approvalCost.textContent = waiting ? `Estimated cost: $${Number(run.pending_cost_usd).toFixed(2)}` : "";
+}
+
+async function decideApproval(decision) {
+  if (!activeRunId) return;
+  const run = await request(`/runs/${activeRunId}/approve`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ decision }),
+  });
+  showRun(run);
 }
 
 async function start(kind) {
@@ -102,6 +119,16 @@ document.querySelectorAll("button[data-auth]").forEach((button) => {
       else await authenticate(button.dataset.auth);
     } catch (error) {
       authStatus.textContent = error.message;
+    }
+  });
+});
+
+document.querySelectorAll("button[data-approval]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    try {
+      await decideApproval(button.dataset.approval);
+    } catch (error) {
+      result.textContent = error.message;
     }
   });
 });
