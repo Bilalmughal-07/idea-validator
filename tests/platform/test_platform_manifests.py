@@ -119,6 +119,23 @@ def test_delivery_contract_verifier_rejects_skippable_frontend_gate(tmp_path: Pa
     assert "frontend_quality_commands" in report["missing_checks"]
 
 
+def test_delivery_contract_requires_dev_ci_and_protection_scope(tmp_path: Path) -> None:
+    import scripts.verify_delivery as delivery
+
+    workflow = delivery.DEFAULT_WORKFLOW.read_text(encoding="utf-8")
+    ruleset = delivery.DEFAULT_RULESET.read_text(encoding="utf-8")
+    workflow_copy = tmp_path / "quality.yml"
+    ruleset_copy = tmp_path / "main.json"
+    workflow_copy.write_text(workflow.replace("[dev, main]", "[main]"), encoding="utf-8")
+    ruleset_copy.write_text(ruleset.replace(', "refs/heads/dev"', ""), encoding="utf-8")
+
+    report = delivery.verify_delivery(workflow_path=workflow_copy, ruleset_path=ruleset_copy)
+
+    assert report["passed"] is False
+    assert "main_and_dev_push_trigger" in report["missing_checks"]
+    assert "main_and_dev_ruleset_scope" in report["missing_checks"]
+
+
 def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
     import scripts.verify_network_policy as network_policy
 

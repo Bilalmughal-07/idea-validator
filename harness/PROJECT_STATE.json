@@ -12,8 +12,9 @@
     "url": "https://github.com/Bilalmughal-07/idea-validator.git",
     "visibility": "private",
     "default_branch": "main",
+    "integration_branch": "dev",
     "intended_default_branch": "main",
-    "remote_state": "Main contains the requirements baseline. Hanan PRs #78, #83, #85 and #86 and Bilal PRs #79 and #87 remain open with cross-review requests. The private-repository plan prevents ruleset enforcement.",
+    "remote_state": "Dev was created at the main requirements baseline 2de1b3d. PRs #78 and #79 target dev. PRs #86 and #87 retain their stacked bases. The private-repository plan prevents ruleset enforcement on both dev and main.",
     "local_branch_at_baseline": "workflow-github-state",
     "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
     "active_issue": 82,
@@ -63,18 +64,20 @@
   ],
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
-    "Enable GitHub Pro or make the private repository public, then apply branch protection and required-check configuration"
+    "GitHub returned HTTP 403 when the owner applied the dev/main ruleset. An eligible private-repository plan or an approved visibility change is required. Both branches are unprotected.",
+    "Genuine cross-member reviews and approval remain pending before integration or release merges"
   ],
   "next_tasks": [
     "Obtain Hanan review for consolidated Bilal PR #79",
     "Obtain Bilal review for Hanan PR #78 and keep Hanan-owned follow-up work on the Hanan account",
     "Obtain genuine peer review of the integrated runtime and frontend checks in PRs #86 and #87",
     "Capture live Jenkins scan, commit-tagged registry delivery, staging deployment and nightly evidence",
-    "Enable GitHub Pro or make the repository public before configuring protected-main checks",
+    "Activate and verify the dev/main ruleset after the repository becomes eligible",
+    "Merge reviewed changes into dev and open the release PR from dev to main after completing acceptance",
     "Record combined gateway and platform runtime evidence for issue #7",
     "Obtain genuine human labels and verify actual model training, serving and comparison"
   ],
-  "last_verified": "2026-12-01",
+  "last_verified": "2026-12-02",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",

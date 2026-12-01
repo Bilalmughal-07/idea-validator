@@ -2,6 +2,10 @@
 
 ## Current integration work
 
+- On 2026-12-02, `dev` was created at `2de1b3d` from `main`. The root drafts #78 and #79 were
+  retargeted to `dev`, and dependent drafts #86 and #87 retain their existing bases. The proposed
+  rules now cover both long-lived branches. The owner received HTTP 403 applying the ruleset,
+  and GitHub readback reported both branches unprotected. No merges or approvals were recorded.
 - Bilal's PR #87 (`ci/bilal/frontend-quality-gate`) adds the hosted frontend gate for issue #82.
   The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
   production build. GitHub Actions also runs the npm dependency audit. The repository's proposed

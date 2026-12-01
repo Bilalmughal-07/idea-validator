@@ -1,10 +1,10 @@
 {
-  "name": "protected-main",
+  "name": "protected-main-and-dev",
   "target": "branch",
   "enforcement": "active",
   "conditions": {
     "ref_name": {
-      "include": ["refs/heads/main"],
+      "include": ["refs/heads/main", "refs/heads/dev"],
       "exclude": []
     }
   },
