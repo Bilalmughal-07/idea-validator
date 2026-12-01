@@ -34,6 +34,8 @@ jobs:
         run: python scripts/verify_delivery.py
       - name: Kubernetes manifest evidence
         run: python scripts/verify_cluster.py --manifest-only
+      - name: NetworkPolicy scope evidence
+        run: python scripts/verify_network_policy.py
       - name: Retrieval evaluation gate
         run: python -m scripts.evaluate_retrieval
 

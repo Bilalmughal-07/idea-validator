@@ -102,3 +102,14 @@ def test_delivery_contract_verifier_passes_structural_checks() -> None:
     assert report["live_runs_verified"] is False
     assert report["passed"] is True
     assert report["missing_checks"] == []
+
+
+def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
+    import scripts.verify_network_policy as network_policy
+
+    report = network_policy.verify_network_policy(network_policy.load_policies())
+
+    assert report["mode"] == "manifest-only"
+    assert report["live_cni_enforcement_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []
