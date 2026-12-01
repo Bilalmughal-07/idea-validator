@@ -6,7 +6,7 @@
     "admin": true,
     "push": true
   },
-  "default_branch": "codex/phase-0-requirements-harness",
+  "default_branch": "main",
   "required_default_branch": "main",
   "main_branch": {
     "exists": true,
@@ -14,12 +14,12 @@
     "protected_flag": false
   },
   "branch_protection_readback": {
-    "status": "unavailable",
+    "status": "blocked_by_plan",
     "http_status": 403,
-    "message": "Resource not accessible by integration"
+    "message": "GitHub requires Pro for branch protection on this private repository"
   },
   "admin_actions_required": [
-    "Set main as the repository default branch",
+    "Enable GitHub Pro or make the repository public for branch protection",
     "Protect main against direct pushes",
     "Require the quality workflow and one other-member review before merge"
   ],

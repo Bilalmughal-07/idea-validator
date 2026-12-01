@@ -119,4 +119,4 @@
 2. Obtain Bilal review for Hanan PR #78 and keep any Hanan-owned follow-up work on the Hanan account.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
-5. Configure GitHub default branch/protection and PR checks before merging feature work.
+5. Enable GitHub Pro or make the repository public, then configure protected-main checks before merging feature work.

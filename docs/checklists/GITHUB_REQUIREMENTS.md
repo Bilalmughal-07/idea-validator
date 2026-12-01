@@ -15,7 +15,8 @@
   requests are in use; older historical branches retain their original names.
 - [x] Bilal-owned PRs are authored by `Bilalmughal-07`; Hanan-owned PR #78 is authored by
   `ranahananshafique`.
-- [ ] `main` is the default branch and protected; the current readback is recorded as incomplete in
+- [x] `main` is the default branch. [ ] Protection remains pending because GitHub returned HTTP 403
+  requiring Pro for private-repository branch protection; the readback is recorded in
   `docs/evidence/GITHUB_WORKFLOW_STATE_2026-12-01.json`.
 - [x] Both members have authored PRs: Bilal PR #79 and Hanan PR #78; peer review remains pending.
 - [x] Intentional conflict evidence is recorded in Bilal PR #79 and GitHub reports it mergeable.
