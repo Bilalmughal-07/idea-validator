@@ -2,6 +2,10 @@
 
 ## Current integration work
 
+- Bilal's `ci/bilal/frontend-quality-gate` branch adds the hosted frontend gate for issue #82.
+  The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
+  production build. GitHub Actions also runs the npm dependency audit. The repository's proposed
+  ruleset lists all eight quality checks, including the six container jobs.
 - Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
   Hanan's #78 and #85 and Bilal's #79 retain their original commits. Hanan's frontend gate is in #83
   and the frontend CI follow-up is Bilal's #82.

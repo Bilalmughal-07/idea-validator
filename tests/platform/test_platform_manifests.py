@@ -104,6 +104,21 @@ def test_delivery_contract_verifier_passes_structural_checks() -> None:
     assert report["missing_checks"] == []
 
 
+def test_delivery_contract_verifier_rejects_skippable_frontend_gate(tmp_path: Path) -> None:
+    import scripts.verify_delivery as delivery
+
+    workflow = delivery.DEFAULT_WORKFLOW.read_text(encoding="utf-8").replace(
+        "run: npm audit --audit-level=low",
+        "continue-on-error: true\n        run: npm audit --audit-level=low",
+    )
+    altered = tmp_path / "quality.yml"
+    altered.write_text(workflow, encoding="utf-8")
+    report = delivery.verify_delivery(workflow_path=altered)
+
+    assert report["passed"] is False
+    assert "frontend_quality_commands" in report["missing_checks"]
+
+
 def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
     import scripts.verify_network_policy as network_policy
 

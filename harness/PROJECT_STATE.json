@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "main",
     "intended_default_branch": "main",
-    "remote_state": "Main contains the requirements baseline. Hanan PRs #78, #83 and #85 and Bilal PR #79 remain open. Bilal and Hanan have cross-review requests on their respective PRs. The private-repository plan prevents ruleset enforcement.",
+    "remote_state": "Main contains the requirements baseline. Hanan PRs #78, #83, #85 and #86 and Bilal PR #79 remain open with cross-review requests. The private-repository plan prevents ruleset enforcement.",
     "local_branch_at_baseline": "workflow-github-state",
-    "current_head": "refs/heads/fix/hanan/core-platform-integration",
-    "active_issue": 7,
-    "active_pull_request": 78
+    "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
+    "active_issue": 82,
+    "active_pull_request": 86
   },
   "members": [
     {
