@@ -2,6 +2,17 @@ const form = document.querySelector("#run-form");
 const status = document.querySelector("#status");
 const events = document.querySelector("#events");
 const result = document.querySelector("#result");
+const authStatus = document.querySelector("#auth-status");
+let accessToken = "";
+
+async function request(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+  const response = await fetch(path, { ...options, headers });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : "Request rejected");
+  return body;
+}
 
 function profile() {
   return {
@@ -37,14 +48,35 @@ async function start(kind) {
   status.textContent = "Starting";
   result.textContent = "Submitting request…";
   try {
-    const response = await fetch(`/${kind}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload(kind)) });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : "Request rejected");
+    const body = await request(`/${kind}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload(kind)) });
     await poll(body.run_id);
   } catch (error) {
     status.textContent = "Error";
     result.textContent = error.message;
   }
+}
+
+async function authenticate(kind) {
+  const body = await request(`/auth/${kind}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: document.querySelector("#email").value.trim(),
+      password: document.querySelector("#password").value,
+    }),
+  });
+  accessToken = body.access_token;
+  authStatus.textContent = `Signed in as ${body.user.email}`;
+}
+
+async function saveProfile() {
+  if (!accessToken) throw new Error("Log in before saving a profile");
+  await request("/profile", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(profile()),
+  });
+  authStatus.textContent = "Profile saved";
 }
 
 async function poll(runId) {
@@ -61,4 +93,15 @@ async function poll(runId) {
 
 form.querySelectorAll("button[data-kind]").forEach((button) => {
   button.addEventListener("click", () => start(button.dataset.kind));
+});
+
+document.querySelectorAll("button[data-auth]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    try {
+      if (button.dataset.auth === "save-profile") await saveProfile();
+      else await authenticate(button.dataset.auth);
+    } catch (error) {
+      authStatus.textContent = error.message;
+    }
+  });
 });

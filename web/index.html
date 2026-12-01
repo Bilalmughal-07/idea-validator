@@ -14,6 +14,19 @@
         <p class="lede">Describe your constraints, then discover or validate an idea.</p>
       </header>
 
+      <section class="card">
+        <div class="section-heading"><h2>Account</h2><span id="auth-status" class="pill">Signed out</span></div>
+        <form id="auth-form" class="grid">
+          <label>Email <input id="email" type="email" value="student@example.com" required /></label>
+          <label>Password <input id="password" type="password" minlength="12" required /></label>
+          <div class="actions wide">
+            <button type="button" data-auth="register">Create account</button>
+            <button type="button" data-auth="login" class="secondary">Log in</button>
+            <button type="button" data-auth="save-profile" class="secondary">Save profile</button>
+          </div>
+        </form>
+      </section>
+
       <form id="run-form" class="card">
         <section>
           <h2>Student profile</h2>

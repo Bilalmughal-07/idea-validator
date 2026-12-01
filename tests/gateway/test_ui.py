@@ -8,3 +8,8 @@ def test_ui_shell_is_served_by_the_gateway() -> None:
     response = client.get("/ui/")
     assert response.status_code == 200
     assert "Idea Validator" in response.text
+    assert "Create account" in response.text
+    assert "Save profile" in response.text
+    script = client.get("/ui/app.js")
+    assert script.status_code == 200
+    assert "/auth/" in script.text
