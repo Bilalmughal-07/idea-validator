@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "baseline pushed; Phase 1 contracts and Phase 2 profile branches pushed; M11 stack locally verified",
+    "remote_state": "baseline pushed; Phase 1 contracts, Phase 2 profile/cache, and the M11 stack are pushed; Hanan PR 77 is open for review",
     "local_branch_at_baseline": "codex/phase-3-verdict-m2",
     "current_head": "6787318",
     "active_issue": 7,
-    "active_pull_request": 8
+    "active_pull_request": 77
   },
   "members": [
     {
@@ -45,13 +45,13 @@
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Open stacked M11 review PR and obtain genuine review for PR #8 and the M11 stack",
+    "Obtain genuine peer review for Hanan PR #77 and the Bilal workflow PR",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
   ],
   "last_verified": "2026-12-01",
   "evidence": [
-    "GitHub repository metadata: private, admin permission, default branch currently codex/phase-0-requirements-harness",
+    "GitHub repository metadata: private, admin permission; default branch currently requires correction to main",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",
     "Phase 1 contract tests: 9 passed",
