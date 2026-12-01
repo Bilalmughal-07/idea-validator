@@ -19,7 +19,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M1-001 | Project p3 | Web UI/API is only entrance; runtime API, validation, rate limits, tests | Module | Mandatory | Hanan | 2,8 | API schemas | Component/integration tests | Pending |
 | M2-001 | Project p3 | Postgres users/profiles/ideas/runs; migrations; layered backend | Data | Mandatory | Hanan | 2 | DB | Migration and repository tests | Implemented but unverified |
 | M2-002 | Project p3 | Redis cache with profile/rubric-aware versioned keys and visible hits | Performance | Mandatory | Hanan | 2,8 | M2 | Cache hit/invalidation test | Implemented but unverified |
-| M3-001 | Project p3 | Discover/Validate testable state machines with retries/timeouts/budget stop | Orchestration | Mandatory | Hanan | 8 | M1,M12,M13 | State-machine tests and traces | Pending |
+| M3-001 | Project p3 | Discover/Validate testable state machines with retries/timeouts/budget stop | Orchestration | Mandatory | Hanan | 8 | M1,M12,M13 | State-machine tests and traces | Implemented but unverified |
 | M4-001 | Project p3 | Scheduled/on-demand collection from at least 3 public sources | Data collection | Mandatory | Bilal | 4 | M5 | Connector tests and CronJob evidence | Pending |
 | M5-001 | Project p3 | Controlled internet exit with allow-list, rate limit, robots, cache, sanitizer | Security | Mandatory | Bilal | 4 | NetworkPolicy | Unit/security tests and cluster denial proof | Pending |
 | M6-001 | Project p3 | Hybrid search, reranking, date/source/niche filters and citations | RAG | Mandatory | Bilal | 5 | M6i | 20-query evaluation and regression gate | Pending |
@@ -34,7 +34,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M11-002 | Project p5 | Four hard gates and exact failure outcomes | Core logic | Mandatory | Hanan | 3 | M11-001 | Boundary tests for every gate | Implemented but unverified |
 | M11-003 | Project p5 | Weights, thresholds, floor, confidence, challenge, sensitivity, what-if | Core logic | Mandatory | Hanan | 3 | M11-001 | Threshold/sensitivity tests and worked example | Implemented but unverified |
 | M12-001 | Project p4 | Claim check, injection defence, input rail and approval above budget | Security | Mandatory | Bilal | 4,8 | M5,M3 | Poisoned-page and approval tests | Pending |
-| M13-001 | Project p4 | Traces, budgets, prompt/rubric registry, evaluation, drift, dashboard | AgenticOps | Mandatory | Hanan | 10 | M3,M9,M11 | Trace/replay/metrics/drift evidence | Pending |
+| M13-001 | Project p4 | Traces, budgets, prompt/rubric registry, evaluation, drift, dashboard | AgenticOps | Mandatory | Hanan | 10 | M3,M9,M11 | Trace/replay/metrics/drift evidence | Implemented but unverified |
 | M14-001 | Project p4 | Protected main, PR workflow, Actions PR checks, Jenkins delivery/nightly | DevOps | Mandatory | Bilal | 1,9 | GitHub access | Green/failing pipeline evidence | Pending |
 | DATA-001 | Guide p4 | Official APIs first, terms/robots, limits, User-Agent, backoff, snapshots | Ethics | Mandatory | Bilal | 4 | M5 | Connector policy tests/docs | Pending |
 | API-001 | Guide p2 | Public/internal endpoints and /health,/ready on every service | API | Mandatory | Hanan | 1,2 | Contracts | OpenAPI/schema tests | Implemented but unverified |

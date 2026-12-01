@@ -21,6 +21,9 @@
 
 - Phase 2 profile foundation and Phase 1 gateway are implemented but unverified; M11 engine and
   PostgreSQL/Redis integration are next.
+- Hanan's M3/M13 orchestration-observability slice now has bounded workflow execution, approval
+  pauses, changed-input reruns, JSONL trace replay, budgets, metrics and drift calculations; gateway
+  wiring and runtime evidence remain unverified.
 
 ## Not yet implemented
 
