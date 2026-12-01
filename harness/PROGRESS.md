@@ -106,6 +106,12 @@
   Bilal requested as reviewer. The Hanan branch passed 24 tests, Ruff, mypy and documentation
   verification; peer review and merge remain pending.
 
+## Workflow consolidation
+
+- The open issue set now contains 19 Bilal phase issues, one Hanan core phase issue (#7), and one
+  unassigned baseline issue (#1). Superseded issue records were closed; no replacement issues were
+  created.
+
 ## In progress
 
 - Phase 2 profile foundation, M11 verdict engine, M4/M5/M6 collection foundation, M6/M7

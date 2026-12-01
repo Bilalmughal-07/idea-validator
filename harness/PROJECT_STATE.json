@@ -127,6 +127,7 @@
     "Rollout-policy verification: 76 tests, Ruff, mypy, docs, delivery, manifest-only cluster, NetworkPolicy, HPA/rollout scope, and Compose checks passed; live metrics-server and rollout/rollback evidence remain unverified",
     "Bilal issues #74 and #75 are open and assigned to Bilalmughal-07; draft PR #79 is open from Bilal with Hanan reviewer requested; its intentional documentation conflict was resolved in merge commit 47a9544",
     "Draft PR #78 opened under ranahananshafique for Hanan core work; Bilal requested as reviewer",
-    "Replacement PRs #76 and #77 closed after their head branches were renamed; no merge or approval occurred"
+    "Replacement PRs #76 and #77 closed after their head branches were renamed; no merge or approval occurred",
+    "Issue consolidation readback: 19 open Bilal phase issues, 1 open Hanan core phase issue, and 1 unassigned baseline issue; superseded duplicates are closed"
   ]
 }

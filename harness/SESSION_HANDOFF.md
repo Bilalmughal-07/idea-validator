@@ -100,10 +100,14 @@
   resolves an intentional documentation conflict in `harness/VERIFICATION_MATRIX.md` via merge
   commit `47a9544`; GitHub reports the PR as mergeable. The default-branch/protection requirement
   remains unverified.
-- Hanan-owned issues #7, #9 and #10 are grouped in draft PR #78, authored by `ranahananshafique`
-  from `phase-3-m2-implementation`; Bilal is requested as reviewer. The branch passed 24 tests, Ruff,
-  mypy and documentation verification. PR #78 remains open for peer review; no merge or approval
-  has been performed. Replacement PRs #76 and #77 were closed after their head branches were renamed.
+- Hanan core issue #7 is tracked by draft PR #78, authored by `ranahananshafique` from
+  `phase-3-m2-implementation`; Bilal is requested as reviewer. Superseded Hanan issues #9 and #10
+  are closed. The branch passes its current verification suite; no merge or approval has been
+  performed. Replacement PRs #76 and #77 were closed after their head branches were renamed.
+
+- The issue backlog was consolidated to one issue per phase: 19 open Bilal phase issues, Hanan core
+  issue #7, and baseline issue #1 remain. Superseded duplicate issue records were closed without
+  creating replacements.
 
 ## Open decisions / human actions
 
