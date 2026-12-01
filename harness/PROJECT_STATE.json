@@ -11,11 +11,11 @@
   "repository": {
     "url": "https://github.com/Bilalmughal-07/idea-validator.git",
     "visibility": "private",
-    "default_branch": "codex/phase-0-requirements-harness",
+    "default_branch": "main",
     "intended_default_branch": "main",
-    "remote_state": "baseline pushed; Phase 1 contracts, Phase 2 profile/cache, and the M11 stack are pushed; Hanan PR 78 is open for review",
+    "remote_state": "main is the default branch; Hanan PR #78 is open as a draft against main; Bilal PR #79 is open as a draft against main; branch protection is blocked by the private-repository Pro-plan requirement",
     "local_branch_at_baseline": "phase-3-m2-implementation",
-    "current_head": "dd0e00c",
+    "current_head": "7bf0c92",
     "active_issue": 7,
     "active_pull_request": 78
   },
@@ -44,18 +44,18 @@
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
-    "Set GitHub default branch to main, then apply branch protection and required-check configuration"
+    "Enable GitHub Pro or make the private repository public, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
     "Obtain genuine peer review for Hanan PR #78 and the Bilal workflow PR",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
-    "Wire M3 orchestration into the gateway and capture live run-event evidence",
+    "Capture live gateway run-event and retrieval-to-verdict evidence",
     "Implement M10 training/evaluation and model fallback evidence",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
   ],
   "last_verified": "2026-12-01",
   "evidence": [
-    "GitHub repository metadata: private, admin permission; default branch currently requires correction to main",
+    "GitHub repository metadata: private, admin permission; default branch is main; branch protection is blocked by the private-repository Pro-plan requirement",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",
     "Phase 1 contract tests: 9 passed",
@@ -67,9 +67,9 @@
     "M11 combined branch tests: 24 passed; Ruff/mypy/schema export/docs verification passed",
     "Verdict container build and smoke: non-root app, health/readiness and deterministic GO verdict passed",
     "Draft PR #78 authored by Hanan with Bilal reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/78",
-    "M3/M13/M9/M10 dataset verification: 37 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
+    "M3/M13/M9/M10 dataset verification: 42 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
     "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false",
     "M10 fallback verification: scoring router reports baseline fallback for missing or failing primary backend",
-    "UI shell verification: gateway serves profile/Discover/Validate UI and gateway tests pass; full interactive flow remains unverified"
+    "Gateway pipeline verification: configured retrieval can flow through four scorers and the deterministic verdict engine; an unconfigured retrieval boundary fails closed with INSUFFICIENT_EVIDENCE; Docker image verification is pending because the local daemon is unavailable"
   ]
 }

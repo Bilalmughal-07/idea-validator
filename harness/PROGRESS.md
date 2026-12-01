@@ -4,9 +4,10 @@
 
 - Source PDFs read: 6 + 8 pages.
 - Source PDFs rendered and visually inspected: all pages.
-- GitHub repository access and empty state verified; Phase 0 baseline committed and pushed.
-- Initial `main` ref exists, but GitHub's default branch setting still needs correction.
-- Issue #1 and draft PR #2 are open; Hanan review is requested and not yet completed.
+- GitHub repository access verified; `main` is the default branch. Branch protection is blocked by
+  GitHub's private-repository Pro-plan requirement.
+- Hanan core issue #7 is tracked by draft PR #78 against `main`, authored by Hanan with Bilal review
+  requested; Bilal's consolidated draft PR #79 against `main` requests Hanan review.
 - Requirement categories, user capabilities, module boundaries, quantitative minimums and verdict
   rules captured in the analysis and traceability matrix.
 - Phase 1 branch implements strict Pydantic contracts, JSON Schema snapshots, a FastAPI gateway
@@ -15,7 +16,8 @@
   versioned cache keys, metrics, and a pinned non-root profile image.
 - Verification passed: 15 pytest tests, Ruff, mypy, schema export, documentation verification, profile
   image build and container smoke test for auth/profile/health/readiness/metrics.
-- Hanan's phase implementation is on draft PR #78, authored by Hanan with Bilal review requested; the earlier mismatched PRs remain historical and are not used for new work.
+- Hanan's phase implementation is on draft PR #78, authored by Hanan with Bilal review requested;
+  the earlier mismatched PRs remain historical and are not used for new work.
 
 ## In progress
 
@@ -32,11 +34,13 @@
   `ready_for_training=false`.
 - The M10 model-router boundary now reports explicit baseline fallback when no fine-tuned backend is
   configured or the primary backend fails; no fine-tuned primary model is claimed.
-- The gateway now serves a dependency-free UI shell for profile, Discover and Validate requests and
-  renders polled run events; ranked evidence results, verdict cards, approvals and live streaming
-  remain unverified.
+- The gateway now runs a typed retrieval -> scoring -> deterministic verdict pipeline when
+  `RETRIEVAL_URL` is configured, returns ranked candidate results, exposes the approval boundary,
+  and fails closed with `INSUFFICIENT_EVIDENCE` when retrieval is unavailable. Persistent runtime
+  storage, complete approval UI, live streaming and runtime evidence remain unverified.
 
 ## Not yet implemented
 
-- Discover/Validate workflow, data collection, RAG, agent loop, fine-tuning, UI, deployment and final
-  evidence remain.
+- Persistent PostgreSQL/Redis runtime wiring, live retrieval/gateway evidence, human labels,
+  fine-tuning/model comparison, complete UI streaming/history, deployment evidence and final
+  submission artifacts remain.
