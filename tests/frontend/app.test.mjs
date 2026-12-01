@@ -128,3 +128,100 @@ test("login loads the saved profile and saving sends only editable fields", asyn
     app.restore();
   }
 });
+
+test("validation renders the M11 verdict, all gates and six evidence-linked scores", async () => {
+  const weights = {
+    demand_pain: 30, competition: 15, differentiation: 20, feasibility: 15, risk: 10, learning: 10,
+  };
+  const verdict = {
+    idea_id: "idea_1",
+    verdict: "INSUFFICIENT_EVIDENCE",
+    score: 76,
+    confidence: 0.72,
+    stability: "BORDERLINE",
+    gates: { evidence: "fail", feasibility: "pass", risk: "pass", duplicate: "pass" },
+    gate_explanations: { evidence: "Found 2 independent sources across 1 platform." },
+    weights,
+    scores: Object.keys(weights).map((dimension) => ({
+      dimension, score: 3.5, reason: "A <strong>quoted phrase</strong> informed the score.",
+      evidence_ids: ["ev_valid", "ev_valid", "ev_invalid", "ev_missing"],
+    })),
+  };
+  const reason = "Need at least 3 independent sources across at least 2 platforms.";
+  const evidence = [
+    { evidence_id: "ev_valid", source: "Public discussion", url: "https://example.com/thread", quote: "<img src=x>" },
+    { evidence_id: "ev_invalid", source: "Untrusted", url: "javascript:void(0)", quote: "Plain text" },
+  ];
+  const app = await loadApplication(async (path) => {
+    if (path === "/validate") return response({ run_id: "run_verdict" }, 202);
+    if (path === "/runs/run_verdict") {
+      return response({
+        run_id: "run_verdict", kind: "validate", status: "completed", events: [], verdict,
+        result: { outcome: "completed", candidates: [], evidence, verdict, reason },
+      });
+    }
+    throw new Error(`unexpected request: ${path}`);
+  });
+
+  try {
+    document.querySelector('[data-kind="validate"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const result = document.querySelector("#result");
+    assert.equal(result.querySelector("h3").textContent, "Insufficient evidence");
+    assert.deepEqual([...result.querySelectorAll("dd")].map((item) => item.textContent), [
+      "76 / 100", new Intl.NumberFormat(undefined, { style: "percent" }).format(0.72), "Borderline",
+    ]);
+    assert.ok(result.textContent.includes(reason));
+    assert.match(result.querySelector(".gate-fail").closest("li").textContent, /Found 2 independent sources/);
+    assert.equal(result.querySelectorAll('[aria-label="Verdict gates"] > li').length, 4);
+    const scores = [...result.querySelectorAll('[aria-label="Dimension scores"] > li')];
+    assert.equal(scores.length, 6);
+    assert.match(scores[0].textContent, /30% weight/);
+    for (const score of scores) {
+      assert.equal(score.querySelector("p").textContent, verdict.scores[0].reason);
+      assert.deepEqual([...score.querySelectorAll("a")].map((link) => link.href), ["https://example.com/thread"]);
+      assert.match(score.textContent, /ev_invalid \(source unavailable\)/);
+      assert.match(score.textContent, /ev_missing \(source unavailable\)/);
+    }
+    assert.equal(result.querySelector("blockquote").textContent, "<img src=x>");
+    assert.equal(result.querySelector("img"), null);
+    assert.equal(result.querySelector('a[href^="javascript:"]'), null);
+  } finally {
+    app.restore();
+  }
+});
+
+test("discovery keeps the API candidates and explains abstention without a verdict", async () => {
+  const reason = "The scorer abstained for every candidate.";
+  const app = await loadApplication(async (path) => {
+    if (path === "/discover") return response({ run_id: "run_abstained" }, 202);
+    if (path === "/runs/run_abstained") {
+      return response({
+        run_id: "run_abstained", kind: "discover", status: "completed", events: [], verdict: null,
+        result: {
+          outcome: "insufficient_evidence", verdict: null, reason,
+          candidates: [{
+            idea_id: "idea_1", title: "Study group planner", summary: "Coordinate group schedules.",
+            rank: 1, score: null, verdict: null, reason: "Scoring abstained.", evidence_ids: ["ev_1"],
+          }],
+          evidence: [{ evidence_id: "ev_1", source: "Public discussion", url: "https://example.com/schedule", quote: "Our schedules conflict." }],
+        },
+      });
+    }
+    throw new Error(`unexpected request: ${path}`);
+  });
+
+  try {
+    document.querySelector('[data-kind="discover"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const result = document.querySelector("#result");
+    assert.equal(result.querySelector("h3").textContent, "Insufficient evidence");
+    assert.ok(result.textContent.includes(reason));
+    assert.equal(result.querySelector('[aria-label="Verdict details"]'), null);
+    const candidate = result.querySelector('[aria-label="Discovered ideas"] ol li');
+    assert.match(candidate.textContent, /1\. Study group planner/);
+    assert.equal(candidate.querySelector("a").href, "https://example.com/schedule");
+  } finally {
+    app.restore();
+  }
+});

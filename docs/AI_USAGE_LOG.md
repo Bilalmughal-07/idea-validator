@@ -6,3 +6,4 @@ what the members changed, and why.
 | Date | Tool | What was requested | What was changed/verified by members | Why |
 |---|---|---|---|---|
 | 2026-12-01 | Codex | Read the master prompt and both authoritative PDFs; establish requirements and harness | Requirements, plans, matrix and harness drafted; PDF pages rendered and visually inspected; GitHub empty state verified | Create a persistent, evidence-based baseline before implementation |
+| 2026-12-02 | Codex | Implement a readable M11 verdict and explain abstention | Codex implemented the card and ran local checks. Member review is pending. | Present U6/U10 scores, decision rationale and public citations in the application |

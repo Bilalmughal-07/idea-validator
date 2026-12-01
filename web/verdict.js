@@ -1,0 +1,196 @@
+const dimensionLabels = {
+  demand_pain: "Demand and pain",
+  competition: "Competition",
+  differentiation: "Differentiation",
+  feasibility: "Feasibility",
+  risk: "Risk",
+  learning: "Learning",
+};
+
+const gateLabels = /** @type {const} */ ([
+  ["evidence", "Evidence"],
+  ["feasibility", "Feasibility"],
+  ["risk", "Risk"],
+  ["duplicate", "Duplicate idea"],
+]);
+
+const verdictLabels = {
+  GO: "Go",
+  PIVOT: "Pivot",
+  "NO-GO": "No-go",
+  INSUFFICIENT_EVIDENCE: "Insufficient evidence",
+};
+
+const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 });
+
+/** @typedef {keyof typeof dimensionLabels} Dimension */
+/** @typedef {typeof gateLabels[number][0]} Gate */
+/** @typedef {keyof typeof verdictLabels} VerdictLabel */
+/** @typedef {{evidence_id: string, source: string, url: string, quote: string}} Evidence */
+/** @typedef {{dimension: Dimension, score: number, reason: string, evidence_ids: string[]}} Score */
+/** @typedef {{idea_id: string, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[]}} Verdict */
+/** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, reason: string}} Candidate */
+/** @typedef {{outcome: "completed" | "insufficient_evidence", candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
+
+/**
+ * @template {keyof HTMLElementTagNameMap} T
+ * @param {T} tag
+ * @param {string} [value]
+ * @returns {HTMLElementTagNameMap[T]}
+ */
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+/** @param {string} id @param {Evidence | undefined} evidence */
+function sourceLink(id, evidence) {
+  if (evidence) {
+    try {
+      const url = new URL(evidence.url);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        const link = element("a", `${evidence.source} (${id})`);
+        link.href = url.href;
+        return link;
+      }
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+    }
+  }
+  return element("span", `${id} (source unavailable)`);
+}
+
+/** @param {string[]} ids @param {Map<string, Evidence>} evidence */
+function citations(ids, evidence) {
+  const list = element("ul");
+  list.className = "citations";
+  list.setAttribute("aria-label", "Cited sources");
+  for (const id of new Set(ids)) {
+    const item = element("li");
+    item.append(sourceLink(id, evidence.get(id)));
+    list.append(item);
+  }
+  return list;
+}
+
+/** @param {Verdict} verdict @param {Map<string, Evidence>} evidence @param {string | null} reason @param {string | undefined} title */
+function verdictCard(verdict, evidence, reason, title) {
+  const card = element("section");
+  card.setAttribute("aria-label", "Verdict details");
+  card.append(element("h3", verdictLabels[verdict.verdict]));
+  if (title) card.append(element("p", title));
+  if (reason) card.append(element("p", reason));
+
+  const metrics = element("dl");
+  metrics.className = "result-metrics";
+  for (const [label, value] of [
+    ["Score", `${number.format(verdict.score)} / 100`],
+    ["Confidence", percent.format(verdict.confidence)],
+    ["Stability", verdict.stability === "STABLE" ? "Stable" : "Borderline"],
+  ]) {
+    const metric = element("div");
+    metric.append(element("dt", label), element("dd", value));
+    metrics.append(metric);
+  }
+  card.append(metrics);
+
+  const gates = element("ul");
+  gates.className = "result-list";
+  gates.setAttribute("aria-label", "Verdict gates");
+  for (const [gate, label] of gateLabels) {
+    const item = element("li");
+    const passed = verdict.gates[gate] === "pass";
+    const status = element("strong", passed ? "Pass" : "Fail");
+    status.className = passed ? "gate-pass" : "gate-fail";
+    item.append(element("strong", `${label} · `), status);
+    const explanation = verdict.gate_explanations[gate];
+    if (explanation) item.append(element("p", explanation));
+    gates.append(item);
+  }
+  card.append(element("h4", "Gates"), gates);
+
+  const scores = element("ul");
+  scores.className = "result-list";
+  scores.setAttribute("aria-label", "Dimension scores");
+  for (const score of verdict.scores) {
+    const item = element("li");
+    const weight = number.format(verdict.weights[score.dimension]);
+    item.append(
+      element("strong", `${dimensionLabels[score.dimension]} · ${number.format(score.score)} / 5 · ${weight}% weight`),
+      element("p", score.reason),
+      citations(score.evidence_ids, evidence),
+    );
+    scores.append(item);
+  }
+  card.append(element("h4", "Dimension scores"), scores);
+  return card;
+}
+
+/** @param {Candidate[]} candidates @param {Map<string, Evidence>} evidence */
+function candidateList(candidates, evidence) {
+  const section = element("section");
+  section.setAttribute("aria-label", "Discovered ideas");
+  const list = element("ol");
+  list.className = "result-list";
+  for (const candidate of candidates) {
+    const item = element("li");
+    item.append(element("strong", `${candidate.rank}. ${candidate.title}`));
+    if (candidate.summary !== candidate.title) item.append(element("p", candidate.summary));
+    if (candidate.verdict && candidate.score !== null) {
+      item.append(element("p", `${verdictLabels[candidate.verdict]} · ${number.format(candidate.score)} / 100`));
+    }
+    item.append(element("p", candidate.reason));
+    if (candidate.evidence_ids.length) item.append(citations(candidate.evidence_ids, evidence));
+    list.append(item);
+  }
+  section.append(element("h3", "Discovered ideas"), list);
+  return section;
+}
+
+/**
+ * @param {HTMLElement} container
+ * @param {{kind: "discover" | "validate", status: string, verdict?: Verdict | null, result?: RunResult | null}} run
+ */
+export function showResult(container, run) {
+  const outcome = run.result;
+  const verdict = run.verdict ?? outcome?.verdict;
+  const evidence = new Map(outcome?.evidence.map((item) => [item.evidence_id, item]));
+  const candidates = outcome?.candidates ?? [];
+  const contents = [];
+  if (run.kind === "discover" && candidates.length) contents.push(candidateList(candidates, evidence));
+
+  if (verdict) {
+    const candidate = candidates.find((item) => item.idea_id === verdict.idea_id);
+    const title = candidate ? (run.kind === "validate" ? candidate.summary : candidate.title) : undefined;
+    contents.push(verdictCard(verdict, evidence, outcome?.reason ?? null, title));
+  } else if (outcome?.outcome === "insufficient_evidence") {
+    contents.unshift(
+      element("h3", "Insufficient evidence"),
+      element("p", outcome.reason ?? "The run could not collect enough evidence for a verdict."),
+    );
+  }
+
+  if (evidence.size) {
+    const details = element("details");
+    const excerpts = element("ul");
+    excerpts.className = "result-list";
+    for (const [id, item] of evidence) {
+      const excerpt = element("li");
+      excerpt.append(sourceLink(id, item), element("blockquote", item.quote));
+      excerpts.append(excerpt);
+    }
+    details.append(element("summary", "Source excerpts"), excerpts);
+    contents.push(details);
+  }
+
+  const messages = {
+    waiting_for_approval: "The run is waiting for your decision on deep search.",
+    completed: "This run completed without a result.",
+    failed: "The run failed. See the activity above for details.",
+    cancelled: "The run was cancelled.",
+  };
+  const message = messages[/** @type {keyof typeof messages} */ (run.status)] ?? "The run is in progress.";
+  container.replaceChildren(...(contents.length ? contents : [element("p", message)]));
+}
