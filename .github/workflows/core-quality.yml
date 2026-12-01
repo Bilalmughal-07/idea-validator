@@ -42,8 +42,8 @@ jobs:
           set -eu
           docker run --detach --name core-smoke --publish 127.0.0.1:18000:8000 "idea-validator-${SERVICE}:ci"
           trap 'docker logs core-smoke; docker rm -f core-smoke' EXIT
-          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:18000/health
-          curl --fail --silent --show-error http://127.0.0.1:18000/ready
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 http://127.0.0.1:18000/health
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 http://127.0.0.1:18000/ready
           if [ "$SERVICE" = gateway ]; then
             curl --fail --silent --show-error http://127.0.0.1:18000/ui/ | grep 'Idea Validator'
           fi
