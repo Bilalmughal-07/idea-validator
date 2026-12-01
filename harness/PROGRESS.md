@@ -87,6 +87,11 @@
   Jenkins, a Make target, and explicit delivery evidence. Verification passed: 74 pytest tests,
   Ruff, mypy, docs, manifest audit, Compose config, and all 15 delivery-contract checks; live runners,
   registry, and Kubernetes execution remain unverified.
+- Bilal issues #68 and #69 are open and assigned to Bilal; draft PR #70 is open from Bilal with
+  Hanan review requested. The branch adds a manifest-only NetworkPolicy scope verifier, CI/Jenkins/
+  Make integration, a platform regression test, and JSON/Markdown evidence. Verification passed:
+  75 pytest tests, Ruff, mypy, docs, manifest audit, delivery contract, NetworkPolicy scope, and
+  Compose config; live CNI enforcement remains unverified.
 
 ## In progress
 

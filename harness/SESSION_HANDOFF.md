@@ -6,7 +6,7 @@
   inspected.
 - The GitHub repository `Bilalmughal-07/idea-validator` is private and accessible with
   administrative permissions; the baseline and Phase 1 branches are pushed.
-- Local workspace is on `codex/bilal-trend-report`, tracking the pushed branch. The two PDFs are
+- Local workspace is on `codex/bilal-network-policy-verifier`, tracking the pushed branch. The two PDFs are
   committed as authoritative sources and temporary renders remain ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
 - Phase 1 branch `codex/phase-1-contracts` contains strict contracts, JSON Schema exports, a gateway
@@ -87,6 +87,10 @@
   contracts structurally, runs that verifier in both validation paths, and records a machine-readable
   artifact with `live_runs_verified: false`. Live runners, registry, and Kubernetes execution remain
   unverified.
+- Bilal-owned issues #68 and #69 are open and assigned to `Bilalmughal-07`; draft PR #70 is open
+  from Bilal and Hanan review is requested. The branch adds a manifest-only NetworkPolicy verifier,
+  CI/Jenkins/Make integration, and machine-readable evidence. The verifier passes, but live CNI
+  enforcement remains unverified.
 
 ## Open decisions / human actions
 
@@ -98,7 +102,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64 and #67 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67 and #70 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
