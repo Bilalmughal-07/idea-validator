@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, Header, HTTPException, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -16,15 +16,25 @@ from schemas import (
     ApprovalRequest,
     DiscoverRequest,
     HealthResponse,
+    LoginRequest,
+    ProfileUpdateRequest,
+    RegisterRequest,
     RunEvent,
     RunKind,
     RunStartedResponse,
     RunStatus,
     RunStatusResponse,
+    StudentProfile,
+    TokenResponse,
     ValidateRequest,
 )
 from schemas.version import CONTRACT_VERSION
 from services.gateway.src.pipeline import GatewayPipeline
+from services.gateway.src.profile import (
+    ProfileClient,
+    ProfileGatewayError,
+    default_profile_client,
+)
 from services.orchestration.src.workflow import (
     StepDefinition,
     StepOutput,
@@ -105,6 +115,7 @@ class InMemoryRunStore:
 
 
 store = InMemoryRunStore()
+profile_client: ProfileClient = default_profile_client()
 app = FastAPI(title="Idea Validator Gateway", version=SERVICE_VERSION)
 WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
 if WEB_ROOT.exists():
@@ -124,6 +135,60 @@ def health() -> HealthResponse:
 @app.get("/ready", response_model=HealthResponse)
 def ready() -> HealthResponse:
     return HealthResponse(service="gateway", status="ready", version=SERVICE_VERSION)
+
+
+def _profile_error(exc: ProfileGatewayError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
+
+
+@app.post("/auth/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def register(request: RegisterRequest) -> TokenResponse:
+    try:
+        return profile_client.register(request)
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+
+
+@app.post("/auth/login", response_model=TokenResponse)
+def login(request: LoginRequest) -> TokenResponse:
+    try:
+        return profile_client.login(request)
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+
+
+def _bearer_token(authorization: str | None) -> str:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authentication required",
+        )
+    token = authorization[7:].strip()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authentication required",
+        )
+    return token
+
+
+@app.get("/profile", response_model=StudentProfile)
+def get_profile(authorization: str | None = Header(default=None)) -> StudentProfile:
+    try:
+        return profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+
+
+@app.put("/profile", response_model=StudentProfile)
+def update_profile(
+    request: ProfileUpdateRequest,
+    authorization: str | None = Header(default=None),
+) -> StudentProfile:
+    try:
+        return profile_client.update_profile(_bearer_token(authorization), request)
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
 
 
 def _accept_request(context: Mapping[str, Any]) -> StepOutput:

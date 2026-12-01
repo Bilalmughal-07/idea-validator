@@ -1,8 +1,12 @@
+from datetime import UTC, datetime
+
+import pytest
 from fastapi.testclient import TestClient
 
-from services.gateway.src.main import app
+from schemas import ComputeAvailability, Goal, StudentProfile, TokenResponse, UserResponse
+from services.gateway.src import main
 
-client = TestClient(app)
+client = TestClient(main.app)
 
 
 def payload() -> dict[str, object]:
@@ -46,3 +50,59 @@ def test_validate_rejects_an_empty_idea() -> None:
 
 def test_unknown_run_is_not_found() -> None:
     assert client.get("/runs/run_missing").status_code == 404
+
+
+class FakeProfileClient:
+    def __init__(self) -> None:
+        self.profile = StudentProfile(
+            user_id="u_gateway",
+            skills=["python"],
+            hours_per_week=10,
+            weeks_available=12,
+            team_size=1,
+            compute=ComputeAvailability.LAPTOP,
+            goal=Goal.PORTFOLIO,
+        )
+
+    def register(self, request: object) -> TokenResponse:
+        del request
+        return TokenResponse(
+            access_token="token",
+            user=UserResponse(
+                user_id="u_gateway",
+                email="student@example.com",
+                created_at=datetime(2026, 12, 1, tzinfo=UTC),
+            ),
+        )
+
+    def login(self, request: object) -> TokenResponse:
+        return self.register(request)
+
+    def get_profile(self, token: str) -> StudentProfile:
+        assert token == "token"
+        return self.profile
+
+    def update_profile(self, token: str, request: object) -> StudentProfile:
+        assert token == "token"
+        del request
+        return self.profile
+
+
+def test_gateway_proxies_auth_and_profile_to_configured_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "profile_client", FakeProfileClient())
+    registered = client.post(
+        "/auth/register",
+        json={"email": "student@example.com", "password": "correct horse battery staple"},
+    )
+    assert registered.status_code == 201
+    assert registered.json()["user"]["user_id"] == "u_gateway"
+
+    profile = client.get("/profile", headers={"authorization": "Bearer token"})
+    assert profile.status_code == 200
+    assert profile.json()["user_id"] == "u_gateway"
+
+
+def test_profile_requires_bearer_token() -> None:
+    assert client.get("/profile").status_code == 401

@@ -9,6 +9,10 @@ from the typed models; internal modules will adopt the same schemas before they 
 |---|---|---|---|---|
 | GET | `/health` | none | `HealthResponse` | Implemented |
 | GET | `/ready` | none | `HealthResponse` | Implemented; dependency checks added in M2 |
+| POST | `/auth/register` | `RegisterRequest` | `TokenResponse` | Gateway proxy to configured profile service |
+| POST | `/auth/login` | `LoginRequest` | `TokenResponse` | Gateway proxy to configured profile service |
+| GET | `/profile` | Bearer token | `StudentProfile` | Gateway proxy to configured profile service |
+| PUT | `/profile` | Bearer token + `ProfileUpdateRequest` | `StudentProfile` | Gateway proxy to configured profile service |
 | POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
 | POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
 | GET | `/runs/{id}` | path ID | `RunStatusResponse` with typed `result` | Implemented with in-memory store |
@@ -25,10 +29,9 @@ remain pending.
 
 ## Planned public endpoints
 
-These are required by the Guide and are not yet implemented in the Phase 1 skeleton:
+These are required by the Guide and remain service-owned behind the gateway proxy:
 
-- `POST /auth/register`, `POST /auth/login`
-- `GET, PUT /profile`
+- profile service persistence and cache health remain separate runtime dependencies
 - `POST /runs/{id}/answer`, `POST /runs/{id}/approve`
 - `POST /ideas/{id}/challenge`, `POST /ideas/{id}/whatif`
 - `GET /ideas`, `GET /ideas/{id}/versions`, `GET /compare`
