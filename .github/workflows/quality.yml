@@ -53,7 +53,7 @@ jobs:
       - name: Build service image
         run: docker build --file services/${{ matrix.service }}/Dockerfile --tag idea-validator-${{ matrix.service }}:ci .
       - name: Scan service image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: idea-validator-${{ matrix.service }}:ci
           format: table

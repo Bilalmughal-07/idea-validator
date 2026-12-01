@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
@@ -19,8 +20,23 @@ def build_engine(database_url: str) -> Engine:
         normalized = normalized.replace("postgresql://", "postgresql+psycopg://", 1)
     kwargs: dict[str, object] = {"pool_pre_ping": True}
     if normalized.startswith("sqlite"):
+        _ensure_sqlite_parent(normalized)
         kwargs["connect_args"] = {"check_same_thread": False}
     return create_engine(normalized, **kwargs)
+
+
+def _ensure_sqlite_parent(database_url: str) -> None:
+    """Create a local SQLite parent directory before SQLAlchemy opens the file."""
+
+    if not database_url.startswith("sqlite:///"):
+        return
+    raw_path = database_url.removeprefix("sqlite:///")
+    if not raw_path or raw_path in {":memory:", "/:memory:"}:
+        return
+    path = Path(raw_path)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def build_session_factory(engine: Engine) -> sessionmaker[Session]:
