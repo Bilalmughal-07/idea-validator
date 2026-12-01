@@ -6,7 +6,7 @@
   inspected.
 - The GitHub repository `Bilalmughal-07/idea-validator` is private and accessible with
   administrative permissions; the baseline and Phase 1 branches are pushed.
-- Local workspace is on `codex/bilal-rollout-policy-verifier`, tracking the pushed branch. The two PDFs are
+- Local workspace is on `workflow-github-state`, tracking the pushed branch. The two PDFs are
   committed as authoritative sources and temporary renders remain ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
 - Phase 1 branch `codex/phase-1-contracts` contains strict contracts, JSON Schema exports, a gateway
@@ -95,15 +95,15 @@
   from Bilal and Hanan review is requested. The branch adds a manifest-only HPA and rollout-policy
   verifier, CI/Jenkins/Make integration, and machine-readable evidence. Static checks pass, but live
   metrics-server and rollout/rollback execution remain unverified.
-- Bilal-owned issues #74 and #75 are open and assigned to `Bilalmughal-07`; draft PR #76 is open
+- Bilal-owned issues #74 and #75 are open and assigned to `Bilalmughal-07`; draft PR #79 is open
   from Bilal and Hanan review is requested. The PR records the GitHub branch/protection readback and
   resolves an intentional documentation conflict in `harness/VERIFICATION_MATRIX.md` via merge
   commit `47a9544`; GitHub reports the PR as mergeable. The default-branch/protection requirement
   remains unverified.
-- Hanan-owned issues #7, #9 and #10 are grouped in draft PR #77, authored by `ranahananshafique`
-  from `codex/phase-3-verdict-m2`; Bilal is requested as reviewer. The branch passed 24 tests, Ruff,
-  mypy and documentation verification. PR #77 remains open for peer review; no merge or approval
-  has been performed.
+- Hanan-owned issues #7, #9 and #10 are grouped in draft PR #78, authored by `ranahananshafique`
+  from `phase-3-m2-implementation`; Bilal is requested as reviewer. The branch passed 24 tests, Ruff,
+  mypy and documentation verification. PR #78 remains open for peer review; no merge or approval
+  has been performed. Replacement PRs #76 and #77 were closed after their head branches were renamed.
 
 ## Open decisions / human actions
 
@@ -115,8 +115,8 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #76 and correct GitHub default/protected main.
-2. Obtain Bilal review for Hanan PR #77 and keep any Hanan-owned follow-up work on the Hanan account.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #79 and correct GitHub default/protected main.
+2. Obtain Bilal review for Hanan PR #78 and keep any Hanan-owned follow-up work on the Hanan account.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Configure GitHub default branch/protection and PR checks before merging feature work.

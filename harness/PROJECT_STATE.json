@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "Hanan PR #77 and Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #76 are open as drafts; PR #77 is Hanan-authored and PR #76 is mergeable after documented conflict resolution; mismatched PR #8 closed",
-    "local_branch_at_baseline": "codex/bilal-git-workflow-evidence",
+    "remote_state": "Hanan PR #78 and Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #79 are open as drafts; PR #78 is Hanan-authored and PR #79 is Bilal-authored; replacement PRs #77 and #76 are closed after professional branch renames",
+    "local_branch_at_baseline": "workflow-github-state",
     "current_head": "0f89ca8",
-    "active_issue": 7,
-    "active_pull_request": 77
+    "active_issue": 74,
+    "active_pull_request": 79
   },
   "members": [
     {
@@ -64,8 +64,8 @@
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #76",
-    "Obtain Bilal review for Hanan PR #77 and keep Hanan-owned follow-up work on the Hanan account",
+    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #79",
+    "Obtain Bilal review for Hanan PR #78 and keep Hanan-owned follow-up work on the Hanan account",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support",
     "Capture live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes CNI evidence"
@@ -123,8 +123,8 @@
     "NetworkPolicy verification: 75 tests, Ruff, mypy, docs, delivery, manifest-only cluster, NetworkPolicy scope, and Compose checks passed; live CNI enforcement remains unverified",
     "Bilal issues #71 and #72 are open and assigned to Bilalmughal-07; draft PR #73 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/73",
     "Rollout-policy verification: 76 tests, Ruff, mypy, docs, delivery, manifest-only cluster, NetworkPolicy, HPA/rollout scope, and Compose checks passed; live metrics-server and rollout/rollback evidence remain unverified",
-    "Bilal issues #74 and #75 are open and assigned to Bilalmughal-07; draft PR #76 is open from Bilal with Hanan reviewer requested, and its intentional documentation conflict was resolved in merge commit 47a9544",
-    "Hanan PR #77 opened under ranahananshafique for issues #7, #9 and #10; Bilal requested as reviewer",
-    "PR #8 closed because it was opened by Bilal for Hanan-owned commits"
+    "Bilal issues #74 and #75 are open and assigned to Bilalmughal-07; draft PR #79 is open from Bilal with Hanan reviewer requested; its intentional documentation conflict was resolved in merge commit 47a9544",
+    "Draft PR #78 opened under ranahananshafique for Hanan core work; Bilal requested as reviewer",
+    "Replacement PRs #76 and #77 closed after their head branches were renamed; no merge or approval occurred"
   ]
 }
