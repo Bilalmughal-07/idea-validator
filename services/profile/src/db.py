@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from pathlib import Path
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.engine.url import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -18,9 +20,12 @@ def build_engine(database_url: str) -> Engine:
     if normalized.startswith("postgresql://"):
         normalized = normalized.replace("postgresql://", "postgresql+psycopg://", 1)
     kwargs: dict[str, object] = {"pool_pre_ping": True}
-    if normalized.startswith("sqlite"):
+    url = make_url(normalized)
+    if url.get_backend_name() == "sqlite":
+        if url.database and url.database != ":memory:" and url.query.get("uri") != "true":
+            Path(url.database).parent.mkdir(parents=True, exist_ok=True)
         kwargs["connect_args"] = {"check_same_thread": False}
-    return create_engine(normalized, **kwargs)
+    return create_engine(url, **kwargs)
 
 
 def build_session_factory(engine: Engine) -> sessionmaker[Session]:
