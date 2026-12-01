@@ -39,7 +39,8 @@
     "CONTRACT-002: gateway API contract and service template",
     "M2-001/M2-002: auth, profile persistence and versioned cache",
     "M11-001/M11-002/M11-003: deterministic score, gates, confidence and what-if",
-    "M3-001/M13-001: bounded orchestration, traces, budgets, replay and drift"
+    "M3-001/M13-001: bounded orchestration, traces, budgets, replay and drift",
+    "M9-001: four parallel evidence-backed rubric scorers with abstention"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
@@ -49,6 +50,7 @@
     "Obtain genuine peer review for Hanan PR #78 and the Bilal workflow PR",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Wire M3 orchestration into the gateway and capture live run-event evidence",
+    "Implement M10 training/evaluation and model fallback evidence",
     "Choose and document local Kubernetes provider with NetworkPolicy support"
   ],
   "last_verified": "2026-12-01",
@@ -65,6 +67,6 @@
     "M11 combined branch tests: 24 passed; Ruff/mypy/schema export/docs verification passed",
     "Verdict container build and smoke: non-root app, health/readiness and deterministic GO verdict passed",
     "Draft PR #78 authored by Hanan with Bilal reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/78",
-    "M3/M13 branch verification: 33 pytest tests, Ruff and documentation verification passed; runtime integration remains unverified"
+    "M3/M13/M9 branch verification: 36 pytest tests, Ruff and documentation verification passed; runtime integration and fine-tuned model evidence remain unverified"
   ]
 }

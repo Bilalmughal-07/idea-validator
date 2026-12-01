@@ -25,7 +25,7 @@ existence alone.
 | M6-002 | Build 20-query retrieval evaluation/gate | Bilal | Hanan | test/bilal/rag-evaluation | M6-001 | Baseline and failing regression case | Pending |
 | M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Pending |
 | M8-001 | Implement ideator/gap analyst/skeptic loop | Bilal | Hanan | feat/bilal/m8-ideation-agents | M6-001,M7-001,M5-001 | Bounded evidence-backed debate replay | Pending |
-| M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | feat/hanan/m9-validation-scorers | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Pending |
+| M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | phase-3-m2-implementation | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Implemented but unverified |
 | M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Pending |
 | M10-002 | Train/serve LoRA or QLoRA 1B-3B scorer | Hanan | Bilal | feat/hanan/m10-lora-scorer | M10-001 | Container /score, /health, /ready | Pending |
 | M10-003 | Compare base/fine-tuned/hosted models | Hanan | Bilal | eval/hanan/model-comparison | M10-002 | Required metrics and non-help example | Pending |

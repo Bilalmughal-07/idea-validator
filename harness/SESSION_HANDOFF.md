@@ -21,6 +21,9 @@
 - The Hanan branch `orchestration-observability` adds the M3 workflow runner and M13 AgenticOps
   trace/budget/replay/drift primitives. The focused and full branch suite passes 33 tests, Ruff and
   documentation verification; integration and live runtime evidence remain unverified.
+- The same Hanan phase branch adds M9's four parallel rubric workers and six-dimension evidence-linked
+  response. The full branch suite now passes 36 tests; M10 fine-tuning, fallback and comparison remain
+  unverified.
 
 ## Open decisions / human actions
 
@@ -37,4 +40,4 @@
 2. Correct the GitHub default branch to `main` and configure protection and required checks.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Wire the M3 runner into the gateway and add PostgreSQL/Redis integration evidence.
-5. Implement and verify the remaining collection, retrieval, scoring, UI, platform and submission requirements.
+5. Implement and verify M10 training/evaluation, the remaining collection/retrieval/UI/platform and submission requirements.

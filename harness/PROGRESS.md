@@ -24,6 +24,9 @@
 - Hanan's M3/M13 orchestration-observability slice now has bounded workflow execution, approval
   pauses, changed-input reruns, JSONL trace replay, budgets, metrics and drift calculations; gateway
   wiring and runtime evidence remain unverified.
+- Hanan's M9 slice now runs four independent rubric workers in parallel, emits six evidence-linked
+  dimensions, and abstains without evidence; the deterministic baseline is not the required M10
+  fine-tuned scorer.
 
 ## Not yet implemented
 
