@@ -91,3 +91,14 @@ def test_cluster_evidence_script_manifest_mode() -> None:
     assert '"gateway_hpa_present": true' in result.stdout
     assert '"rolling_update_complete": true' in result.stdout
     assert '"scheduled_jobs_present": true' in result.stdout
+
+
+def test_delivery_contract_verifier_passes_structural_checks() -> None:
+    import scripts.verify_delivery as delivery
+
+    report = delivery.verify_delivery()
+
+    assert report["mode"] == "structural"
+    assert report["live_runs_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []

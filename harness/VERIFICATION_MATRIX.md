@@ -12,7 +12,7 @@
 | Agents/guardrails | Bounded debate, claim checks, input rails, approval gate | `tests/agents/`, `tests/guardrails/`, service image smoke logs | Implemented but unverified |
 | Fine-tuning | Dataset audit, training logs, three-model comparison | `jobs/finetune/`, `eval/results/` | Pending |
 | Agents | Replay/behaviour tests and traces | `tests/agents/`, `traces/` | Pending |
-| CI/CD | PR checks, Jenkins green/failing runs | `.github/`, `Jenkinsfile`, screenshots | Implemented but unverified |
+| CI/CD | Structural contract verifier plus PR checks and Jenkins green/failing runs | `.github/`, `Jenkinsfile`, `scripts/verify_delivery.py`, `docs/evidence/DELIVERY_CONTRACT_2026-12-01.json`, screenshots | Testing; live runs unverified |
 | Kubernetes | Apply, probes, resources, network denial/allow, rollout/rollback | `k8s/`, `docs/screenshots/` | Implemented but unverified |
 | Scheduled operations | Collection/evaluation CronJobs and PVC artifact paths | `k8s/jobs.yaml`, `k8s/data.yaml`, `docs/data/SCHEDULED_OPERATIONS.md` | Implemented but unverified |
 | Submission | Report, screenshots, decisions, AI log, contribution table | `docs/submission/` | Pending |

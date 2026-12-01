@@ -29,6 +29,7 @@ pipeline {
                 sh 'python -m mypy schemas services scripts'
                 sh 'python -m pytest -q'
                 sh 'python -m scripts.evaluate_retrieval'
+                sh 'python scripts/verify_delivery.py'
             }
         }
 
