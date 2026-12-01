@@ -1,9 +1,26 @@
 # CI, PR, and contribution remediation audit - 2026-12-01
 
-This record preserves observed GitHub state. It does not convert a local test result into a claim that a
-PR was reviewed, merged, deployed, or accepted.
+This record preserves the initial GitHub audit and subsequent verification results. PR review,
+merge, deployment, and acceptance each require their own evidence.
 
-## Pull request inventory
+## Integration and frontend verification
+
+- Hanan's [integration draft #86](https://github.com/Bilalmughal-07/idea-validator/pull/86)
+  combined the core and platform histories. At `6942988`, all seven hosted jobs passed in
+  [run 46583182589](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46583182589).
+  Local Compose and Kubernetes gateway smoke tests passed. The Kubernetes retrieval Job passed
+  20 cases, the egress probe matched the policy, and rollback retained two healthy gateway replicas.
+- Bilal's [frontend CI draft #87](https://github.com/Bilalmughal-07/idea-validator/pull/87)
+  adds the gate for issue #82. At `82fbbf1`, all eight hosted jobs passed in
+  [run 46584378631](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46584378631).
+  The frontend job ran the lockfile install, lint, strict type checking, two interaction tests,
+  production build, and npm audit. The Python job and all six image build and scan jobs also passed.
+  A local DOM smoke test loaded the actual UI assets served by the rebuilt Compose gateway and
+  exercised registration, profile save and reload, the approval prompt, and decline.
+- Both drafts await peer review. The proposed `main` ruleset lists all eight contexts. Activating it,
+  Jenkins delivery, registry publication, and timer-triggered nightly evaluation are still pending.
+
+## Initial pull request inventory
 
 GitHub readback found 28 pull requests: 22 open drafts and 6 closed without merge. No pull request is
 merged. The 20 historical Bilal phase PRs (#14 through #73) remain open drafts, while the active
@@ -37,7 +54,7 @@ then fine-tuning, model comparison, evaluation, and frontend build/tooling remed
 CI/CD, registry, Kubernetes, source collection, and recovery work only when it is independently
 verifiable.
 
-## Known constraints
+## Constraints at the initial audit
 
 - Branch-protection/ruleset activation is blocked by the private-repository plan; the repository carries
   the declarative policy but it is not server-side enforcement.
@@ -47,7 +64,7 @@ verifiable.
   no verified frontend lint, typecheck, component-build, or production-build gate yet.
 - No approval, review, merge, or issue closure is inferred from this audit.
 
-## Next remediation order
+## Remediation order from the initial audit
 
 1. Preserve and review Bilal PR #79 as the green CI correction; do not merge without Hanan's genuine
    review and server-side protection where available.
