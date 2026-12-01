@@ -15,7 +15,7 @@
     "intended_default_branch": "main",
     "remote_state": "main is the default branch; Hanan PR #78 is open as a draft against main; Bilal PR #79 is open as a draft against main; branch protection is blocked by the private-repository Pro-plan requirement",
     "local_branch_at_baseline": "phase-3-m2-implementation",
-    "current_head": "9ed1bc8",
+    "current_head": "1f79d54",
     "active_issue": 7,
     "active_pull_request": 78
   },
@@ -70,6 +70,6 @@
     "M3/M13/M9/M10 dataset verification: 44 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
     "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false",
     "M10 fallback verification: scoring router reports baseline fallback for missing or failing primary backend",
-    "Gateway verification: auth/profile proxy and configured retrieval-to-scoring-to-verdict pipeline pass contract tests; an unconfigured boundary fails closed with INSUFFICIENT_EVIDENCE; Docker image verification is pending because the local daemon is unavailable"
+    "Gateway/UI verification: auth/profile proxy, session-scoped register/login/profile-save controls, and configured retrieval-to-scoring-to-verdict pipeline pass contract tests; an unconfigured boundary fails closed with INSUFFICIENT_EVIDENCE; Docker and browser-runtime verification remain pending"
   ]
 }
