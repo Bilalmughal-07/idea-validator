@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 import pytest
@@ -90,7 +91,36 @@ def test_declining_deep_search_cancels_without_running_the_pipeline() -> None:
     assert declined.status_code == 200
     assert declined.json()["status"] == "cancelled"
     assert declined.json()["result"] is None
+    assert declined.json()["pending_cost_usd"] == 0
+    assert declined.json()["spent_usd"] == 0
     assert declined.json()["events"][-1]["kind"] == "run_cancelled"
+
+
+@pytest.mark.parametrize("initial_decision", ["approve", "decline"])
+def test_approval_decision_cannot_change_a_finished_run(initial_decision: str) -> None:
+    started = client.post("/discover", json={**payload(), "deep_search": True})
+    run_path = f"/runs/{started.json()['run_id']}"
+    first = client.post(f"{run_path}/approve", json={"decision": initial_decision})
+    repeat = client.post(f"{run_path}/approve", json={"decision": "decline"})
+
+    assert first.status_code == 200
+    assert repeat.status_code == 409
+    assert client.get(run_path).json() == first.json()
+
+
+def test_concurrent_approval_and_decline_accept_only_one_decision() -> None:
+    started = client.post("/discover", json={**payload(), "deep_search": True})
+    run_path = f"/runs/{started.json()['run_id']}"
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        approve = executor.submit(client.post, f"{run_path}/approve", json={"decision": "approve"})
+        decline = executor.submit(client.post, f"{run_path}/approve", json={"decision": "decline"})
+        accepted, rejected = sorted(
+            (approve.result(), decline.result()), key=lambda response: response.status_code
+        )
+
+    assert accepted.status_code == 200
+    assert rejected.status_code == 409
+    assert client.get(run_path).json() == accepted.json()
 
 
 class FakeProfileClient:
