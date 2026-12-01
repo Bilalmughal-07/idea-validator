@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-01",
+  "repository": "Bilalmughal-07/idea-validator",
+  "visibility": "private",
+  "permissions": {
+    "admin": true,
+    "push": true
+  },
+  "default_branch": "codex/phase-0-requirements-harness",
+  "required_default_branch": "main",
+  "main_branch": {
+    "exists": true,
+    "sha": "2de1b3d79d669ad6cc507acd5d99eb70824f2eff",
+    "protected_flag": false
+  },
+  "branch_protection_readback": {
+    "status": "unavailable",
+    "http_status": 403,
+    "message": "Resource not accessible by integration"
+  },
+  "admin_actions_required": [
+    "Set main as the repository default branch",
+    "Protect main against direct pushes",
+    "Require the quality workflow and one other-member review before merge"
+  ],
+  "verified": false
+}
