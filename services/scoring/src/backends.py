@@ -71,6 +71,9 @@ class RemoteScorerBackend:
         if parsed.idea_id != request.idea_id or parsed.run_id != request.run_id:
             raise RemoteScorerError("remote M10 scorer response does not match the request")
         _validate_dimension_coverage(parsed)
+        evidence_ids = {item.evidence_id for item in request.evidence}
+        if any(not evidence_ids.issuperset(score.evidence_ids) for score in parsed.scores):
+            raise RemoteScorerError("remote M10 scorer cited evidence outside the request")
         return parsed
 
 
@@ -174,6 +177,8 @@ class ModelRouter:
 def _validate_dimension_coverage(response: ScoringResponse) -> None:
     scored = {score.dimension for score in response.scores}
     abstained = set(response.abstained_dimensions)
+    if len(scored) != len(response.scores) or len(abstained) != len(response.abstained_dimensions):
+        raise RemoteScorerError("remote M10 scorer repeated a dimension")
     expected = set(DimensionName)
     if scored & abstained or scored | abstained != expected:
         raise RemoteScorerError("remote M10 scorer response must account for all six dimensions")
