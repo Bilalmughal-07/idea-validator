@@ -27,6 +27,9 @@
 - Hanan's M9 slice now runs four independent rubric workers in parallel, emits six evidence-linked
   dimensions, and abstains without evidence; the deterministic baseline is not the required M10
   fine-tuned scorer.
+- The M10 starter artifact now contains 300 synthetic examples across 50 idea-split groups, all six
+  dimensions and score levels 0-5. Its audit correctly reports zero human-checked examples and
+  `ready_for_training=false`.
 
 ## Not yet implemented
 

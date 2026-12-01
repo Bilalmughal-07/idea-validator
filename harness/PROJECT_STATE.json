@@ -67,6 +67,7 @@
     "M11 combined branch tests: 24 passed; Ruff/mypy/schema export/docs verification passed",
     "Verdict container build and smoke: non-root app, health/readiness and deterministic GO verdict passed",
     "Draft PR #78 authored by Hanan with Bilal reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/78",
-    "M3/M13/M9 gateway verification: 36 pytest tests, Ruff and documentation verification passed; live runtime, persistence and fine-tuned model evidence remain unverified"
+    "M3/M13/M9/M10 dataset verification: 37 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
+    "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false"
   ]
 }

@@ -25,6 +25,9 @@
 - The same Hanan phase branch adds M9's four parallel rubric workers and six-dimension evidence-linked
   response. The full branch suite now passes 36 tests; M10 fine-tuning, fallback and comparison remain
   unverified.
+- The M10 starter dataset and audit are checked in: 300 synthetic examples across 50 idea groups,
+  all six dimensions and score levels 0-5, with zero human checks recorded. The audit intentionally
+  reports training readiness as false.
 
 ## Open decisions / human actions
 
@@ -41,4 +44,4 @@
 2. Correct the GitHub default branch to `main` and configure protection and required checks.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Add PostgreSQL/Redis integration evidence and live run-event evidence.
-5. Implement and verify M10 training/evaluation, the remaining collection/retrieval/UI/platform and submission requirements.
+5. Obtain 60 genuine human label checks, implement and verify M10 training/evaluation, then finish the remaining collection/retrieval/UI/platform and submission requirements.
