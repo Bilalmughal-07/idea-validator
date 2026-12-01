@@ -5,6 +5,9 @@ from services.gateway.src.main import app
 
 def test_ui_shell_is_served_by_the_gateway() -> None:
     client = TestClient(app)
+    homepage = client.get("/", follow_redirects=False)
+    assert homepage.status_code == 307
+    assert homepage.headers["location"] == "/ui/"
     response = client.get("/ui/")
     assert response.status_code == 200
     assert "Idea Validator" in response.text

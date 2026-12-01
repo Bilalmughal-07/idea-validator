@@ -9,7 +9,7 @@ from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException, Request, status
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from schemas import (
@@ -130,8 +130,8 @@ if WEB_ROOT.exists():
 
 
 @app.get("/", include_in_schema=False)
-def homepage() -> FileResponse:
-    return FileResponse(WEB_ROOT / "index.html")
+def homepage() -> RedirectResponse:
+    return RedirectResponse("/ui/")
 
 
 @app.get("/health", response_model=HealthResponse)
