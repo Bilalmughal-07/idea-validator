@@ -27,6 +27,7 @@
         "required_status_checks": [
           {"context": "python-quality", "integration_id": 15368},
           {"context": "frontend-quality", "integration_id": 15368},
+          {"context": "runtime-integration", "integration_id": 15368},
           {"context": "container-build-and-scan (gateway)", "integration_id": 15368},
           {"context": "container-build-and-scan (profile)", "integration_id": 15368},
           {"context": "container-build-and-scan (collection)", "integration_id": 15368},

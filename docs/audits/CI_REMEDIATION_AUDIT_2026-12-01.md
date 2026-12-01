@@ -20,6 +20,22 @@ merge, deployment, and acceptance each require their own evidence.
 - Both drafts await peer review. The proposed `main` ruleset lists all eight contexts. Activating it,
   Jenkins delivery, registry publication, and timer-triggered nightly evaluation are still pending.
 
+## Pull request workflow repair
+
+- Hanan's core and scoring branches now have lint, type checking, test, schema and documentation
+  checks plus build, startup, and security scanning for six core images. All seven jobs passed for
+  [PR #78](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46600394107) and
+  [PR #85](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46600399613).
+  [PR #83](https://github.com/Bilalmughal-07/idea-validator/pull/83) also passed its frontend build,
+  tests and dependency audit, for eight successful checks in total.
+- The 17 older Bilal PRs from #25 through #73 receive the clean-checkout SQLite fix and scanner
+  update on their own branches. All 17 prepared revisions passed local Python tests, lint and the
+  20-query retrieval gate. The original failure records and branch histories are retained.
+- The integrated workflow adds a required Compose integration check. It runs the gateway with
+  PostgreSQL, Redis and retrieval, loads an explicit test fixture, and checks auth, profile persistence,
+  approval, retrieval citations, verdict, and traces. The test fixture is separate from the live
+  corpus audit. The full job was exercised locally before publication.
+
 ## Initial pull request inventory
 
 GitHub readback found 28 pull requests: 22 open drafts and 6 closed without merge. No pull request is

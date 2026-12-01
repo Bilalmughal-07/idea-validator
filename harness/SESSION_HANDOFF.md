@@ -5,8 +5,9 @@
 - Bilal's PR #87 (`ci/bilal/frontend-quality-gate`) adds the hosted frontend gate for issue #82.
   The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
   production build. GitHub Actions also runs the npm dependency audit. The repository's proposed
-  ruleset lists all eight quality checks, including the six container jobs. Run 46584378631 passed
-  each hosted check at `82fbbf1`. Hanan is requested for review.
+  ruleset lists nine quality checks, including the six container jobs. Run 46584378631 passed
+  the previous eight hosted checks at `82fbbf1`. The integrated workflow now also runs a Compose smoke test against
+  a dedicated retrieval fixture. Hanan is requested for review.
 - Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
   Hanan's #78 and #85 and Bilal's #79 retain their original commits. Hanan's frontend gate is in #83
   and the frontend CI follow-up is Bilal's #82.

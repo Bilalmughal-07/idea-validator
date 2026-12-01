@@ -46,6 +46,8 @@ def verify_delivery(
             ),
         ),
         "frontend_quality_commands": _frontend_gate_is_complete(workflow),
+        "runtime_integration_smoke": _has_job(workflow, "runtime-integration")
+        and "python -m scripts.smoke_core --base-url http://127.0.0.1:8000" in workflow_text,
         "main_ruleset_requires_quality_checks": _required_status_checks_are_complete(ruleset),
         "six_service_matrix": _service_matrix_is_complete(workflow),
         "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
@@ -112,7 +114,7 @@ def _frontend_gate_is_complete(workflow: Any) -> bool:
 
 
 def _required_status_checks_are_complete(ruleset: dict[str, Any]) -> bool:
-    expected = {"python-quality", "frontend-quality"} | {
+    expected = {"python-quality", "frontend-quality", "runtime-integration"} | {
         f"container-build-and-scan ({service})" for service in REQUIRED_SERVICES
     }
     for rule in ruleset.get("rules", []):
