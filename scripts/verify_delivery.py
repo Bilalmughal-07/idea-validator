@@ -41,7 +41,7 @@ def verify_delivery(
             ),
         ),
         "six_service_matrix": _service_matrix_is_complete(workflow),
-        "trivy_action_present": "aquasecurity/trivy-action@0.28.0" in workflow_text,
+        "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
         "trivy_fails_closed": 'exit-code: "1"' in workflow_text,
         "jenkins_validate": _stage_present(jenkinsfile, "Validate"),
         "jenkins_build": _stage_present(jenkinsfile, "Build"),
