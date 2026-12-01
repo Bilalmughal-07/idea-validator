@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67 and #70 open as drafts; mismatched PR #8 closed",
-    "local_branch_at_baseline": "codex/bilal-network-policy-verifier",
-    "current_head": "b2b1b79",
-    "active_issue": 68,
-    "active_pull_request": 70
+    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70 and #73 open as drafts; mismatched PR #8 closed",
+    "local_branch_at_baseline": "codex/bilal-rollout-policy-verifier",
+    "current_head": "c8a4d80",
+    "active_issue": 71,
+    "active_pull_request": 73
   },
   "members": [
     {
@@ -55,14 +55,15 @@
     "M5: Bilal policy-bound fetch API and transport metrics",
     "M12: Bilal evidence-backed challenge API and adjustments",
     "M14: Bilal structural CI/CD delivery verifier and evidence",
-    "M14/K8S-002: Bilal NetworkPolicy egress-scope verifier and evidence"
+    "M14/K8S-002: Bilal NetworkPolicy egress-scope verifier and evidence",
+    "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67 and #70",
+    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70 and #73",
     "Open one Hanan-authored PR for issues #7, #9 and #10 after Hanan authentication",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support",
@@ -118,6 +119,8 @@
     "Delivery verification: 74 tests, Ruff, mypy, docs, manifest, Compose config, and the structural CI/CD verifier passed all 15 checks; live GitHub Actions, Jenkins, registry, and Kubernetes execution remain unverified",
     "Bilal issues #68 and #69 are open and assigned to Bilalmughal-07; draft PR #70 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/70",
     "NetworkPolicy verification: 75 tests, Ruff, mypy, docs, delivery, manifest-only cluster, NetworkPolicy scope, and Compose checks passed; live CNI enforcement remains unverified",
+    "Bilal issues #71 and #72 are open and assigned to Bilalmughal-07; draft PR #73 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/73",
+    "Rollout-policy verification: 76 tests, Ruff, mypy, docs, delivery, manifest-only cluster, NetworkPolicy, HPA/rollout scope, and Compose checks passed; live metrics-server and rollout/rollback evidence remain unverified",
     "PR #8 closed because it was opened by Bilal for Hanan-owned commits"
   ]
 }

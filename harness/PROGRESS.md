@@ -92,6 +92,12 @@
   Make integration, a platform regression test, and JSON/Markdown evidence. Verification passed:
   75 pytest tests, Ruff, mypy, docs, manifest audit, delivery contract, NetworkPolicy scope, and
   Compose config; live CNI enforcement remains unverified.
+- Bilal issues #71 and #72 are open and assigned to Bilal; draft PR #73 is open from Bilal with
+  Hanan review requested. The branch adds a manifest-only HPA and rollout-policy verifier,
+  CI/Jenkins/Make integration, a platform regression test, and JSON/Markdown evidence. Verification
+  passed: 76 pytest tests, Ruff, mypy, docs, manifest audit, delivery contract, NetworkPolicy scope,
+  rollout-policy scope, and Compose config; live metrics-server and rollout/rollback evidence remain
+  unverified.
 
 ## In progress
 
