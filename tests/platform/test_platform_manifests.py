@@ -70,7 +70,7 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     workflow = (ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
     jenkinsfile = (ROOT / "Jenkinsfile").read_text(encoding="utf-8")
 
-    assert "aquasecurity/trivy-action@0.28.0" in workflow
+    assert "aquasecurity/trivy-action@v0.36.0" in workflow
     assert 'exit-code: "1"' in workflow
     assert "cron('H 2 * * *')" in jenkinsfile
     assert "kubectl -n idea-validator rollout undo deployment/gateway" in jenkinsfile
