@@ -98,6 +98,10 @@
   passed: 76 pytest tests, Ruff, mypy, docs, manifest audit, delivery contract, NetworkPolicy scope,
   rollout-policy scope, and Compose config; live metrics-server and rollout/rollback evidence remain
   unverified.
+- Bilal issues #74 and #75 are open and assigned to Bilal; draft PR #76 is open from Bilal with
+  Hanan review requested. The PR records the current GitHub branch/protection state and resolves the
+  intentional conflict in `harness/VERIFICATION_MATRIX.md` via merge commit `47a9544`. GitHub reports
+  the PR mergeable; protected-main administration remains unverified.
 
 ## In progress
 

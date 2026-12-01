@@ -95,6 +95,11 @@
   from Bilal and Hanan review is requested. The branch adds a manifest-only HPA and rollout-policy
   verifier, CI/Jenkins/Make integration, and machine-readable evidence. Static checks pass, but live
   metrics-server and rollout/rollback execution remain unverified.
+- Bilal-owned issues #74 and #75 are open and assigned to `Bilalmughal-07`; draft PR #76 is open
+  from Bilal and Hanan review is requested. The PR records the GitHub branch/protection readback and
+  resolves an intentional documentation conflict in `harness/VERIFICATION_MATRIX.md` via merge
+  commit `47a9544`; GitHub reports the PR as mergeable. The default-branch/protection requirement
+  remains unverified.
 
 ## Open decisions / human actions
 
@@ -106,8 +111,8 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70 and #73 and correct GitHub default/protected main.
-2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #76 and correct GitHub default/protected main.
+2. Use the verified Hanan GitHub browser session to open the grouped PR for #7, #9 and #10, with Hanan-authored commits and direct PR wording.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Configure GitHub default branch/protection and PR checks before merging feature work.

@@ -46,8 +46,8 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | K8S-003 | Guide p6-7 | API autoscaler, rolling update, rollout undo | Platform | Mandatory | Bilal | 9 | Metrics/images | HPA/rollout policy verifier plus live rollout/rollback evidence | Testing |
 | EVAL-001 | Guide p4,7 | Labelled set, human verdicts, confusion matrix, tune without overfit | Evaluation | Mandatory | Hanan | 10 | M11 | Before/after matrices and labels | Pending |
 | OPS-001 | Guide p4-5 | Replay traces, budgets, drift, dashboard, behaviour tests | Ops | Mandatory | Hanan | 10 | M13 | Replay and behaviour evidence | Pending |
-| GIT-001 | Guide p3 | Protected main, one issue/task, focused branches, conventional commits | Collaboration | Mandatory | Bilal | 1 | Repo access | Settings/history evidence | Pending |
-| GIT-002 | Guide p3 | Intentional merge conflict resolved via PR with screenshot | Collaboration | Mandatory | Bilal/Hanan | 9 | GIT-001 | Conflict PR evidence | Pending |
+| GIT-001 | Guide p3 | Protected main, one issue/task, focused branches, conventional commits | Collaboration | Mandatory | Bilal | 1 | Repo access | Settings/history evidence | Testing; protected-main administration readback required |
+| GIT-002 | Guide p3 | Intentional merge conflict resolved via PR with screenshot | Collaboration | Mandatory | Bilal/Hanan | 9 | GIT-001 | Conflict PR evidence | Testing; PR #76 is mergeable and conflict evidence is committed |
 | DOC-001 | Project p6, Guide p8 | README, report <=10 pages excluding screenshots, docs and >=3 ADRs | Documentation | Mandatory | Hanan | 11 | All modules | Document audit | Pending |
 | DOC-002 | Project p1,p6 | AI usage log and contribution table match actual history | Academic integrity | Mandatory | Bilal/Hanan | Continuous | Git history | Signed table and log | Pending |
 | SCREEN-001 | Project p6 | Required screenshots for GitHub, CI/CD, K8s, UI, ops, RAG and fine-tuning | Evidence | Mandatory | Bilal/Hanan | Continuous | Runtime | Screenshot matrix | Pending |
