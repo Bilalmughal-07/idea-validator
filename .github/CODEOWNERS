@@ -1,0 +1,11 @@
+# Cross-review ownership. GitHub enforces these requests when protected-main is enabled.
+* @ranahananshafique @Bilalmughal-07
+/services/collection/ @Bilalmughal-07
+/services/retrieval/ @Bilalmughal-07
+/services/agents/ @Bilalmughal-07
+/services/guardrails/ @Bilalmughal-07
+/services/profile/ @ranahananshafique
+/services/gateway/ @ranahananshafique
+/services/orchestration/ @ranahananshafique
+/services/scoring/ @ranahananshafique
+/services/verdict/ @ranahananshafique

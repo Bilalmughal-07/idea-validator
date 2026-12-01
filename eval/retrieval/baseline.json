@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "case_id": "q01",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q02",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q03",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q04",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q05",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q06",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q07",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q08",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q09",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q10",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q11",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q12",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q13",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q14",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q15",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q16",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q17",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q18",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q19",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    },
+    {
+      "case_id": "q20",
+      "citation_complete": true,
+      "hit": true,
+      "result_count": 1
+    }
+  ],
+  "citation_coverage": 1.0,
+  "passed": true,
+  "passed_cases": 20,
+  "total_cases": 20
+}

@@ -1,0 +1,102 @@
+name: idea-validator
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: idea_validator
+      POSTGRES_USER: idea_validator
+      POSTGRES_PASSWORD: compose-development-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idea_validator -d idea_validator"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis-data:/data
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    environment:
+      PROFILE_URL: http://profile:8000
+      RETRIEVAL_URL: http://retrieval:8000
+    ports:
+      - "${GATEWAY_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8000}:8000"
+    depends_on:
+      profile:
+        condition: service_healthy
+      retrieval:
+        condition: service_healthy
+    healthcheck: &app-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  profile:
+    build:
+      context: .
+      dockerfile: services/profile/Dockerfile
+    environment:
+      ENVIRONMENT: staging
+      DATABASE_URL: postgresql://idea_validator:compose-development-only@postgres:5432/idea_validator
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: compose-development-secret-change-me
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+
+  collection:
+    build:
+      context: .
+      dockerfile: services/collection/Dockerfile
+    environment:
+      CORPUS_OUTPUT_PATH: /var/lib/idea-validator/corpus/cards.jsonl
+    volumes:
+      - corpus-artifacts:/var/lib/idea-validator
+    healthcheck: *app-health
+
+  retrieval:
+    build:
+      context: .
+      dockerfile: services/retrieval/Dockerfile
+    environment:
+      CORPUS_INPUT_PATH: /var/lib/idea-validator/corpus/cards.jsonl
+    volumes:
+      - corpus-artifacts:/var/lib/idea-validator
+    healthcheck: *app-health
+
+  guardrails:
+    build:
+      context: .
+      dockerfile: services/guardrails/Dockerfile
+    healthcheck: *app-health
+
+  agents:
+    build:
+      context: .
+      dockerfile: services/agents/Dockerfile
+    healthcheck: *app-health
+
+volumes:
+  postgres-data:
+  redis-data:
+  corpus-artifacts:

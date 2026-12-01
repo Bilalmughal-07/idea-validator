@@ -1,0 +1,22 @@
+[
+  {"case_id":"q01","query":"student education planning","expected_terms":["student","education"]},
+  {"case_id":"q02","query":"career skills portfolio","expected_terms":["career","skills"]},
+  {"case_id":"q03","query":"health appointment access","expected_terms":["health","appointment"]},
+  {"case_id":"q04","query":"small business pricing","expected_terms":["business","pricing"]},
+  {"case_id":"q05","query":"developer productivity tools","expected_terms":["developer","productivity"]},
+  {"case_id":"q06","query":"remote collaboration workflow","expected_terms":["remote","collaboration"]},
+  {"case_id":"q07","query":"sustainability energy tracking","expected_terms":["sustainability","energy"]},
+  {"case_id":"q08","query":"finance budgeting assistant","expected_terms":["finance","budgeting"]},
+  {"case_id":"q09","query":"language learning practice","expected_terms":["language","learning"]},
+  {"case_id":"q10","query":"food waste reduction","expected_terms":["food","waste"]},
+  {"case_id":"q11","query":"local community events","expected_terms":["community","events"]},
+  {"case_id":"q12","query":"accessibility navigation","expected_terms":["accessibility","navigation"]},
+  {"case_id":"q13","query":"mental wellness journaling","expected_terms":["wellness","journaling"]},
+  {"case_id":"q14","query":"creator audience analytics","expected_terms":["creator","analytics"]},
+  {"case_id":"q15","query":"research literature discovery","expected_terms":["research","literature"]},
+  {"case_id":"q16","query":"housing maintenance requests","expected_terms":["housing","maintenance"]},
+  {"case_id":"q17","query":"travel itinerary planning","expected_terms":["travel","itinerary"]},
+  {"case_id":"q18","query":"volunteer matching platform","expected_terms":["volunteer","matching"]},
+  {"case_id":"q19","query":"privacy consent management","expected_terms":["privacy","consent"]},
+  {"case_id":"q20","query":"inventory forecasting retail","expected_terms":["inventory","forecasting"]}
+]

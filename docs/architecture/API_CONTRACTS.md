@@ -39,11 +39,15 @@ These are required by the Guide and remain service-owned behind the gateway prox
 
 ## Planned internal endpoints
 
-- M5 `POST /fetch`
-- M6 `POST /search`
+- M5 `POST /fetch` and `GET /fetch/metrics` (implemented behind the source policy boundary)
+- M6 `POST /search` (implemented with bounded filters, retrieval version, and citations)
+- M6 `GET /index/status` (implemented with credential-free index counts)
 - M10 `POST /score`
 - M11 `POST /verdict`, `POST /whatif`
-- M12 `POST /check`
+- M12 `POST /check` (implemented with cited-evidence claim checking)
+- M12 `POST /approval` (implemented with explicit above-budget approval)
+- M12 `POST /challenge` (implemented with bounded accepted-challenge adjustments)
+- M8 `POST /debate` and `POST /debate/replay` (implemented with bounded evidence turns)
 - M13 `POST /trace`, `GET /runs/{id}/trace`
 
 The gateway reads `RETRIEVAL_URL` for the Bilal-owned retrieval `/search` boundary and fails closed
