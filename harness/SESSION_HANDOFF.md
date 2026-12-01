@@ -100,6 +100,10 @@
   resolves an intentional documentation conflict in `harness/VERIFICATION_MATRIX.md` via merge
   commit `47a9544`; GitHub reports the PR as mergeable. The default-branch/protection requirement
   remains unverified.
+- Hanan-owned issues #7, #9 and #10 are grouped in draft PR #77, authored by `ranahananshafique`
+  from `codex/phase-3-verdict-m2`; Bilal is requested as reviewer. The branch passed 24 tests, Ruff,
+  mypy and documentation verification. PR #77 remains open for peer review; no merge or approval
+  has been performed.
 
 ## Open decisions / human actions
 
@@ -112,7 +116,7 @@
 ## Next executable steps
 
 1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #76 and correct GitHub default/protected main.
-2. Use the verified Hanan GitHub browser session to open the grouped PR for #7, #9 and #10, with Hanan-authored commits and direct PR wording.
+2. Obtain Bilal review for Hanan PR #77 and keep any Hanan-owned follow-up work on the Hanan account.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Configure GitHub default branch/protection and PR checks before merging feature work.
