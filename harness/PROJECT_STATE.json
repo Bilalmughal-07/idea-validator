@@ -13,7 +13,7 @@
     "visibility": "private",
     "default_branch": "main",
     "intended_default_branch": "main",
-    "remote_state": "Hanan PR #78 and Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #79 are open as drafts; PR #78 is Hanan-authored and PR #79 is Bilal-authored; replacement PRs #77 and #76 are closed after professional branch renames",
+    "remote_state": "Hanan PR #78 and consolidated Bilal PR #79 are open as drafts; PR #78 is Hanan-authored and PR #79 is Bilal-authored; historical Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70 and #73 are closed as superseded; replacement PRs #77 and #76 are also closed after professional branch renames",
     "local_branch_at_baseline": "workflow-github-state",
     "current_head": "b532c3d",
     "active_issue": 74,
@@ -64,7 +64,7 @@
     "Enable GitHub Pro or make the private repository public, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Consolidate superseded Bilal draft PRs so each retained phase has one issue and one PR",
+    "Obtain Hanan review for consolidated Bilal PR #79",
     "Obtain Bilal review for Hanan PR #78 and keep Hanan-owned follow-up work on the Hanan account",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support",

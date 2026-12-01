@@ -1,6 +1,23 @@
 # Session Handoff
 
-## Last verified state
+## Current authoritative readback (2026-12-01)
+
+- `main` is the repository default branch. The private-repository branch-protection request is
+  blocked by GitHub's Pro-plan requirement; no protected-main claim is made.
+- The consolidated open issue set is 19 Bilal phase issues, Hanan core issue #7, and baseline issue
+  #1. Superseded issue records are closed.
+- PR #79 is the single active Bilal phase PR. It is open as a draft from `Bilalmughal-07` on the
+  professional `workflow-github-state` branch, retargeted to `main`, and requests Hanan review.
+- PR #78 is the single active Hanan core PR. It is open as a draft from `ranahananshafique` on the
+  professional `phase-3-m2-implementation` branch and requests Bilal review.
+- Historical Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55,
+  #58, #61, #64, #67, #70 and #73 are closed as superseded by #79. Their commits remain in the
+  repository history; no merge or approval was performed.
+
+The detailed implementation bullets below are historical evidence for the work now represented by
+PR #79; they are not additional active PRs or issue assignments.
+
+## Historical implementation evidence
 
 - Both authoritative PDFs were extracted completely and all 14 rendered pages were visually
   inspected.
@@ -119,7 +136,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and #79 and correct GitHub default/protected main.
+1. Obtain Hanan review for consolidated Bilal PR #79 and correct GitHub default/protected main.
 2. Obtain Bilal review for Hanan PR #78 and keep any Hanan-owned follow-up work on the Hanan account.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
