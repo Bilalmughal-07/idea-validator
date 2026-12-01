@@ -30,6 +30,8 @@
 - The M10 starter artifact now contains 300 synthetic examples across 50 idea-split groups, all six
   dimensions and score levels 0-5. Its audit correctly reports zero human-checked examples and
   `ready_for_training=false`.
+- The M10 model-router boundary now reports explicit baseline fallback when no fine-tuned backend is
+  configured or the primary backend fails; no fine-tuned primary model is claimed.
 
 ## Not yet implemented
 

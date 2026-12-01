@@ -8,3 +8,7 @@ training readiness until at least 60 examples are genuinely hand checked.
 The checked-in starter artifact is intentionally synthetic and is not a substitute for human
 labels, LoRA/QLoRA training, a 1B-3B serving container, fallback behavior or the required
 base/fine-tuned/hosted comparison. Those gates remain pending.
+
+The scoring service now has an explicit model-router boundary: an unavailable or schema-invalid
+primary backend falls back to the deterministic baseline and reports `fallback_used` and the reason.
+This fallback is tested, but no fine-tuned primary backend is configured yet.

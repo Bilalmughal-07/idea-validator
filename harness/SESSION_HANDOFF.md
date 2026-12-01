@@ -28,6 +28,8 @@
 - The M10 starter dataset and audit are checked in: 300 synthetic examples across 50 idea groups,
   all six dimensions and score levels 0-5, with zero human checks recorded. The audit intentionally
   reports training readiness as false.
+- The scoring API now exposes an explicit model-router fallback result; the branch suite passes 39
+  tests, while a fine-tuned primary backend and comparison evidence remain pending.
 
 ## Open decisions / human actions
 

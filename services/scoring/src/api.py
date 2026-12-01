@@ -2,10 +2,11 @@
 
 from fastapi import FastAPI
 
-from .scorer import ParallelScoringService, ScoringRequest, ScoringResponse
+from .backends import ModelRouter
+from .scorer import ScoringRequest, ScoringResponse
 
 app = FastAPI(title="Idea Validator Scoring", version="m9@v1")
-service = ParallelScoringService()
+router = ModelRouter()
 
 
 @app.get("/health")
@@ -20,4 +21,4 @@ def ready() -> dict[str, str]:
 
 @app.post("/score", response_model=ScoringResponse)
 def score(payload: ScoringRequest) -> ScoringResponse:
-    return service.score(payload)
+    return router.score(payload).response

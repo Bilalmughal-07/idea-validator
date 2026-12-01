@@ -28,7 +28,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M8-001 | Project p4 | Ideator, gap analyst and skeptic with bounded evidence debate | Agents | Mandatory | Bilal | 7 | M6,M7,M12 | Replayable debate tests | Pending |
 | M9-001 | Project p4 | Four parallel scorers with rubrics, features, evidence IDs and abstention | Agents/AI | Mandatory | Hanan | 7 | M6,M10,M12 | Schema, parallelism and evidence tests | Implemented but unverified |
 | M10-001 | Project p4 | Fine-tuned 1B-3B LoRA/QLoRA scorer in own container | ML | Mandatory | Hanan | 7 | M9,M10t | Training and serving evidence | Pending |
-| M10-002 | Guide p4 | >=300 examples, all dims/levels; >=60 hand-checked; split by idea | ML/Evaluation | Mandatory | Hanan | 7 | M6 | Dataset audit and labels | Pending |
+| M10-002 | Guide p4 | >=300 examples, all dims/levels; >=60 hand-checked; split by idea | ML/Evaluation | Mandatory | Hanan | 7 | M6 | Dataset audit and labels | Implemented but unverified |
 | M10-003 | Guide p4 | Compare base/fine-tuned/hosted on MAE, within-1, JSON, evidence, latency, cost | Evaluation | Mandatory | Hanan | 10 | M10 | Comparison table and non-help example | Pending |
 | M11-001 | Project p4-6 | Deterministic six-dimension verdict engine; no LLM verdict | Core logic | Mandatory | Hanan | 3 | Schemas/config | Unit and reproducibility tests | Implemented but unverified |
 | M11-002 | Project p5 | Four hard gates and exact failure outcomes | Core logic | Mandatory | Hanan | 3 | M11-001 | Boundary tests for every gate | Implemented but unverified |

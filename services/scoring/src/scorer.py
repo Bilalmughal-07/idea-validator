@@ -43,6 +43,8 @@ class ScoringResponse(BaseModel):
     abstained_dimensions: list[DimensionName] = Field(default_factory=list, max_length=6)
     abstention_reason: str | None = None
     rubric_versions: dict[str, str]
+    backend: str = "deterministic-baseline@m9"
+    fallback_used: bool = False
 
 
 @dataclass(frozen=True)
