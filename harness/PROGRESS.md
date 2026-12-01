@@ -15,7 +15,7 @@
   versioned cache keys, metrics, and a pinned non-root profile image.
 - Verification passed: 15 pytest tests, Ruff, mypy, schema export, documentation verification, profile
   image build and container smoke test for auth/profile/health/readiness/metrics.
-- Issue #7 and draft PR #8 are open for the Phase 2 work; Hanan review is requested.
+- Hanan's phase implementation is on draft PR #78, authored by Hanan with Bilal review requested; the earlier mismatched PRs remain historical and are not used for new work.
 
 ## In progress
 

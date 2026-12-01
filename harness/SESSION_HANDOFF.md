@@ -16,7 +16,7 @@
   and non-root container smoke checks.
 - Phase 3 adds the deterministic M11 verdict engine and passes 24 combined tests, Ruff, mypy, schema
   export and documentation verification.
-- Hanan PR #77 is open as a draft and authored by `ranahananshafique`; Bilal is the requested reviewer.
+- Hanan PR #78 is open as a draft and authored by `ranahananshafique`; Bilal is the requested reviewer.
   Approval and merge remain pending genuine peer review.
 
 ## Open decisions / human actions
@@ -30,7 +30,7 @@
 
 ## Next executable steps
 
-1. Obtain genuine peer review for Hanan PR #77 and the Bilal workflow PR.
+1. Obtain genuine peer review for Hanan PR #78 and the Bilal workflow PR.
 2. Correct the GitHub default branch to `main` and configure protection and required checks.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Implement and verify the remaining collection, retrieval, guardrail, platform and submission requirements.
