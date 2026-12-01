@@ -2,6 +2,9 @@
 
 ## Current integration work
 
+- Hanan's issue #88 covers the gateway's goal-specific verdict weights, deduplicated evidence
+  coverage, and insufficient-evidence explanation. The feature branch targets the integrated
+  candidate pending the `dev` merge sequence.
 - On 2026-12-02, `dev` was created at `2de1b3d` from `main`. The root drafts #78 and #79 were
   retargeted to `dev`, and dependent drafts #86 and #87 retain their existing bases. The proposed
   rules now cover both long-lived branches. The owner received HTTP 403 applying the ruleset,

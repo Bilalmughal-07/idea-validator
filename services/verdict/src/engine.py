@@ -22,6 +22,9 @@ from schemas import (
 )
 from schemas.models import SensitivityReport
 
+MIN_EVIDENCE_SOURCES = 3
+MIN_EVIDENCE_PLATFORMS = 2
+
 FIRST_FIVE = (
     DimensionName.DEMAND_PAIN,
     DimensionName.COMPETITION,
@@ -102,7 +105,8 @@ class VerdictEngine:
     def _gates(request: VerdictRequest, scores: tuple[DimensionScore, ...]) -> VerdictGates:
         evidence = (
             GateResult.PASS
-            if request.evidence_sources >= 3 and request.evidence_platforms >= 2
+            if request.evidence_sources >= MIN_EVIDENCE_SOURCES
+            and request.evidence_platforms >= MIN_EVIDENCE_PLATFORMS
             else GateResult.FAIL
         )
         available_hours = (
@@ -289,12 +293,13 @@ class VerdictEngine:
         if gates.evidence == GateResult.FAIL:
             candidate_request = request.model_copy(
                 update={
-                    "evidence_sources": max(3, request.evidence_sources),
-                    "evidence_platforms": max(2, request.evidence_platforms),
+                    "evidence_sources": max(MIN_EVIDENCE_SOURCES, request.evidence_sources),
+                    "evidence_platforms": max(MIN_EVIDENCE_PLATFORMS, request.evidence_platforms),
                 }
             )
             return proposal(
-                "Add at least 3 independent sources across at least 2 platforms.",
+                f"Add at least {MIN_EVIDENCE_SOURCES} independent sources across at least "
+                f"{MIN_EVIDENCE_PLATFORMS} platforms.",
                 candidate_request,
                 scores,
             )

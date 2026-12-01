@@ -1,17 +1,21 @@
 from datetime import UTC, datetime
 
+import pytest
 from pydantic import HttpUrl, TypeAdapter
 
 from schemas import (
     ComputeAvailability,
     DiscoverRequest,
     EvidenceItem,
+    GateResult,
     Goal,
     RunKind,
     StudentProfile,
+    VerdictLabel,
 )
 from services.gateway.src.pipeline import (
     EmptyEvidenceProvider,
+    EvidenceProvider,
     GatewayPipeline,
     PipelineDependencies,
 )
@@ -67,15 +71,18 @@ def evidence() -> list[EvidenceItem]:
 
 
 class StaticProvider:
+    def __init__(self, items: list[EvidenceItem] | None = None) -> None:
+        self.items = items if items is not None else evidence()
+
     def search(self, query: str, *, top_k: int = 5) -> list[EvidenceItem]:
         assert query
-        return evidence()[:top_k]
+        return self.items[:top_k]
 
 
-def pipeline(provider: object) -> GatewayPipeline:
+def pipeline(provider: EvidenceProvider) -> GatewayPipeline:
     return GatewayPipeline(
         PipelineDependencies(
-            evidence_provider=provider,  # type: ignore[arg-type]
+            evidence_provider=provider,
             scorer=ModelRouter(),
             verdict_engine=VerdictEngine(),
         )
@@ -108,3 +115,51 @@ def test_evidence_pipeline_scores_and_verdicts_cited_candidates() -> None:
     assert result.backend == "deterministic-baseline@m9"
     assert result.fallback_used is True
     assert result.candidates[0].evidence_ids == ["ev_hn_1", "ev_git_1", "ev_dev_1"]
+
+
+@pytest.mark.parametrize(
+    ("goal", "weights"),
+    [
+        (Goal.STARTUP, (25, 20, 20, 15, 15, 5)),
+        (Goal.PORTFOLIO, (15, 15, 15, 25, 10, 20)),
+        (Goal.COURSE_PROJECT, (10, 10, 15, 35, 10, 20)),
+    ],
+)
+def test_discover_uses_the_students_goal_weights(goal: Goal, weights: tuple[int, ...]) -> None:
+    student = profile().model_copy(update={"goal": goal})
+    payload = DiscoverRequest(profile=student, niche="education")
+    result = pipeline(StaticProvider()).execute(RunKind.DISCOVER, payload, run_id="run_goal")
+
+    assert result.verdict is not None
+    applied = result.verdict.weights
+    assert (
+        applied.demand_pain, applied.competition, applied.differentiation,
+        applied.feasibility, applied.risk, applied.learning,
+    ) == weights
+
+
+def test_three_distinct_documents_on_two_platforms_pass_the_evidence_gate() -> None:
+    first, second, third = evidence()
+    provider = StaticProvider([first, second, third.model_copy(update={"source": second.source})])
+
+    result = pipeline(provider).execute(RunKind.DISCOVER, request(), run_id="run_coverage")
+
+    assert result.verdict is not None
+    assert result.verdict.gates.evidence == GateResult.PASS
+    coverage = result.verdict.gate_explanations["evidence"]
+    assert coverage == "3 independent sources across 2 platforms"
+
+
+def test_same_document_fragments_do_not_satisfy_minimum_sources() -> None:
+    first, second, third = evidence()
+    url_with_fragment = HTTP_URL.validate_python(f"{second.url}#additional-chunk")
+    same_document = third.model_copy(update={"url": url_with_fragment, "source": second.source})
+    provider = StaticProvider([first, second, same_document])
+
+    result = pipeline(provider).execute(RunKind.DISCOVER, request(), run_id="run_duplicates")
+
+    assert result.verdict is not None
+    assert result.verdict.verdict == VerdictLabel.INSUFFICIENT_EVIDENCE
+    assert result.reason is not None
+    assert "at least 3" in result.reason
+    assert "2 independent sources across 2 platforms" in result.reason

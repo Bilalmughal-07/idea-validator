@@ -1,5 +1,11 @@
 # M11 Verdict Engine
 
+The gateway chooses the Project's Startup, Portfolio, or Course Project weight preset from the
+student profile before calling M11. It counts distinct cited document URLs separately from their
+source platforms. Multiple passages and fragment links to the same stored document count once.
+When coverage fails, the public run response gives the required minimum and the observed counts.
+M11 still determines the final verdict and confidence.
+
 ## Contract
 
 M11 accepts a `VerdictRequest` containing an idea/run identifier, profile, six validated dimension
