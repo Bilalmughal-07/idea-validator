@@ -106,3 +106,25 @@ def test_invalid_remote_configuration_is_explicit_baseline_fallback(
     assert result.fallback_used is True
     assert result.fallback_reason == "M10_SCORER_URL must use http or https"
     assert router.model_status()["primary_configured"] is False
+
+
+@pytest.mark.parametrize("invalid_response", ["unknown_citation", "duplicate_dimension"])
+def test_remote_response_uses_only_request_citations_and_unique_dimensions(
+    monkeypatch: pytest.MonkeyPatch, invalid_response: str,
+) -> None:
+    original = BaselineBackend().score(request()).model_dump(mode="json")
+    scores = original["scores"]
+    if invalid_response == "unknown_citation":
+        scores[0]["evidence_ids"] = ["not_in_the_request"]
+        expected_reason = "cited evidence outside the request"
+    else:
+        original["abstained_dimensions"] = [scores[-1]["dimension"]]
+        scores[-1] = scores[0].copy()
+        expected_reason = "repeated a dimension"
+    monkeypatch.setattr(backends, "urlopen", lambda *_a, **_kw: FakeHTTPResponse(original))
+
+    result = ModelRouter(primary=RemoteScorerBackend("https://scorer.example")).score(request())
+
+    assert result.fallback_used is True
+    assert result.fallback_reason and expected_reason in result.fallback_reason
+    assert result.response.scores == BaselineBackend().score(request()).scores

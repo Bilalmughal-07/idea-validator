@@ -30,11 +30,23 @@ merge, deployment, and acceptance each require their own evidence.
   tests and dependency audit, for eight successful checks in total.
 - The 17 older Bilal PRs from #25 through #73 receive the clean-checkout SQLite fix and scanner
   update on their own branches. All 17 prepared revisions passed local Python tests, lint and the
-  20-query retrieval gate. The original failure records and branch histories are retained.
+  20-query retrieval gate, then passed their hosted checks. PR #40's first repaired retrieval build
+  hit a broken connection during dependency download. Its failed job passed on the second attempt
+  of [run 46601989569](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46601989569)
+  at the same commit. The earlier failure records and branch histories are retained.
+- The original data drafts #14, #18, and #21 now also pass exact-head Python source checks.
+  PR #14 has a documentation merge conflict against the current core base.
 - The integrated workflow adds a required Compose integration check. It runs the gateway with
   PostgreSQL, Redis and retrieval, loads an explicit test fixture, and checks auth, profile persistence,
   approval, retrieval citations, verdict, and traces. The test fixture is separate from the live
-  corpus audit. The full job was exercised locally before publication.
+  corpus audit. All nine checks passed at `4c38577` in
+  [run 46601991964](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46601991964).
+- Code inspection found that a second decision could change a finished run and a remote scorer
+  could return repeated dimensions or citations absent from the request. Hanan's changes add
+  regression tests and fix both behaviors. PR #86 passed 108 local tests with the fixes, and the
+  integrated CI branch includes the same changes through its updated Hanan base.
+- Both members are listed as reviewers for every path in `CODEOWNERS`. The proposed ruleset
+  requires approval from someone other than the last pusher and dismisses stale approvals.
 
 ## Initial pull request inventory
 
