@@ -17,22 +17,23 @@ from the typed models; internal modules will adopt the same schemas before they 
 | POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
 | GET | `/runs/{id}` | path ID | `RunStatusResponse` with typed `result` | Implemented with in-memory store |
 | POST | `/runs/{id}/approve` | `ApprovalRequest` | `RunStatusResponse` | Approval/decline boundary implemented |
-| GET | `/runs/{id}/events` | path ID | `RunEvent[]` | M3 lifecycle events implemented; SSE/WebSocket remains pending |
+| GET | `/runs/{id}/events` | path ID | `RunEvent[]` or SSE stream | M3 lifecycle events are available as JSON or when `Accept: text/event-stream` is requested |
 | GET | `/metrics` | none | JSON metrics | Implemented baseline |
 
 The gateway also serves the dependency-free UI shell at `/ui/` (and `/`), which submits the two
 public run contracts and renders lifecycle events plus the typed run result. The pipeline calls a
 configured retrieval provider, four parallel scoring rubrics and the deterministic verdict engine.
 When retrieval is not configured, it returns `INSUFFICIENT_EVIDENCE` without inventing ideas or
-scores. Persistent runtime storage, complete interactive approval UI and live SSE/WebSocket stream
-remain pending.
+scores. Deep-search requests pause before their costed step, show the estimated cost in the UI, and
+continue only after an explicit approval; a decline records a cancellation. Persistent runtime
+storage, a browser-side live SSE subscription, and WebSocket delivery remain pending.
 
 ## Planned public endpoints
 
 These are required by the Guide and remain service-owned behind the gateway proxy:
 
 - profile service persistence and cache health remain separate runtime dependencies
-- `POST /runs/{id}/answer`, `POST /runs/{id}/approve`
+- `POST /runs/{id}/answer`
 - `POST /ideas/{id}/challenge`, `POST /ideas/{id}/whatif`
 - `GET /ideas`, `GET /ideas/{id}/versions`, `GET /compare`
 
