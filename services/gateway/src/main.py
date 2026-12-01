@@ -1,8 +1,4 @@
-"""M1 gateway contract skeleton.
-
-This phase provides real run lifecycle behavior and the public contract surface. Auth, persistence,
-orchestration and verdict computation are intentionally separate Phase 2/3 tasks.
-"""
+"""Public gateway for bounded, evidence-backed Discover and Validate runs."""
 
 from __future__ import annotations
 
@@ -10,12 +6,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from schemas import (
+    ApprovalRequest,
     DiscoverRequest,
     HealthResponse,
     RunEvent,
@@ -26,6 +24,7 @@ from schemas import (
     ValidateRequest,
 )
 from schemas.version import CONTRACT_VERSION
+from services.gateway.src.pipeline import GatewayPipeline
 from services.orchestration.src.workflow import (
     StepDefinition,
     StepOutput,
@@ -40,6 +39,7 @@ SERVICE_VERSION = "0.1.0"
 class StoredRun:
     started: RunStartedResponse
     workflow: WorkflowRun
+    result: Any | None = None
 
     def status(self) -> RunStatus:
         return self.workflow.status
@@ -48,14 +48,21 @@ class StoredRun:
 class InMemoryRunStore:
     """Replaceable boundary for M2 persistence; useful for contract/component tests."""
 
-    def __init__(self) -> None:
+    def __init__(self, pipeline: GatewayPipeline | None = None) -> None:
         self._runs: dict[str, StoredRun] = {}
         self._orchestrator = WorkflowOrchestrator()
+        self._pipeline = pipeline or GatewayPipeline()
 
     def create(self, kind: RunKind, request: Any) -> StoredRun:
+        started = RunStartedResponse(run_id=f"run_{uuid4().hex[:12]}", kind=kind)
+
+        def run_pipeline(context: Mapping[str, Any]) -> StepOutput:
+            result = self._pipeline.execute(kind, request, run_id=started.run_id)
+            return StepOutput(result)
+
         workflow = self._orchestrator.start(
             kind,
-            {"request": request.model_dump(), "kind": kind.value},
+            {"request": request, "kind": kind.value},
             (
                 StepDefinition(
                     "accept_request",
@@ -64,12 +71,22 @@ class InMemoryRunStore:
                     estimated_cost_usd=0.0,
                     max_retries=0,
                 ),
+                StepDefinition(
+                    "run_pipeline",
+                    run_pipeline,
+                    input_keys=("request", "kind"),
+                    depends_on=("accept_request",),
+                    estimated_cost_usd=0.0,
+                    max_retries=0,
+                ),
             ),
             budget_usd=0.0,
+            run_id=started.run_id,
         )
         workflow = self._orchestrator.execute(workflow.run_id)
-        started = RunStartedResponse(run_id=workflow.run_id, kind=kind, status=RunStatus.QUEUED)
-        run = StoredRun(started=started, workflow=workflow)
+        pipeline_record = workflow.records["run_pipeline"]
+        result = pipeline_record.output if pipeline_record.status.value == "completed" else None
+        run = StoredRun(started=started, workflow=workflow, result=result)
         self._runs[started.run_id] = run
         return run
 
@@ -82,6 +99,8 @@ class InMemoryRunStore:
             kind=run.started.kind,
             status=run.status(),
             events=run.workflow.events,
+            verdict=run.result.verdict if run.result is not None else None,
+            result=run.result,
         )
 
 
@@ -142,6 +161,22 @@ def get_run_events(run_id: str) -> list[RunEvent]:
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
     return run.workflow.events
+
+
+@app.post("/runs/{run_id}/approve", response_model=RunStatusResponse)
+def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
+    """Keep the approval contract explicit even when the current local pipeline costs zero."""
+
+    run = store.get(run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    if request.decision.value == "decline":
+        run.workflow.status = RunStatus.CANCELLED
+        return store.snapshot(run)
+    run.workflow = store._orchestrator.execute(run_id, approved=True)
+    if run.workflow.records["run_pipeline"].status.value == "completed":
+        run.result = run.workflow.records["run_pipeline"].output
+    return store.snapshot(run)
 
 
 @app.get("/metrics")

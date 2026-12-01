@@ -36,6 +36,7 @@ def test_discover_creates_a_run_and_event() -> None:
     assert run.json()["events"][0]["kind"] == "run_started"
     assert run.json()["events"][-1]["kind"] == "run_completed"
     assert any(event["agent"] == "accept_request" for event in run.json()["events"])
+    assert run.json()["result"]["outcome"] == "insufficient_evidence"
 
 
 def test_validate_rejects_an_empty_idea() -> None:

@@ -11,13 +11,17 @@ from the typed models; internal modules will adopt the same schemas before they 
 | GET | `/ready` | none | `HealthResponse` | Implemented; dependency checks added in M2 |
 | POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
 | POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
-| GET | `/runs/{id}` | path ID | `RunStatusResponse` | Implemented with in-memory store |
+| GET | `/runs/{id}` | path ID | `RunStatusResponse` with typed `result` | Implemented with in-memory store |
+| POST | `/runs/{id}/approve` | `ApprovalRequest` | `RunStatusResponse` | Approval/decline boundary implemented |
 | GET | `/runs/{id}/events` | path ID | `RunEvent[]` | M3 lifecycle events implemented; SSE/WebSocket remains pending |
 | GET | `/metrics` | none | JSON metrics | Implemented baseline |
 
 The gateway also serves the dependency-free UI shell at `/ui/` (and `/`), which submits the two
-public run contracts and renders the returned lifecycle events. The complete interactive workflow
-and live SSE/WebSocket stream remain pending.
+public run contracts and renders lifecycle events plus the typed run result. The pipeline calls a
+configured retrieval provider, four parallel scoring rubrics and the deterministic verdict engine.
+When retrieval is not configured, it returns `INSUFFICIENT_EVIDENCE` without inventing ideas or
+scores. Persistent runtime storage, complete interactive approval UI and live SSE/WebSocket stream
+remain pending.
 
 ## Planned public endpoints
 
@@ -38,5 +42,6 @@ These are required by the Guide and are not yet implemented in the Phase 1 skele
 - M12 `POST /check`
 - M13 `POST /trace`, `GET /runs/{id}/trace`
 
-All services must expose `/health` and `/ready`. Any contract change requires a versioned schema
-update, contract tests and an ADR or an update to an existing ADR.
+The gateway reads `RETRIEVAL_URL` for the Bilal-owned retrieval `/search` boundary and fails closed
+when that service is unavailable. All services must expose `/health` and `/ready`. Any contract
+change requires a versioned schema update, contract tests and an ADR or an update to an existing ADR.

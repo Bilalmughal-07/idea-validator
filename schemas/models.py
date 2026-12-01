@@ -352,12 +352,39 @@ class RunEvent(StrictModel):
     occurred_at: datetime = Field(default_factory=utc_now)
 
 
+class CandidateResult(StrictModel):
+    """A ranked hypothesis returned by the gateway pipeline."""
+
+    idea_id: str = Field(min_length=1, max_length=128)
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=2_000)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=100)
+    rank: int = Field(ge=1)
+    score: float | None = Field(default=None, ge=0, le=100)
+    verdict: VerdictLabel | None = None
+    reason: str = Field(min_length=1, max_length=2_000)
+
+
+class RunResult(StrictModel):
+    """Typed result envelope shared by Discover and Validate runs."""
+
+    outcome: str = Field(pattern="^(completed|insufficient_evidence)$")
+    query: str = Field(min_length=1, max_length=10_000)
+    candidates: list[CandidateResult] = Field(default_factory=list, max_length=20)
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=100)
+    verdict: Verdict | None = None
+    backend: str | None = Field(default=None, max_length=128)
+    fallback_used: bool = False
+    reason: str | None = Field(default=None, max_length=2_000)
+
+
 class RunStatusResponse(StrictModel):
     run_id: str
     kind: RunKind
     status: RunStatus
     events: list[RunEvent] = Field(default_factory=list)
     verdict: Verdict | None = None
+    result: RunResult | None = None
 
 
 class TraceRecord(StrictModel):

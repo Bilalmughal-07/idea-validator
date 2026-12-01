@@ -1,0 +1,301 @@
+"""Gateway-owned orchestration adapters for evidence-backed Discover and Validate runs.
+
+The gateway owns the public workflow, while retrieval and model services remain replaceable
+boundaries.  The default provider is deliberately empty: an unconfigured deployment returns an
+explicit insufficient-evidence result instead of inventing market evidence.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any, Protocol
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from pydantic import HttpUrl, TypeAdapter
+
+from schemas import (
+    CandidateResult,
+    DiscoverRequest,
+    EvidenceItem,
+    RunKind,
+    RunResult,
+    StudentProfile,
+    ValidateRequest,
+    Verdict,
+    VerdictRequest,
+    VerdictThresholds,
+    VerdictWeights,
+)
+from services.scoring.src.backends import BackendResult, ModelRouter
+from services.scoring.src.scorer import ScoringRequest
+from services.verdict.src.engine import VerdictEngine
+
+HTTP_URL = TypeAdapter(HttpUrl)
+
+
+class EvidenceProvider(Protocol):
+    """Retrieval boundary used by the gateway pipeline."""
+
+    def search(self, query: str, *, top_k: int = 5) -> list[EvidenceItem]:
+        """Return only evidence that can be cited in a downstream decision."""
+
+
+class EmptyEvidenceProvider:
+    """Safe default when the retrieval service is not configured."""
+
+    def search(self, query: str, *, top_k: int = 5) -> list[EvidenceItem]:
+        del query, top_k
+        return []
+
+
+class RetrievalHTTPError(RuntimeError):
+    """Raised when the configured retrieval boundary cannot be reached safely."""
+
+
+class RetrievalHTTPProvider:
+    """Small standard-library client for the Bilal-owned retrieval `/search` contract."""
+
+    def __init__(self, base_url: str, *, timeout_seconds: float = 5.0) -> None:
+        normalized = base_url.rstrip("/")
+        if not normalized:
+            raise ValueError("retrieval base URL must not be blank")
+        self.base_url = normalized
+        self.timeout_seconds = timeout_seconds
+
+    def search(self, query: str, *, top_k: int = 5) -> list[EvidenceItem]:
+        payload = json.dumps({"query": query, "top_k": top_k}).encode("utf-8")
+        request = Request(
+            f"{self.base_url}/search",
+            data=payload,
+            headers={"content-type": "application/json", "accept": "application/json"},
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=self.timeout_seconds) as response:  # noqa: S310
+                body = json.loads(response.read().decode("utf-8"))
+        except (HTTPError, URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            raise RetrievalHTTPError("retrieval service is unavailable") from exc
+
+        results = body.get("results")
+        if not isinstance(results, list):
+            raise RetrievalHTTPError("retrieval response has no results list")
+        return [_evidence_from_retrieval(item) for item in results[:top_k]]
+
+
+@dataclass(frozen=True)
+class PipelineDependencies:
+    evidence_provider: EvidenceProvider
+    scorer: ModelRouter
+    verdict_engine: VerdictEngine
+    estimated_build_hours: float = 24.0
+
+
+def default_dependencies() -> PipelineDependencies:
+    retrieval_url = os.getenv("RETRIEVAL_URL", "").strip()
+    provider: EvidenceProvider = (
+        RetrievalHTTPProvider(retrieval_url) if retrieval_url else EmptyEvidenceProvider()
+    )
+    return PipelineDependencies(
+        evidence_provider=provider,
+        scorer=ModelRouter(),
+        verdict_engine=VerdictEngine(),
+        estimated_build_hours=float(os.getenv("DEFAULT_BUILD_HOURS", "24")),
+    )
+
+
+class GatewayPipeline:
+    """Execute the evidence -> score -> deterministic verdict boundary."""
+
+    def __init__(self, dependencies: PipelineDependencies | None = None) -> None:
+        self.dependencies = dependencies or default_dependencies()
+
+    def execute(
+        self,
+        kind: RunKind,
+        request: DiscoverRequest | ValidateRequest,
+        *,
+        run_id: str,
+    ) -> RunResult:
+        query = _query_for(kind, request)
+        evidence = self._search(query)
+        if isinstance(request, ValidateRequest):
+            ideas = [request.idea]
+        else:
+            ideas = _candidate_hypotheses(query, evidence)
+
+        if not evidence or not ideas:
+            return RunResult(
+                outcome="insufficient_evidence",
+                query=query,
+                candidates=[],
+                evidence=evidence,
+                reason=(
+                    "No citable retrieval evidence was available; the workflow abstained without "
+                    "inventing scores or ideas."
+                ),
+            )
+
+        candidates: list[CandidateResult] = []
+        first_verdict: Verdict | None = None
+        backend_name: str | None = None
+        fallback_used = False
+        for index, idea in enumerate(ideas, start=1):
+            scoring_result = self.dependencies.scorer.score(
+                ScoringRequest(
+                    idea_id=f"idea_{run_id}_{index}",
+                    run_id=run_id,
+                    idea=idea,
+                    profile=request.profile,
+                    evidence=evidence,
+                )
+            )
+            backend_name, fallback_used = _backend_metadata(scoring_result)
+            if not scoring_result.response.scores:
+                candidates.append(
+                    CandidateResult(
+                        idea_id=f"idea_{run_id}_{index}",
+                        title=_title_for(idea),
+                        summary=idea,
+                        evidence_ids=[item.evidence_id for item in evidence],
+                        rank=index,
+                        reason=scoring_result.response.abstention_reason
+                        or "Scoring abstained.",
+                    )
+                )
+                continue
+            verdict = self.dependencies.verdict_engine.evaluate(
+                _verdict_request(
+                    idea_id=f"idea_{run_id}_{index}",
+                    run_id=run_id,
+                    profile=request.profile,
+                    scores=scoring_result.response.scores,
+                    evidence=evidence,
+                    estimated_build_hours=self.dependencies.estimated_build_hours,
+                )
+            )
+            if first_verdict is None:
+                first_verdict = verdict
+            candidates.append(
+                CandidateResult(
+                    idea_id=verdict.idea_id,
+                    title=_title_for(idea),
+                    summary=idea,
+                    evidence_ids=[item.evidence_id for item in evidence],
+                    rank=index,
+                    score=verdict.score,
+                    verdict=verdict.verdict,
+                    reason=verdict.gate_explanations.get(
+                        "evidence", "Deterministic verdict computed from cited evidence."
+                    ),
+                )
+            )
+
+        return RunResult(
+            outcome="completed" if first_verdict is not None else "insufficient_evidence",
+            query=query,
+            candidates=candidates,
+            evidence=evidence,
+            verdict=first_verdict,
+            backend=backend_name,
+            fallback_used=fallback_used,
+            reason=(
+                None
+                if first_verdict is not None
+                else "The scorer abstained for every candidate."
+            ),
+        )
+
+    def _search(self, query: str) -> list[EvidenceItem]:
+        try:
+            return self.dependencies.evidence_provider.search(query, top_k=5)
+        except (RetrievalHTTPError, KeyError, TypeError, ValueError):
+            return []
+
+
+def _query_for(kind: RunKind, request: DiscoverRequest | ValidateRequest) -> str:
+    if isinstance(request, ValidateRequest):
+        return request.idea
+    return request.niche or ", ".join(request.profile.interests) or "student product problems"
+
+
+def _candidate_hypotheses(query: str, evidence: Sequence[EvidenceItem]) -> list[str]:
+    return [
+        (
+            f"A focused {query} tool that addresses the recurring problem described by "
+            f"{item.evidence_id}."
+        )
+        for item in evidence[:3]
+    ]
+
+
+def _title_for(idea: str) -> str:
+    return idea[:80].rstrip(" .") or "Evidence-backed idea"
+
+
+def _backend_metadata(result: BackendResult) -> tuple[str, bool]:
+    return result.backend, result.fallback_used
+
+
+def _verdict_request(
+    *,
+    idea_id: str,
+    run_id: str,
+    profile: StudentProfile,
+    scores: list[Any],
+    evidence: Sequence[EvidenceItem],
+    estimated_build_hours: float,
+) -> VerdictRequest:
+    return VerdictRequest(
+        idea_id=idea_id,
+        run_id=run_id,
+        profile=profile,
+        scores=scores,
+        weights=VerdictWeights(
+            demand_pain=15,
+            competition=15,
+            differentiation=15,
+            feasibility=25,
+            risk=10,
+            learning=20,
+        ),
+        thresholds=VerdictThresholds(),
+        evidence_sources=len({item.source for item in evidence}),
+        evidence_platforms=len({item.source for item in evidence}),
+        estimated_build_hours=estimated_build_hours,
+    )
+
+
+def _evidence_from_retrieval(payload: Any) -> EvidenceItem:
+    if not isinstance(payload, dict):
+        raise RetrievalHTTPError("retrieval result is not an object")
+    raw_retrieved_at = payload.get("published_at")
+    if isinstance(raw_retrieved_at, datetime):
+        retrieved_at = raw_retrieved_at
+    elif isinstance(raw_retrieved_at, str):
+        retrieved_at = datetime.fromisoformat(raw_retrieved_at.replace("Z", "+00:00"))
+    else:
+        retrieved_at = datetime.now(UTC)
+    return EvidenceItem(
+        evidence_id=str(payload["evidence_id"]),
+        card_id=str(payload["card_id"]),
+        quote=str(payload.get("text", ""))[:5_000],
+        source=str(payload["source"]),
+        url=HTTP_URL.validate_python(str(payload["url"])),
+        retrieved_at=retrieved_at,
+    )
+
+
+__all__ = [
+    "EmptyEvidenceProvider",
+    "EvidenceProvider",
+    "GatewayPipeline",
+    "PipelineDependencies",
+    "RetrievalHTTPError",
+    "RetrievalHTTPProvider",
+    "default_dependencies",
+]
