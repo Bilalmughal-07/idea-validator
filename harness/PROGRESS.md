@@ -6,6 +6,13 @@
   the isolated integration branch for issue #7. The initial combined Python suite passed 103 tests.
 - The gateway image now includes AgenticOps and the UI. Compose and Kubernetes supply the profile
   and retrieval addresses used by the gateway.
+- Local Compose built the gateway, profile and retrieval images and started those services with
+  PostgreSQL and Redis. The gateway smoke test loaded the UI, registered and logged in, saved and
+  fetched a profile, paused a deep search for approval, then produced a six-dimension verdict
+  using five retrieved evidence items. The run recorded seven trace entries and returned
+  `INSUFFICIENT_EVIDENCE`. This verifies the local gateway path with the existing corpus.
+- The combined branch also passed Ruff, mypy, the 20-case retrieval gate, frontend lint and
+  interaction tests, the Vite build, and an npm audit with zero reported vulnerabilities.
 
 ## Earlier GitHub readback
 

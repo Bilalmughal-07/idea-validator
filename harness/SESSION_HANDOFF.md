@@ -7,6 +7,12 @@
   and the frontend CI follow-up is Bilal's #82.
 - The trial merge required five planning and handoff conflict resolutions. The initial combined
   Python suite passed 103 tests. See the CI remediation audit for historical failed runs.
+- Reproduce the local runtime check with `python -m scripts.smoke_core --base-url http://127.0.0.1:18432`
+  against a disposable Compose project with `GATEWAY_PORT=18432`. Start `gateway` and its dependencies
+  with `docker compose up --build --wait gateway`, then copy the collected corpus to
+  `/var/lib/idea-validator/corpus/cards.jsonl` in the retrieval container before running the smoke test.
+  Use a niche supported by that snapshot. The test creates a disposable account and prints only a
+  summary of the verdict, citations, score count and trace count.
 - Hanan's approved-cost workflow and event response are covered by component tests. Live streaming,
   persistent run history, human label checks and trained model evidence remain pending.
 
