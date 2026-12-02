@@ -16,3 +16,8 @@ Acceptance evidence from the local worktree:
 
 Hosted CI, peer review, and integration into `dev` remain pending. The local API tests use SQLite
 when `TEST_RUN_DATABASE_URL` is absent; the hosted runtime integration job uses PostgreSQL.
+
+The first hosted Python job exposed a test-isolation assumption: `TEST_RUN_DATABASE_URL` is shared
+across tests, so older runs owned by the same test user legitimately appear in history. The test
+now checks that its two newly created runs are present while the separate foreign-owner assertion
+checks isolation. The original failed CI run remains available as evidence.

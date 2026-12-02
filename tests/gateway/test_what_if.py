@@ -157,7 +157,7 @@ def test_owned_history_and_comparison_require_two_distinct_ideas(
     assert client.get("/history").status_code == 401
     history = client.get("/history", headers=headers)
     assert history.status_code == 200
-    assert {run["run_id"] for run in history.json()} == {first_id, second_id}
+    assert {first_id, second_id} <= {run["run_id"] for run in history.json()}
     comparison = client.get(
         "/compare", params={"left": first_id, "right": second_id}, headers=headers,
     )
