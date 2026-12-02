@@ -139,6 +139,14 @@
     "The local trial integration of #78, #79 and #85 passes 103 Python tests. Five planning and handoff files required conflict resolution.",
     "Integration PR #86: Compose and Kubernetes gateway smoke passed, along with local Kubernetes egress, retrieval Job and rollback checks.",
     "Frontend CI PR #87 at 82fbbf1: 104 Python tests passed locally. Hosted run 46584378631 passed all eight jobs including frontend type checking, interaction tests, build and advisory audit.",
-    "PR #89 at 417852b: all nine hosted jobs passed in run 46727291091. The follow-up verdict UI passed 115 Python tests, Ruff, mypy, frontend lint and types, four frontend tests and Vite production build with the native config loader locally."
+    "PR #89 at 417852b: all nine hosted jobs passed in run 46727291091. The follow-up verdict UI passed 115 Python tests, Ruff, mypy, frontend lint and types, four frontend tests and Vite production build with the native config loader locally.",
+    "Draft PR #78 authored by Hanan with Bilal reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/78",
+    "M3/M13/M9/M10 dataset verification: 44 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
+    "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false",
+    "M10 fallback verification: scoring router reports baseline fallback for missing or failing primary backend",
+    "Gateway/UI verification: auth/profile proxy, session-scoped register/login/profile-save controls, and configured retrieval-to-scoring-to-verdict pipeline pass contract tests; an unconfigured boundary fails closed with INSUFFICIENT_EVIDENCE; Docker and browser-runtime verification remain pending",
+    "PR #78 review follow-up: sensitivity threshold regressions, run migration and PostgreSQL restart/approval-race validation passed. Repeat peer review is pending.",
+    "PR #86 review follow-up: local Compose deployment with separate module services passed the core smoke and a two-gateway, two-orchestrator approval race. Kubernetes runtime and repeat review remain pending.",
+    "PR #87 proposed ruleset now requires the two-replica smoke and all ten application image scans. GitHub plan eligibility remains pending."
   ]
 }

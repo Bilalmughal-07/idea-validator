@@ -1,5 +1,17 @@
 # Session Handoff
 
+## Verdict review follow-up
+
+- PR #78 now recomputes the hard gates for score perturbations. Tests reproduce both directions
+  across the duplicate threshold and verify the same perturbations are stable without a duplicate.
+- PR #78 now stores run checkpoints through M2 when `RUN_DATABASE_URL` is configured. Applying
+  migration `002_run_states.sql` and running the full suite against local PostgreSQL passed 56
+  tests, including approval resume after restart, a two-repository race and interrupted-run expiry.
+- PR #86 deploys orchestration, scoring, verdict and AgenticOps as separate services. A local Compose
+  run used two gateways and two orchestration processes. One of two concurrent approvals returned
+  HTTP 409 and both gateways returned the identical result and three-entry trace. GitHub Actions
+  now runs the same check and builds and scans all ten application images.
+
 ## Current integration work
 
 - Hanan's issue #88 covers the gateway's goal-specific verdict weights, deduplicated evidence
@@ -17,7 +29,7 @@
 - Bilal's PR #87 (`ci/bilal/frontend-quality-gate`) adds the hosted frontend gate for issue #82.
   The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
   production build. GitHub Actions also runs the npm dependency audit. The repository's proposed
-  ruleset lists nine quality checks, including the six container jobs. Run 46584378631 passed
+  ruleset lists fourteen quality checks, including ten image scans and the replica test. Run 46584378631 passed
   the previous eight hosted checks at `82fbbf1`. The integrated workflow now also runs a Compose smoke test against
   a dedicated retrieval fixture. Hanan is requested for review.
 - Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
