@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from schemas import (
     ApprovalRequest,
+    ClarificationAnswer,
     RunEvent,
     RunEventKind,
     RunKind,
@@ -15,10 +17,11 @@ from schemas import (
     RunStatus,
     RunStatusResponse,
     TraceRecord,
+    ValidateRequest,
 )
 from services.agentops.src.tracing import TraceRecorder
 from services.gateway.src.internal import ApprovalConflict as ApprovalConflict
-from services.gateway.src.internal import RunRequest
+from services.gateway.src.internal import ClarificationConflict, RunRequest
 from services.gateway.src.pipeline import GatewayPipeline
 from services.orchestration.src.workflow import (
     StepDefinition,
@@ -36,6 +39,18 @@ from services.profile.src.run_repository import (
 
 # The two steps have bounded timeouts and no retries. A crashed worker's claim must not be reused.
 RUN_DEADLINE = timedelta(minutes=2)
+VALIDATION_QUESTION = "Who would use this, and what problem are they trying to solve?"
+GENERIC_IDEA_WORDS = {
+    "and", "app", "application", "assistant", "better", "build", "create", "for", "good",
+    "help", "idea", "make", "new", "people", "platform", "project", "quick", "service",
+    "simple", "software", "something", "solution", "the", "thing", "tool", "use", "useful",
+    "want", "web", "website", "with",
+}
+
+
+def _needs_clarification(idea: str) -> bool:
+    words = set(re.findall(r"[^\W\d_]{3,}", idea.casefold()))
+    return len(words - GENERIC_IDEA_WORDS) < 3
 
 
 class RunLifecycle:
@@ -95,7 +110,7 @@ class RunLifecycle:
             snapshot.status in {RunStatus.QUEUED, RunStatus.RUNNING}
             and datetime.now(UTC) - checkpoint.updated_at > RUN_DEADLINE
         ):
-            failed = self._terminal(
+            failed = self._transition(
                 checkpoint.data,
                 RunStatus.FAILED,
                 RunEventKind.RUN_FAILED,
@@ -114,7 +129,7 @@ class RunLifecycle:
             raise ApprovalConflict
         data = data.model_copy(update={"approval": approval})
         if approval.decision.value == "decline":
-            updated = self._terminal(
+            updated = self._transition(
                 data,
                 RunStatus.CANCELLED,
                 RunEventKind.RUN_CANCELLED,
@@ -135,9 +150,31 @@ class RunLifecycle:
             return claimed.data.snapshot
         return self._execute(claimed, resume_from=checkpoint.data.snapshot)
 
+    def answer(self, run_id: str, answer: ClarificationAnswer) -> RunStatusResponse | None:
+        checkpoint = self.repository.get(run_id)
+        if checkpoint is None:
+            return None
+        if checkpoint.data.snapshot.status != RunStatus.WAITING_FOR_ANSWER:
+            raise ClarificationConflict
+        updated = self._transition(
+            checkpoint.data.model_copy(update={"clarification": answer}),
+            RunStatus.RUNNING,
+            RunEventKind.CLARIFICATION_RECEIVED,
+            "Clarification received. Continuing validation.",
+        )
+        claimed = self.repository.replace(checkpoint, updated)
+        if claimed is None:
+            raise ClarificationConflict
+        return self._execute(claimed)
+
     @staticmethod
-    def _terminal(
-        data: RunData, status: RunStatus, kind: RunEventKind, message: str
+    def _transition(
+        data: RunData,
+        status: RunStatus,
+        kind: RunEventKind,
+        message: str,
+        *,
+        question: str | None = None,
     ) -> RunData:
         snapshot = data.snapshot
         event = RunEvent(
@@ -154,6 +191,7 @@ class RunLifecycle:
                         "events": [*snapshot.events, event],
                         "status": status,
                         "pending_cost_usd": 0.0,
+                        "clarification_question": question,
                     }
                 )
             }
@@ -165,6 +203,28 @@ class RunLifecycle:
         data = checkpoint.data
         snapshot = data.snapshot
         request = data.request
+        if isinstance(request, ValidateRequest):
+            if data.clarification is not None:
+                answer = data.clarification
+                idea = (
+                    f"{request.idea[:120]}\nAudience: {answer.audience}\nProblem: {answer.problem}"
+                )
+                request = request.model_copy(update={"idea": idea})
+            elif _needs_clarification(request.idea):
+                paused = self._transition(
+                    data,
+                    RunStatus.WAITING_FOR_ANSWER,
+                    RunEventKind.CLARIFICATION_REQUIRED,
+                    "Validation needs a specific audience and problem before searching.",
+                    question=VALIDATION_QUESTION,
+                )
+                saved = self.repository.replace(checkpoint, paused)
+                if saved is not None:
+                    return saved.data.snapshot
+                waiting_snapshot = self.status(snapshot.run_id)
+                if waiting_snapshot is None:
+                    raise RuntimeError("run disappeared while requesting clarification")
+                return waiting_snapshot
         trace = TraceRecorder(snapshot.run_id, records=list(data.trace))
         initial_spend = trace.total_cost_usd
 
@@ -218,6 +278,8 @@ class RunLifecycle:
             workflow.pending_cost_usd = resume_from.pending_cost_usd
             workflow.records["accept_request"].status = StepStatus.COMPLETED
             workflow.records["accept_request"].output = accept_output
+        elif snapshot.events:
+            workflow.events = list(snapshot.events)
         elif request.live_events:
             persist_event(workflow.events[0])
         if request.live_events:

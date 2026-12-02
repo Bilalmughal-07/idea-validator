@@ -70,6 +70,7 @@ class RunKind(StrEnum):
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
+    WAITING_FOR_ANSWER = "waiting_for_answer"
     WAITING_FOR_APPROVAL = "waiting_for_approval"
     COMPLETED = "completed"
     FAILED = "failed"
@@ -80,6 +81,8 @@ class RunEventKind(StrEnum):
     RUN_STARTED = "run_started"
     AGENT_STARTED = "agent_started"
     TOOL_CALL = "tool_call"
+    CLARIFICATION_REQUIRED = "clarification_required"
+    CLARIFICATION_RECEIVED = "clarification_received"
     APPROVAL_REQUIRED = "approval_required"
     AGENT_COMPLETED = "agent_completed"
     RUN_COMPLETED = "run_completed"
@@ -331,6 +334,11 @@ class ApprovalRequest(StrictModel):
     decision: ApprovalDecision
 
 
+class ClarificationAnswer(StrictModel):
+    audience: str = Field(min_length=3, max_length=100)
+    problem: str = Field(min_length=5, max_length=250)
+
+
 class HealthResponse(StrictModel):
     service: str
     status: str
@@ -390,6 +398,7 @@ class RunStatusResponse(StrictModel):
     events: list[RunEvent] = Field(default_factory=list)
     verdict: Verdict | None = None
     result: RunResult | None = None
+    clarification_question: str | None = None
     spent_usd: float = Field(default=0, ge=0)
     pending_cost_usd: float = Field(default=0, ge=0)
 

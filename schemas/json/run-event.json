@@ -6,6 +6,8 @@
         "run_started",
         "agent_started",
         "tool_call",
+        "clarification_required",
+        "clarification_received",
         "approval_required",
         "agent_completed",
         "run_completed",

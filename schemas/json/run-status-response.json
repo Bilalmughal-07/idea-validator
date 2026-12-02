@@ -313,6 +313,8 @@
         "run_started",
         "agent_started",
         "tool_call",
+        "clarification_required",
+        "clarification_received",
         "approval_required",
         "agent_completed",
         "run_completed",
@@ -415,6 +417,7 @@
       "enum": [
         "queued",
         "running",
+        "waiting_for_answer",
         "waiting_for_approval",
         "completed",
         "failed",
@@ -710,6 +713,18 @@
   },
   "additionalProperties": false,
   "properties": {
+    "clarification_question": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarification Question"
+    },
     "events": {
       "items": {
         "$ref": "#/$defs/RunEvent"

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from schemas import (
     ApprovalRequest,
+    ClarificationAnswer,
     DiscoverRequest,
     RunStatusResponse,
     TraceRecord,
@@ -31,6 +32,7 @@ class RunData(BaseModel):
     snapshot: RunStatusResponse
     trace: tuple[TraceRecord, ...] = ()
     approval: ApprovalRequest | None = None
+    clarification: ClarificationAnswer | None = None
 
 
 @dataclass(frozen=True)

@@ -195,6 +195,7 @@ export function showResult(container, run) {
   }
 
   const messages = {
+    waiting_for_answer: "Add the missing context to continue validation.",
     waiting_for_approval: "The run is waiting for your decision on deep search.",
     completed: "This run completed without a result.",
     failed: "The run failed. See the activity above for details.",

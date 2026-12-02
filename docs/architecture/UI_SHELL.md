@@ -16,3 +16,7 @@ Discover ranks ideas by the M11 verdict, then by overall score and confidence. G
 No-go, insufficient evidence, and unscored ideas. Equal results preserve source order. The activity
 panel shows tool starts and spend during the run. It reconnects using event IDs and falls back to
 polling when SSE is unavailable. Challenge, what-if and run comparison remain acceptance work.
+
+Validate asks for a specific audience and problem when the idea contains fewer than three distinct
+substantive terms after excluding generic product and filler words. The answer supplies search
+context for the original run. A specific idea proceeds directly to retrieval.

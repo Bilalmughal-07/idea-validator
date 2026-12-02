@@ -6,13 +6,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
     ApprovalRequest,
+    ClarificationAnswer,
     DiscoverRequest,
     RunKind,
     RunStartedResponse,
     RunStatusResponse,
     ValidateRequest,
 )
-from services.gateway.src.internal import RunRequest
+from services.gateway.src.internal import ClarificationConflict, RunRequest
 from services.gateway.src.runs import ApprovalConflict, default_run_lifecycle
 
 app = FastAPI(title="Idea Validator Orchestration", version="m3@v1")
@@ -67,6 +68,17 @@ def approve(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
         snapshot = runs.approve(run_id, request)
     except ApprovalConflict as exc:
         raise HTTPException(status_code=409, detail="run is not waiting for approval") from exc
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return snapshot
+
+
+@app.post("/runs/{run_id}/answer")
+def answer(run_id: str, request: ClarificationAnswer) -> RunStatusResponse:
+    try:
+        snapshot = runs.answer(run_id, request)
+    except ClarificationConflict as exc:
+        raise HTTPException(status_code=409, detail="run is not waiting for an answer") from exc
     if snapshot is None:
         raise HTTPException(status_code=404, detail="run not found")
     return snapshot

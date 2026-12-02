@@ -49,6 +49,55 @@ def test_validate_rejects_an_empty_idea() -> None:
     assert response.status_code == 422
 
 
+def test_validate_pauses_a_vague_idea_and_uses_the_answer_in_retrieval() -> None:
+    response = client.post("/validate", json={**payload(), "idea": "A useful app"})
+    assert response.status_code == 202
+    assert response.json()["status"] == "waiting_for_answer"
+    path = f"/runs/{response.json()['run_id']}"
+    waiting = client.get(path).json()
+    assert waiting["clarification_question"]
+    assert waiting["result"] is None
+    assert client.get(path + "/trace").json() == []
+    assert client.post(path + "/approve", json={"decision": "approve"}).status_code == 409
+
+    answer = {"audience": "part-time students", "problem": "plan study around work shifts"}
+    response = client.post(path + "/answer", json=answer)
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "completed"
+    assert result["clarification_question"] is None
+    assert "part-time students" in result["result"]["query"]
+    assert "plan study around work shifts" in result["result"]["query"]
+    assert client.post(path + "/answer", json=answer).status_code == 409
+
+
+def test_validate_skips_clarification_for_a_specific_idea() -> None:
+    response = client.post(
+        "/validate",
+        json={**payload(), "idea": "Help part-time students plan study around work shifts"},
+    )
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "completed"
+    result = client.get(f"/runs/{response.json()['run_id']}").json()
+    assert result["clarification_question"] is None
+    assert all(e["kind"] != "clarification_required" for e in result["events"])
+
+
+def test_answering_a_vague_deep_search_still_requires_cost_approval() -> None:
+    started = client.post("/validate", json={**payload(), "idea": "An app", "deep_search": True})
+    path = f"/runs/{started.json()['run_id']}"
+    response = client.post(
+        path + "/answer", json={"audience": "students", "problem": "find study groups"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "waiting_for_approval"
+    assert response.json()["pending_cost_usd"] == 0.05
+    assert client.get(path + "/trace").json() == []
+
+
 def test_unknown_run_is_not_found() -> None:
     assert client.get("/runs/run_missing").status_code == 404
 

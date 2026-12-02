@@ -345,3 +345,41 @@ test("live events show tools and spend before the final run is fetched", async (
     app.restore();
   }
 });
+
+test("a validation question submits the audience and problem on the same run", async () => {
+  const question = "Who would use this, and what problem are they trying to solve?";
+  const run = { run_id: "run_question", kind: "validate", events: [] };
+  let submitted;
+  const app = await loadApplication(async (path, options = {}) => {
+    if (path === "/validate") return response({ ...run, status: "waiting_for_answer" }, 202);
+    if (path === "/runs/run_question") {
+      return response({ ...run, status: "waiting_for_answer", clarification_question: question });
+    }
+    if (path === "/runs/run_question/answer") {
+      submitted = JSON.parse(options.body);
+      return response({
+        ...run, status: "completed",
+        result: { outcome: "insufficient_evidence", reason: "No matched evidence", candidates: [], evidence: [], verdict: null },
+      });
+    }
+    throw new Error(`unexpected request: ${path}`);
+  });
+
+  try {
+    document.querySelector("#idea").value = "An app";
+    document.querySelector('[data-kind="validate"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const form = document.querySelector("#clarification-form");
+    assert.equal(form.hidden, false);
+    assert.equal(form.querySelector("h3").textContent, question);
+    document.querySelector("#answer-audience").value = "Part-time students";
+    document.querySelector("#answer-problem").value = "Plan study around work shifts";
+    form.querySelector("button").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(submitted, { audience: "Part-time students", problem: "Plan study around work shifts" });
+    assert.equal(form.hidden, true);
+    assert.equal(document.querySelector("#result h3").textContent, "Insufficient evidence");
+  } finally {
+    app.restore();
+  }
+});

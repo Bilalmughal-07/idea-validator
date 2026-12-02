@@ -14,6 +14,9 @@
 
 ## Current integration work
 
+- Hanan's issue #94 covers the Validate clarification flow. The API tests cover vague and specific
+  inputs, stored answers, and the deep-search approval requirement. The live browser paused a vague
+  idea before retrieval, then submitted both fields and displayed the resulting verdict.
 - Hanan's issue #80 now covers queued runs, live activity and spend, SSE reconnect with event IDs,
   and approval updates. A regression holds retrieval open while the second run repository reads
   the saved tool-start event. The Compose smoke also follows one replica while approving on another.
