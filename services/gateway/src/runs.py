@@ -18,10 +18,11 @@ from schemas import (
     RunStatusResponse,
     TraceRecord,
     ValidateRequest,
+    WhatIfApplication,
 )
 from services.agentops.src.tracing import TraceRecorder
 from services.gateway.src.internal import ApprovalConflict as ApprovalConflict
-from services.gateway.src.internal import ClarificationConflict, RunRequest
+from services.gateway.src.internal import ClarificationConflict, RevisionConflict, RunRequest
 from services.gateway.src.pipeline import GatewayPipeline
 from services.orchestration.src.workflow import (
     StepDefinition,
@@ -72,6 +73,31 @@ class RunLifecycle:
         run = self.get(run_id)
         return run.trace if run is not None else None
 
+    def versions(self, run_id: str) -> list[RunStatusResponse] | None:
+        current = self.status(run_id)
+        if current is None:
+            return None
+        while current.parent_run_id is not None:
+            parent = self.status(current.parent_run_id)
+            if parent is None or parent.owner_id != current.owner_id:
+                raise RuntimeError("a validation version has an invalid parent")
+            current = parent
+        versions = [current]
+        while True:
+            checkpoint = self.repository.get(current.run_id)
+            next_id = checkpoint.data.next_run_id if checkpoint is not None else None
+            if next_id is None:
+                break
+            child = self.status(next_id)
+            if (
+                child is None or child.parent_run_id != current.run_id
+                or child.owner_id != current.owner_id
+            ):
+                raise RuntimeError("a validation version has an invalid child")
+            versions.append(child)
+            current = child
+        return versions
+
     def start(self, kind: RunKind, request: RunRequest) -> RunStartedResponse:
         checkpoint = self._create(kind, request, RunStatus.RUNNING)
         current = self._execute(checkpoint)
@@ -97,7 +123,10 @@ class RunLifecycle:
         return self.repository.add(
             RunData(
                 request=request,
-                snapshot=RunStatusResponse(run_id=run_id, kind=kind, status=status),
+                snapshot=RunStatusResponse(
+                    run_id=run_id, kind=kind, status=status,
+                    owner_id=request.owner_id if isinstance(request, ValidateRequest) else None,
+                ),
             )
         )
 
@@ -166,6 +195,48 @@ class RunLifecycle:
         if claimed is None:
             raise ClarificationConflict
         return self._execute(claimed)
+
+    def apply_what_if(
+        self, run_id: str, application: WhatIfApplication
+    ) -> RunStartedResponse | None:
+        parent = self.repository.get(run_id)
+        if parent is None:
+            return None
+        previous = parent.data
+        request = previous.request
+        verdict = previous.snapshot.verdict
+        if (
+            not isinstance(request, ValidateRequest)
+            or previous.snapshot.status != RunStatus.COMPLETED
+            or verdict is None
+            or previous.next_run_id is not None
+            or application.proposal_index >= len(verdict.what_would_make_go)
+            or application.revised_idea == request.idea
+        ):
+            raise RevisionConflict
+        new_run_id = f"run_{uuid4().hex}"
+        revised = request.model_copy(
+            update={
+                "idea": application.revised_idea,
+                "idea_card_id": verdict.idea_id,
+                "version": verdict.version + 1,
+            }
+        )
+        child = RunData(
+            request=revised,
+            snapshot=RunStatusResponse(
+                run_id=new_run_id,
+                kind=RunKind.VALIDATE,
+                status=RunStatus.QUEUED,
+                parent_run_id=run_id,
+                applied_change=verdict.what_would_make_go[application.proposal_index].change,
+                owner_id=previous.snapshot.owner_id,
+            ),
+        )
+        created = self.repository.add_revision(parent, child)
+        if created is None:
+            raise RevisionConflict
+        return RunStartedResponse(run_id=new_run_id, kind=RunKind.VALIDATE)
 
     @staticmethod
     def _transition(
@@ -293,6 +364,9 @@ class RunLifecycle:
             run_id=snapshot.run_id,
             kind=snapshot.kind,
             status=workflow.status,
+            parent_run_id=snapshot.parent_run_id,
+            applied_change=snapshot.applied_change,
+            owner_id=snapshot.owner_id,
             events=workflow.events,
             verdict=result.verdict if result is not None else None,
             result=result,

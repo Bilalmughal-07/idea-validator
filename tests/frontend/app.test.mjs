@@ -383,3 +383,82 @@ test("a validation question submits the audience and problem on the same run", a
     app.restore();
   }
 });
+
+test("a proposed revision shows version 2 and preserves the first version", async () => {
+  const account = { user_id: "student_42", email: "student@example.com" };
+  const profile = {
+    ...account, skills: ["Python"], hours_per_week: 10, weeks_available: 12,
+    team_size: 1, compute: "laptop", goal: "portfolio", interests: ["education"],
+  };
+  const weights = {
+    demand_pain: 30, competition: 15, differentiation: 20,
+    feasibility: 15, risk: 10, learning: 10,
+  };
+  const verdict = (version) => ({
+    idea_id: "idea_one", version, verdict: "INSUFFICIENT_EVIDENCE", score: 54,
+    confidence: 0.6, stability: "STABLE", weights,
+    gates: { evidence: "fail", feasibility: "pass", risk: "pass", duplicate: "pass" },
+    gate_explanations: {},
+    scores: Object.keys(weights).map((dimension) => ({
+      dimension, score: 3, reason: "A cited source", evidence_ids: ["ev_1"],
+    })),
+    what_would_make_go: version === 1
+      ? [{ change: "Add independent sources.", new_score: 62, new_verdict: "PIVOT" }]
+      : [],
+  });
+  const snapshot = (version) => ({
+    run_id: `run_${version}`, kind: "validate", status: "completed", events: [],
+    verdict: verdict(version),
+    result: {
+      outcome: "completed", verdict: verdict(version), reason: null,
+      evidence: [{ evidence_id: "ev_1", source: "Public", url: "https://example.com", quote: "A cited source" }],
+      candidates: [{
+        idea_id: "idea_one", title: "Study planner", summary: "Study planner for students",
+        evidence_ids: ["ev_1"], rank: 1, score: 54,
+        verdict: "INSUFFICIENT_EVIDENCE", reason: "More evidence needed",
+      }],
+    },
+  });
+  let application;
+  const app = await loadApplication(async (path, options = {}) => {
+    if (path === "/auth/login") return response({ access_token: "test-token", user: account });
+    if (path === "/profile") return response(profile);
+    if (path === "/validate") return response({ run_id: "run_1" }, 202);
+    if (path === "/runs/run_1/what-if") {
+      application = JSON.parse(options.body);
+      return response({ run_id: "run_2" }, 202);
+    }
+    if (path === "/runs/run_1/versions" || path === "/runs/run_2/versions") {
+      return response([snapshot(1), snapshot(2)]);
+    }
+    if (path === "/runs/run_1") return response(snapshot(1));
+    if (path === "/runs/run_2") return response(snapshot(2));
+    throw new Error(`unexpected request: ${path}`);
+  });
+
+  try {
+    document.querySelector("#email").value = account.email;
+    document.querySelector("#password").value = "test-password-2026";
+    document.querySelector('[data-auth="login"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.querySelector("#idea").value = "Study planner for students";
+    document.querySelector('[data-kind="validate"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const revised = document.querySelector("#revised-idea");
+    revised.value = "Study planner with peer accountability sessions";
+    document.querySelector("[data-proposal-index]").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(application, {
+      proposal_index: 0, revised_idea: "Study planner with peer accountability sessions",
+    });
+    assert.match(document.querySelector("#result h3").textContent, /Version 2/);
+    document.querySelector('[data-history="versions"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelectorAll("[data-version-run-id]").length, 2);
+    document.querySelector('[data-version-run-id="run_1"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelector("#result h3").textContent, "Insufficient evidence");
+  } finally {
+    app.restore();
+  }
+});

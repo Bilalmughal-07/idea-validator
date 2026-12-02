@@ -713,6 +713,18 @@
   },
   "additionalProperties": false,
   "properties": {
+    "applied_change": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Applied Change"
+    },
     "clarification_question": {
       "anyOf": [
         {
@@ -734,6 +746,30 @@
     },
     "kind": {
       "$ref": "#/$defs/RunKind"
+    },
+    "owner_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner Id"
+    },
+    "parent_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Run Id"
     },
     "pending_cost_usd": {
       "default": 0,

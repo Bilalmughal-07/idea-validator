@@ -195,7 +195,11 @@ class GatewayPipeline:
         candidates: list[CandidateResult] = []
         backend_by_idea: dict[str, tuple[str, bool]] = {}
         for index, idea in enumerate(ideas, start=1):
-            idea_id = f"idea_{run_id}_{index}"
+            idea_id = (
+                request.idea_card_id
+                if isinstance(request, ValidateRequest) and request.idea_card_id
+                else f"idea_{run_id}_{index}"
+            )
             title = (
                 _discover_title(query, evidence[index - 1])
                 if kind == RunKind.DISCOVER
@@ -252,6 +256,7 @@ class GatewayPipeline:
                 _verdict_request(
                     idea_id=idea_id,
                     run_id=run_id,
+                    version=request.version if isinstance(request, ValidateRequest) else 1,
                     profile=request.profile,
                     scores=scoring_result.response.scores,
                     evidence=evidence,
@@ -394,6 +399,7 @@ def _verdict_request(
     *,
     idea_id: str,
     run_id: str,
+    version: int = 1,
     profile: StudentProfile,
     scores: list[DimensionScore],
     evidence: Sequence[EvidenceItem],
@@ -409,6 +415,7 @@ def _verdict_request(
     return VerdictRequest(
         idea_id=idea_id,
         run_id=run_id,
+        version=version,
         profile=profile,
         scores=scores,
         weights=GOAL_WEIGHTS[profile.goal].model_copy(),

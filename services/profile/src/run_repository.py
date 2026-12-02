@@ -33,6 +33,7 @@ class RunData(BaseModel):
     trace: tuple[TraceRecord, ...] = ()
     approval: ApprovalRequest | None = None
     clarification: ClarificationAnswer | None = None
+    next_run_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,8 @@ class RunRepository(Protocol):
     def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None: ...
 
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None: ...
+
+    def add_revision(self, parent: RunVersion, child: RunData) -> RunVersion | None: ...
 
     def totals(self) -> RunTotals: ...
 
@@ -94,6 +97,19 @@ class MemoryRunRepository:
             version = RunVersion(previous.revision + 1, datetime.now(UTC), data)
             self._runs[data.snapshot.run_id] = version
             return version
+
+    def add_revision(self, parent: RunVersion, child: RunData) -> RunVersion | None:
+        with self._lock:
+            current = self._runs.get(parent.data.snapshot.run_id)
+            if current is None or current.revision != parent.revision or current.data.next_run_id:
+                return None
+            self._runs[parent.data.snapshot.run_id] = RunVersion(
+                parent.revision + 1, datetime.now(UTC),
+                parent.data.model_copy(update={"next_run_id": child.snapshot.run_id}),
+            )
+            created = RunVersion(0, datetime.now(UTC), child)
+            self._runs[child.snapshot.run_id] = created
+            return created
 
     def totals(self) -> RunTotals:
         with self._lock:
@@ -166,6 +182,28 @@ class SqlRunRepository:
         with self._sessions.begin() as session:
             changed = session.scalar(statement)
         return version if changed is not None else None
+
+    def add_revision(self, parent: RunVersion, child: RunData) -> RunVersion | None:
+        updated = RunVersion(
+            parent.revision + 1, datetime.now(UTC),
+            parent.data.model_copy(update={"next_run_id": child.snapshot.run_id}),
+        )
+        created = RunVersion(0, datetime.now(UTC), child)
+        statement = (
+            update(RunStateRecord)
+            .where(
+                RunStateRecord.run_id == parent.data.snapshot.run_id,
+                RunStateRecord.revision == parent.revision,
+                RunStateRecord.payload["next_run_id"].as_string().is_(None),
+            )
+            .values(**self._columns(updated))
+            .returning(RunStateRecord.run_id)
+        )
+        with self._sessions.begin() as session:
+            if session.scalar(statement) is None:
+                return None
+            session.add(RunStateRecord(run_id=child.snapshot.run_id, **self._columns(created)))
+        return created
 
     def totals(self) -> RunTotals:
         with self._sessions() as session:

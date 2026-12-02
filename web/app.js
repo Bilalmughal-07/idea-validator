@@ -128,6 +128,13 @@ function showRun(run) {
   showState(run);
   events.replaceChildren(...run.events.map(activityItem));
   showResult(result, run);
+  if (accessToken && run.kind === "validate" && run.status === "completed") {
+    const history = document.createElement("button");
+    history.type = "button";
+    history.dataset.history = "versions";
+    history.textContent = "View versions";
+    result.append(history);
+  }
 }
 
 /** @param {ApprovalDecision} decision */
@@ -141,6 +148,68 @@ async function decideApproval(decision) {
   }));
   if (activeRunId === runId && !stream) showRun(run);
 }
+
+
+result.addEventListener("click", async (event) => {
+  const target = event.target;
+  if (!(target instanceof window.HTMLButtonElement)) return;
+  if (target.dataset.history === "versions" && activeRunId) {
+    try {
+      const snapshots = /** @type {RunSnapshot[]} */ (await request(`/runs/${encodeURIComponent(activeRunId)}/versions`));
+      const list = document.createElement("ol");
+      for (const snapshot of snapshots) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.versionRunId = snapshot.run_id;
+        button.textContent = `Version ${snapshot.verdict?.version ?? 1} · ${snapshot.verdict?.verdict ?? snapshot.status}`;
+        item.append(button);
+        list.append(item);
+      }
+      target.after(list);
+      target.disabled = true;
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : String(error);
+    }
+    return;
+  }
+  if (target.dataset.versionRunId) {
+    try {
+      const snapshot = /** @type {RunSnapshot} */ (await request(`/runs/${encodeURIComponent(target.dataset.versionRunId)}`));
+      activeRunId = snapshot.run_id;
+      showRun(snapshot);
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : String(error);
+    }
+    return;
+  }
+  if (target.dataset.proposalIndex === undefined) return;
+  if (!accessToken) {
+    status.textContent = "Log in to save a new version";
+    return;
+  }
+  const runId = activeRunId;
+  const revised = result.querySelector("#revised-idea");
+  if (!runId || !(revised instanceof window.HTMLTextAreaElement)) return;
+  target.disabled = true;
+  try {
+    const next = /** @type {StartedRun} */ (await request(`/runs/${encodeURIComponent(runId)}/what-if`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ proposal_index: Number(target.dataset.proposalIndex), revised_idea: revised.value.trim() }),
+    }));
+    ++runGeneration;
+    stream?.close();
+    stream = null;
+    activeRunId = next.run_id;
+    events.replaceChildren();
+    status.textContent = "Rechecking evidence";
+    await poll(next.run_id);
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : String(error);
+    target.disabled = false;
+  }
+});
 
 /** @param {RunKind} kind */
 async function start(kind) {

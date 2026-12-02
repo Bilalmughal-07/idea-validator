@@ -38,6 +38,7 @@ from .models import (
     VerdictRequest,
     VerdictThresholds,
     VerdictWeights,
+    WhatIfApplication,
     WhatWouldMakeGo,
 )
 
@@ -80,4 +81,5 @@ __all__ = [
     "VerdictWeights",
     "UserResponse",
     "WhatWouldMakeGo",
+    "WhatIfApplication",
 ]
