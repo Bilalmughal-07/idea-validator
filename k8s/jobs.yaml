@@ -18,9 +18,14 @@ spec:
             app: collection
         spec:
           restartPolicy: OnFailure
+          securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
           containers:
             - name: collection-refresh
               image: idea-validator-collection:ci
+              env:
+                - name: M5_SERVICE_URL
+                  valueFrom:
+                    configMapKeyRef: {name: idea-validator-config, key: M5_SERVICE_URL}
               command: ["python", "-m", "scripts.collect_corpus"]
               args:
                 [

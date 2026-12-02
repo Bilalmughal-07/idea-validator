@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -33,6 +34,50 @@ class HttpxTransport:
         response = httpx.get(url, headers=headers, timeout=timeout)
         response.raise_for_status()
         return response.text
+
+
+class M5Transport:
+    """Route the collector's public JSON requests through the internal M5 boundary."""
+
+    def __init__(self, base_url: str) -> None:
+        self.base_url = base_url.rstrip("/")
+
+    @classmethod
+    def configured(cls) -> M5Transport | None:
+        url = os.getenv("M5_SERVICE_URL", "").strip()
+        return cls(url) if url else None
+
+    def get(self, url: str, *, headers: dict[str, str], timeout: float) -> str:
+        del headers  # M5 sets its own upstream headers.
+        result = self.call("POST", "/source-json", {"url": url}, timeout=max(12.0, timeout))
+        text = result.get("text")
+        if not isinstance(text, str):
+            raise ConnectorError("M5 returned invalid JSON fetch data")
+        return text
+
+    def call(
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, str] | None = None,
+        *,
+        timeout: float = 12.0,
+    ) -> dict[str, object]:
+        try:
+            response = httpx.request(
+                method, self.base_url + path, json=payload, timeout=timeout, trust_env=False
+            )
+            if response.status_code == 403:
+                raise PolicyViolation("M5 denied the public source request")
+            response.raise_for_status()
+            data = response.json()
+            if isinstance(data, dict):
+                return data
+        except (httpx.HTTPError, ValueError) as exc:
+            if isinstance(exc, PolicyViolation):
+                raise
+            raise ConnectorError("M5 source gateway unavailable") from exc
+        raise ConnectorError("M5 returned an invalid response")
 
 
 @dataclass(frozen=True)
@@ -70,10 +115,7 @@ class BaseConnector:
         if self.metrics is not None:
             self.metrics.record_request(self.source_name, cached=cached is not None)
         if cached is None:
-            if not self.rate_limiter.allow(host):
-                if self.metrics is not None:
-                    self.metrics.record_failure(self.source_name, "PolicyViolation")
-                raise PolicyViolation(f"rate limit is active for host: {host}")
+            self.rate_limiter.wait(host)
             try:
                 text = self.transport.get(
                     url,

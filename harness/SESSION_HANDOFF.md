@@ -14,6 +14,10 @@
 
 ## Current integration work
 
+- Bilal's issue #29 separates the M5 public-network process from M4 collection. In a local
+  Kind cluster with Calico, M5 reached public HTTPS and the M4 connection timed out after DNS
+  resolved. A Job created from the CronJob wrote seven cards to the bound corpus PVC, and the M5
+  deployment recovered after a deliberately failed image rollout. See `docs/evidence/M5_EGRESS_2026-12-02.md`.
 - Hanan's issue #94 covers the Validate clarification flow. The API tests cover vague and specific
   inputs, stored answers, and the deep-search approval requirement. The live browser paused a vague
   idea before retrieval, then submitted both fields and displayed the resulting verdict.

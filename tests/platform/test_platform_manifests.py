@@ -18,10 +18,11 @@ def test_compose_declares_all_runtime_services() -> None:
 
     assert {
         "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
-        "orchestration", "scoring", "verdict", "agentops",
+        "orchestration", "scoring", "verdict", "agentops", "tool-gateway",
     } <= set(services)
     assert {"postgres", "redis"} <= set(services)
     assert {name for name, service in services.items() if service.get("ports")} == {"gateway"}
+    assert services["collection"]["environment"]["M5_SERVICE_URL"] == "http://tool-gateway:8000"
 
 
 def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
@@ -49,7 +50,7 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
     ]
     assert {deployment["metadata"]["name"] for deployment in app_deployments} == {
         "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
-        "orchestration", "scoring", "verdict", "agentops",
+        "orchestration", "scoring", "verdict", "agentops", "tool-gateway",
     }
     for deployment in app_deployments:
         container = deployment["spec"]["template"]["spec"]["containers"][0]

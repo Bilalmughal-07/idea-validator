@@ -12,12 +12,13 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from .connectors import SourceItem
+from .connectors import ConnectorError, M5Transport, SourceItem
 from .fetcher import FetchResult, PolicyFetcher
 from .metrics import CollectionMetrics
 from .policy import PolicyViolation, SourcePolicy
 
 app = FastAPI(title="Idea Validator Collection Service", version="m4-m5-m6@v1")
+tool_app = FastAPI(title="Idea Validator Tool Gateway", version="m5@v1")
 CORPUS_OUTPUT_PATH = Path(
     os.getenv("CORPUS_OUTPUT_PATH", "/var/lib/idea-validator/corpus/cards.jsonl")
 )
@@ -57,6 +58,16 @@ def health() -> dict[str, str]:
 @app.get("/ready")
 def ready() -> dict[str, str]:
     return {"service": "collection", "status": "ready", "version": "m4-m5-m6@v1"}
+
+
+@tool_app.get("/health")
+def tool_health() -> dict[str, str]:
+    return {"service": "tool-gateway", "status": "ok", "version": "m5@v1"}
+
+
+@tool_app.get("/ready")
+def tool_ready() -> dict[str, str]:
+    return {"service": "tool-gateway", "status": "ready", "version": "m5@v1"}
 
 
 class CollectionRequest(BaseModel):
@@ -121,6 +132,19 @@ def collection_metrics() -> dict[str, Any]:
 
 @app.post("/fetch")
 def fetch(request: FetchRequest) -> dict[str, Any]:
+    upstream = M5Transport.configured()
+    if upstream is None:
+        return tool_fetch(request)
+    try:
+        return upstream.call("POST", "/fetch", {"url": request.url})
+    except PolicyViolation as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ConnectorError as exc:
+        raise HTTPException(status_code=502, detail="source fetch failed") from exc
+
+
+@tool_app.post("/fetch")
+def tool_fetch(request: FetchRequest) -> dict[str, Any]:
     try:
         result = fetcher.fetch(request.url)
     except PolicyViolation as exc:
@@ -132,7 +156,28 @@ def fetch(request: FetchRequest) -> dict[str, Any]:
 
 @app.get("/fetch/metrics")
 def fetch_metrics_report() -> dict[str, Any]:
-    return fetch_metrics.as_dict(sources=["fetch"])
+    upstream = M5Transport.configured()
+    if upstream is None:
+        return tool_fetch_metrics()
+    try:
+        return upstream.call("GET", "/fetch/metrics")
+    except ConnectorError as exc:
+        raise HTTPException(status_code=502, detail="tool gateway metrics unavailable") from exc
+
+
+@tool_app.post("/source-json")
+def tool_source_json(request: FetchRequest) -> dict[str, Any]:
+    try:
+        return _fetch_response(fetcher.source_json(request.url))
+    except PolicyViolation as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="source fetch failed") from exc
+
+
+@tool_app.get("/fetch/metrics")
+def tool_fetch_metrics() -> dict[str, Any]:
+    return fetch_metrics.as_dict(sources=["fetch", "source_json"])
 
 
 def _fetch_response(result: FetchResult) -> dict[str, Any]:
@@ -146,6 +191,7 @@ def _fetch_response(result: FetchResult) -> dict[str, Any]:
 
 
 @app.get("/policy/check")
+@tool_app.get("/policy/check")
 def check_policy(url: str) -> dict[str, str | bool]:
     try:
         host = policy.validate_url(url)

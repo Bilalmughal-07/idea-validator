@@ -80,6 +80,7 @@ spec:
   template:
     metadata: {labels: {app: collection}}
     spec:
+      securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
       containers:
         - name: collection
           image: idea-validator-collection:ci
@@ -87,6 +88,9 @@ spec:
           env:
             - name: CORPUS_OUTPUT_PATH
               value: /var/lib/idea-validator/corpus/cards.jsonl
+            - name: M5_SERVICE_URL
+              valueFrom:
+                configMapKeyRef: {name: idea-validator-config, key: M5_SERVICE_URL}
           volumeMounts:
             - name: corpus-artifacts
               mountPath: /var/lib/idea-validator

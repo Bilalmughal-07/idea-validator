@@ -73,8 +73,18 @@ services:
       dockerfile: services/collection/Dockerfile
     environment:
       CORPUS_OUTPUT_PATH: /var/lib/idea-validator/corpus/cards.jsonl
+      M5_SERVICE_URL: http://tool-gateway:8000
+    depends_on:
+      tool-gateway: {condition: service_healthy}
     volumes:
       - corpus-artifacts:/var/lib/idea-validator
+    healthcheck: *app-health
+
+  tool-gateway:
+    build:
+      context: .
+      dockerfile: services/collection/Dockerfile
+    command: ["uvicorn", "services.collection.src.api:tool_app", "--host", "0.0.0.0", "--port", "8000"]
     healthcheck: *app-health
 
   retrieval:

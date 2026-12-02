@@ -8,7 +8,7 @@ tests from depending on live internet state.
 M5 policy validates HTTP(S) URLs against an explicit host allow-list, sends a declared User-Agent,
 applies a per-host rate limiter, caches successful responses, and sanitizes instruction-like text
 before it becomes evidence. The sanitizer does not turn source text into executable instructions.
-NetworkPolicy remains a deployment concern and must still be proven in Kubernetes.
+The deployed network boundary and its Kubernetes verification are described below.
 
 M6 normalizes URLs, removes tracking parameters, derives stable card IDs from source and canonical
 URL, and stores provenance-preserving chunks. Re-ingesting the same source item is a no-op, so a
@@ -26,3 +26,16 @@ The internal M5 boundary also exposes `POST /fetch` and `GET /fetch/metrics`. Fe
 allow-list before transport access, applies the declared User-Agent, timeout, per-host rate limit,
 cache, response-size bound, and untrusted-text sanitizer. Unknown hosts return 403 and transport
 is not called; network failures return a generic 502 without exposing response bodies or secrets.
+
+## Deployed M5 boundary
+
+Compose and Kubernetes run M4 collection and the M5 tool gateway as separate processes. Both
+reuse the scanned collection image. The M5 process exposes fetch and policy endpoints and does
+not expose the collection route. M4 and its scheduled Job submit approved source API URLs to M5
+through `M5_SERVICE_URL`. M5 validates the host and the supported API path and sanitizes JSON
+values before returning data to the connector. It enforces the shared per-host request interval.
+
+Only pods with `app: tool-gateway` receive the public egress rule. The policy keeps its existing
+resource name so applying it updates the previous selector in place. Use `verify_network_policy.py`
+with an explicit test context and namespace to check both the M4 denial and M5 allowance.
+The [Calico test record](../evidence/M5_EGRESS_2026-12-02.md) captures both outcomes.
