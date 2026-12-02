@@ -1,5 +1,11 @@
 # Session Handoff
 
+## Verdict review follow-up
+
+- PR #78 now recomputes the hard gates for score perturbations. Tests reproduce both directions
+  across the duplicate threshold and verify the same perturbations are stable without a duplicate.
+  The run persistence review item remains open.
+
 ## Last verified state
 
 - Both authoritative PDFs were extracted completely and all 14 rendered pages were visually
