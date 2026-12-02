@@ -1,5 +1,11 @@
 # Session Handoff
 
+## Verdict review follow-up
+
+- PR #78 now recomputes the hard gates for score perturbations. Tests reproduce both directions
+  across the duplicate threshold and verify the same perturbations are stable without a duplicate.
+  The run persistence review item remains open.
+
 ## Current integration work
 
 - Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
