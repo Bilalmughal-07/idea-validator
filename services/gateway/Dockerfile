@@ -14,6 +14,7 @@ COPY services/__init__.py ./services/__init__.py
 COPY services/agentops/ ./services/agentops/
 COPY services/gateway/ ./services/gateway/
 COPY services/orchestration/ ./services/orchestration/
+COPY services/profile/ ./services/profile/
 COPY services/scoring/ ./services/scoring/
 COPY services/verdict/ ./services/verdict/
 COPY web/ ./web/

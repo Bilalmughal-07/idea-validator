@@ -33,7 +33,8 @@ from schemas import (
     VerdictWeights,
 )
 from services.agentops.src.tracing import TraceRecorder
-from services.scoring.src.backends import BackendResult, ModelRouter
+from services.gateway.src.internal import VerdictClient
+from services.scoring.src.backends import BackendResult, ModelRouter, RemoteScorerBackend
 from services.scoring.src.scorer import ScoringRequest
 from services.verdict.src.engine import VerdictEngine
 
@@ -92,20 +93,41 @@ class RetrievalHTTPProvider:
 @dataclass(frozen=True)
 class PipelineDependencies:
     evidence_provider: EvidenceProvider
-    scorer: ModelRouter
-    verdict_engine: VerdictEngine
+    scorer: ScoringBoundary
+    verdict_engine: VerdictBoundary
     estimated_build_hours: float = 24.0
+
+
+class ScoringBoundary(Protocol):
+    def score(self, request: ScoringRequest) -> BackendResult: ...
+
+
+class VerdictBoundary(Protocol):
+    def evaluate(self, request: VerdictRequest) -> Verdict: ...
+
+
+class ScoringServiceClient:
+    """Preserve the deployed scoring service's model and fallback metadata."""
+
+    def __init__(self, url: str) -> None:
+        self._client = RemoteScorerBackend(url)
+
+    def score(self, request: ScoringRequest) -> BackendResult:
+        response = self._client.score(request)
+        return BackendResult(response, response.backend, response.fallback_used)
 
 
 def default_dependencies() -> PipelineDependencies:
     retrieval_url = os.getenv("RETRIEVAL_URL", "").strip()
+    scoring_url = os.getenv("SCORING_SERVICE_URL", "").strip()
+    verdict_url = os.getenv("VERDICT_SERVICE_URL", "").strip()
     provider: EvidenceProvider = (
         RetrievalHTTPProvider(retrieval_url) if retrieval_url else EmptyEvidenceProvider()
     )
     return PipelineDependencies(
         evidence_provider=provider,
-        scorer=ModelRouter(),
-        verdict_engine=VerdictEngine(),
+        scorer=ScoringServiceClient(scoring_url) if scoring_url else ModelRouter(),
+        verdict_engine=VerdictClient(verdict_url) if verdict_url else VerdictEngine(),
         estimated_build_hours=float(os.getenv("DEFAULT_BUILD_HOURS", "24")),
     )
 

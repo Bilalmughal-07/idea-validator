@@ -46,7 +46,11 @@ def build_session_factory(engine: Engine) -> sessionmaker[Session]:
 def init_database(engine: Engine) -> None:
     from . import models  # noqa: F401 - registers all mapped tables on Base.metadata
 
-    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        if connection.dialect.name == "postgresql":
+            # Both profile replicas may bootstrap a fresh database during the same rollout.
+            connection.execute(text("SELECT pg_advisory_xact_lock(hashtext('idea_validator_m2'))"))
+        Base.metadata.create_all(connection)
 
 
 def check_database(session: Session) -> bool:

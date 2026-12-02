@@ -25,8 +25,9 @@ and #87 remain stacked on their prerequisite branches. All remain open for revie
 The intended policy is committed in `.github/rulesets/main.json` and is mirrored by
 `.github/CODEOWNERS` and the pull-request template. It covers `dev` and `main`, denies deletion
 and force pushes, requires one peer approval and resolved review threads, and dismisses stale
-approvals after new pushes. The nine required checks cover Python, the frontend, runtime integration,
-and six image builds and scans. Actions runs the same workflow after pushes to either branch.
+approvals after new pushes. The fourteen required checks cover Python, the frontend, the integration
+and two-replica smoke tests, and builds and scans for ten application images. Actions runs the same
+workflow after pushes to either branch.
 
 GitHub rejected the active ruleset for both branches with HTTP 403. Readback reported
 `protected: false` for both. The owner can enable an eligible plan to keep the repository private.
