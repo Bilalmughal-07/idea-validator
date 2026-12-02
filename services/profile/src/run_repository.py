@@ -1,0 +1,167 @@
+"""M2 stores the gateway's typed run checkpoints on a shared persistence boundary."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from threading import Lock
+from typing import Any, Protocol
+
+from pydantic import BaseModel
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session, sessionmaker
+
+from schemas import (
+    ApprovalRequest,
+    DiscoverRequest,
+    RunStatusResponse,
+    TraceRecord,
+    ValidateRequest,
+)
+
+from .models import RunStateRecord
+
+
+class RunData(BaseModel):
+    request: DiscoverRequest | ValidateRequest
+    snapshot: RunStatusResponse
+    trace: tuple[TraceRecord, ...] = ()
+    approval: ApprovalRequest | None = None
+
+
+@dataclass(frozen=True)
+class RunVersion:
+    revision: int
+    updated_at: datetime
+    data: RunData
+
+
+@dataclass(frozen=True)
+class RunTotals:
+    runs_created: int
+    trace_steps: int
+    trace_cost_usd: float
+    trace_cache_hits: int
+    trace_errors: int
+
+
+class RunRepository(Protocol):
+    def add(self, data: RunData) -> RunVersion: ...
+
+    def get(self, run_id: str) -> RunVersion | None: ...
+
+    def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None: ...
+
+    def totals(self) -> RunTotals: ...
+
+    def check(self) -> None: ...
+
+
+class MemoryRunRepository:
+    """Process-local backend for a standalone development gateway and component tests."""
+
+    def __init__(self) -> None:
+        self._runs: dict[str, RunVersion] = {}
+        self._lock = Lock()
+
+    def add(self, data: RunData) -> RunVersion:
+        version = RunVersion(0, datetime.now(UTC), data)
+        with self._lock:
+            self._runs[data.snapshot.run_id] = version
+        return version
+
+    def get(self, run_id: str) -> RunVersion | None:
+        with self._lock:
+            return self._runs.get(run_id)
+
+    def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None:
+        with self._lock:
+            current = self._runs.get(data.snapshot.run_id)
+            if current is None or current.revision != previous.revision:
+                return None
+            version = RunVersion(previous.revision + 1, datetime.now(UTC), data)
+            self._runs[data.snapshot.run_id] = version
+            return version
+
+    def totals(self) -> RunTotals:
+        with self._lock:
+            runs = tuple(self._runs.values())
+        records = [record for run in runs for record in run.data.trace]
+        return RunTotals(
+            len(runs),
+            len(records),
+            sum(record.cost_usd for record in records),
+            sum(record.cache_hit for record in records),
+            sum(record.error is not None for record in records),
+        )
+
+    def check(self) -> None:
+        pass
+
+
+class SqlRunRepository:
+    """Persist across replicas with a revision-checked update and short transactions."""
+
+    def __init__(self, sessions: sessionmaker[Session]) -> None:
+        self._sessions = sessions
+
+    @staticmethod
+    def _columns(version: RunVersion) -> dict[str, Any]:
+        records = version.data.trace
+        return {
+            "revision": version.revision,
+            "updated_at": version.updated_at,
+            "payload": version.data.model_dump(mode="json"),
+            "trace_steps": len(records),
+            "trace_cost_usd": sum(record.cost_usd for record in records),
+            "trace_cache_hits": sum(record.cache_hit for record in records),
+            "trace_errors": sum(record.error is not None for record in records),
+        }
+
+    def add(self, data: RunData) -> RunVersion:
+        version = RunVersion(0, datetime.now(UTC), data)
+        with self._sessions.begin() as session:
+            session.add(RunStateRecord(run_id=data.snapshot.run_id, **self._columns(version)))
+        return version
+
+    def get(self, run_id: str) -> RunVersion | None:
+        with self._sessions() as session:
+            row = session.get(RunStateRecord, run_id)
+            if row is None:
+                return None
+            updated = row.updated_at
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=UTC)
+            return RunVersion(row.revision, updated, RunData.model_validate(row.payload))
+
+    def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None:
+        version = RunVersion(previous.revision + 1, datetime.now(UTC), data)
+        statement = (
+            update(RunStateRecord)
+            .where(
+                RunStateRecord.run_id == data.snapshot.run_id,
+                RunStateRecord.revision == previous.revision,
+            )
+            .values(**self._columns(version))
+            .returning(RunStateRecord.run_id)
+        )
+        with self._sessions.begin() as session:
+            changed = session.scalar(statement)
+        return version if changed is not None else None
+
+    def totals(self) -> RunTotals:
+        with self._sessions() as session:
+            count, steps, cost, hits, errors = session.execute(
+                select(
+                    func.count(RunStateRecord.run_id),
+                    func.sum(RunStateRecord.trace_steps),
+                    func.sum(RunStateRecord.trace_cost_usd),
+                    func.sum(RunStateRecord.trace_cache_hits),
+                    func.sum(RunStateRecord.trace_errors),
+                )
+            ).one()
+        return RunTotals(count, steps or 0, cost or 0.0, hits or 0, errors or 0)
+
+    def check(self) -> None:
+        with self._sessions() as session:
+            session.execute(select(RunStateRecord.run_id).limit(1))

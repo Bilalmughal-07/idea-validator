@@ -4,7 +4,10 @@
 
 - PR #78 now recomputes the hard gates for score perturbations. Tests reproduce both directions
   across the duplicate threshold and verify the same perturbations are stable without a duplicate.
-  The run persistence review item remains open.
+- PR #78 now stores run checkpoints through M2 when `RUN_DATABASE_URL` is configured. Applying
+  migration `002_run_states.sql` and running the full suite against local PostgreSQL passed 56
+  tests, including approval resume after restart, a two-repository race and interrupted-run expiry.
+  Wire the deployment configuration and verify across real HTTP replicas in PR #86.
 
 ## Last verified state
 
