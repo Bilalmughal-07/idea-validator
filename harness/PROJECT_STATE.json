@@ -18,7 +18,7 @@
     "local_branch_at_baseline": "workflow-github-state",
     "current_head": "refs/heads/feat/bilal/claim-challenge",
     "active_issue": 102,
-    "active_pull_request": null
+    "active_pull_request": 103
   },
   "members": [
     {
@@ -154,6 +154,6 @@
     "CD/#65: a local registry and Kind verified ten SHA-tagged images, eleven application rollouts, M2 migrations, gateway smoke, installed CronJob templates, and recovery after an injected smoke failure. The Jenkins Declarative linter passed. Hosted Jenkins post-merge and nightly runs are pending.",
     "U7/#98: a signed-in Validate result can revise an idea from an M11 proposal. M3 persists one linked child version and reruns evidence, scoring and M11. Local Compose with PostgreSQL returned two linked versions, one cited source per version, a truthful insufficient-evidence verdict, 202/409 for concurrent revision requests, and 401 on unauthenticated history. Hosted PR #99 passed 14/14 checks; peer review remains pending.",
     "U9/#100: authenticated Discover and Validate runs are included in owner-filtered SQL history. Distinct completed ideas can be compared across all six cited dimensions. Local API and browser tests passed, as did the full 139-test Python suite, Ruff, mypy and frontend build. Hosted PR #101 passed 14/14 checks after a shared-database test-isolation fix; Bilal review remains pending.",
-    "U8/#102: Challenge acts on a stored score claim and its stored citations, persists M12's defend/remove review through M3, and displays it after refresh. Local Python suite passed 140 tests, frontend passed 10 component tests, Ruff and mypy passed. Isolated Compose validated one real claim challenge and a persisted review after M3 restart. Hosted CI and peer review remain pending."
+    "U8/#102: Challenge acts on a stored score claim and its stored citations, persists M12's defend/remove review through M3, and displays it after refresh. Local Python suite passed 140 tests, frontend passed 10 component tests, Ruff and mypy passed. Isolated Compose validated one real claim challenge and a persisted review after M3 restart. Draft PR #103 requests Hanan review; hosted CI and peer review remain pending."
   ]
 }

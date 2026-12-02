@@ -20,7 +20,7 @@
   The full 140-test Python suite, ten browser components, Ruff, mypy, schema export and Compose
   configuration passed. In isolated Compose, an authenticated challenge returned `remove` for a
   claim with one citation, and its review survived an M3 restart in PostgreSQL. Hosted CI and
-  Hanan review remain pending. The feature branch is `feat/bilal/claim-challenge`.
+  Hanan review remain pending. Draft PR #103 is on `feat/bilal/claim-challenge`.
 - Hanan's issue #100 adds U9 owned history and two-idea comparison on branch
   `feat/hanan/idea-history-compare`. Authenticated Discover and Validate runs are saved under the
   profile owner. The history endpoint returns only that owner's persisted runs. The comparison
