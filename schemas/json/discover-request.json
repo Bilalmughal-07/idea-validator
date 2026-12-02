@@ -90,6 +90,11 @@
       "title": "Deep Search",
       "type": "boolean"
     },
+    "live_events": {
+      "default": false,
+      "title": "Live Events",
+      "type": "boolean"
+    },
     "niche": {
       "anyOf": [
         {

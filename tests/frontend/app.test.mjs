@@ -7,8 +7,9 @@ import { JSDOM } from "jsdom";
 const indexHtml = await readFile(new URL("../../web/index.html", import.meta.url), "utf8");
 const appUrl = new URL("../../web/app.js", import.meta.url);
 
-async function loadApplication(fetchImpl) {
+async function loadApplication(fetchImpl, configure = () => {}) {
   const dom = new JSDOM(indexHtml, { url: "http://localhost/" });
+  configure(dom.window);
   const previous = {
     document: globalThis.document,
     window: globalThis.window,
@@ -272,6 +273,74 @@ test("each ranked Discover candidate opens its own verdict and source links", as
     assert.equal(second.querySelector("h3").textContent, "Pivot");
     assert.equal(second.querySelector("a").href, "https://example.com/b");
     assert.equal(document.querySelectorAll('[aria-label="Verdict details"]').length, 2);
+  } finally {
+    app.restore();
+  }
+});
+
+test("live events show tools and spend before the final run is fetched", async () => {
+  const calls = [];
+  let stream;
+  const app = await loadApplication(async (path, options = {}) => {
+    calls.push(path);
+    if (path === "/discover") {
+      assert.equal(JSON.parse(options.body).live_events, true);
+      return response({ run_id: "run_live", status: "queued" }, 202);
+    }
+    if (path === "/runs/run_live") {
+      return response({
+        run_id: "run_live", kind: "discover", status: "completed", spent_usd: 0.003,
+        events: [], result: {
+          outcome: "insufficient_evidence", reason: "No citable results", verdict: null,
+          candidates: [], evidence: [],
+        },
+      });
+    }
+    throw new Error(`unexpected request: ${path}`);
+  }, (window) => {
+    window.EventSource = class extends window.EventTarget {
+      static CLOSED = 2;
+      readyState = 1;
+
+      constructor(url) {
+        super();
+        assert.equal(url, "/runs/run_live/events?follow=1");
+        stream = this;
+      }
+
+      send(type, value) {
+        this.dispatchEvent(new window.MessageEvent(type, { data: JSON.stringify(value) }));
+      }
+
+      close() {
+        this.readyState = 2;
+      }
+    };
+  });
+
+  try {
+    document.querySelector('[data-kind="discover"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stream.send("run_state", { status: "running", spent_usd: 0.003 });
+    const event = { sequence: 4, kind: "tool_call", message: "tool started", agent: "retrieval", tool: "search_kb" };
+    stream.send("run_event", event);
+    stream.send("run_event", event);
+    assert.deepEqual(calls, ["/discover"]);
+    assert.equal(document.querySelector("#status").textContent, "running");
+    assert.equal(document.querySelector("#run-spend").textContent, "Spent $0.003");
+    assert.equal(document.querySelectorAll("#events li").length, 1);
+    assert.match(document.querySelector("#events li").textContent, /retrieval \/ search_kb/);
+
+    stream.send("run_state", { status: "waiting_for_approval", pending_cost_usd: 0.05 });
+    assert.equal(document.querySelector("#approval-controls").hidden, false);
+    assert.match(document.querySelector("#approval-cost").textContent, /\$0\.05/);
+
+    stream.send("end", {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(stream.readyState, 2);
+    assert.deepEqual(calls, ["/discover", "/runs/run_live"]);
+    assert.equal(document.querySelector("#status").textContent, "completed");
+    assert.equal(document.querySelector("#result h3").textContent, "Insufficient evidence");
   } finally {
     app.restore();
   }

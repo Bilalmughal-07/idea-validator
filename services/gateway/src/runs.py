@@ -58,15 +58,33 @@ class RunLifecycle:
         return run.trace if run is not None else None
 
     def start(self, kind: RunKind, request: RunRequest) -> RunStartedResponse:
+        checkpoint = self._create(kind, request, RunStatus.RUNNING)
+        current = self._execute(checkpoint)
+        return RunStartedResponse(run_id=current.run_id, kind=kind, status=current.status)
+
+    def enqueue(self, kind: RunKind, request: RunRequest) -> RunStartedResponse:
+        checkpoint = self._create(kind, request, RunStatus.QUEUED)
+        return RunStartedResponse(run_id=checkpoint.data.snapshot.run_id, kind=kind)
+
+    def execute_queued(self, run_id: str) -> None:
+        checkpoint = self.repository.get(run_id)
+        if checkpoint is None or checkpoint.data.snapshot.status != RunStatus.QUEUED:
+            return
+        running = checkpoint.data.snapshot.model_copy(update={"status": RunStatus.RUNNING})
+        claimed = self.repository.replace(
+            checkpoint, checkpoint.data.model_copy(update={"snapshot": running})
+        )
+        if claimed is not None:
+            self._execute(claimed)
+
+    def _create(self, kind: RunKind, request: RunRequest, status: RunStatus) -> RunVersion:
         run_id = f"run_{uuid4().hex}"
-        checkpoint = self.repository.add(
+        return self.repository.add(
             RunData(
                 request=request,
-                snapshot=RunStatusResponse(run_id=run_id, kind=kind, status=RunStatus.RUNNING),
+                snapshot=RunStatusResponse(run_id=run_id, kind=kind, status=status),
             )
         )
-        current = self._execute(checkpoint)
-        return RunStartedResponse(run_id=run_id, kind=kind, status=current.status)
 
     def get(self, run_id: str) -> RunData | None:
         checkpoint = self.repository.get(run_id)
@@ -74,7 +92,7 @@ class RunLifecycle:
             return None
         snapshot = checkpoint.data.snapshot
         if (
-            snapshot.status == RunStatus.RUNNING
+            snapshot.status in {RunStatus.QUEUED, RunStatus.RUNNING}
             and datetime.now(UTC) - checkpoint.updated_at > RUN_DEADLINE
         ):
             failed = self._terminal(
@@ -148,11 +166,31 @@ class RunLifecycle:
         snapshot = data.snapshot
         request = data.request
         trace = TraceRecorder(snapshot.run_id, records=list(data.trace))
+        initial_spend = trace.total_cost_usd
+
+        def tool_started(agent: str, tool: str) -> None:
+            workflow.emit(RunEventKind.TOOL_CALL, "tool started", agent=agent, tool=tool)
 
         def run_pipeline(_: object) -> StepOutput:
-            return StepOutput(
-                self._pipeline.execute(snapshot.kind, request, run_id=snapshot.run_id, trace=trace)
+            result = self._pipeline.execute(
+                snapshot.kind, request, run_id=snapshot.run_id, trace=trace,
+                on_tool=tool_started if request.live_events else None,
             )
+            return StepOutput(result, cost_usd=trace.total_cost_usd - initial_spend)
+
+        def persist_event(event: RunEvent) -> None:
+            nonlocal checkpoint
+            current = checkpoint.data.snapshot
+            cost = event.cost_usd if event.kind == RunEventKind.AGENT_COMPLETED else 0.0
+            interim = current.model_copy(
+                update={"events": [*current.events, event], "spent_usd": current.spent_usd + cost}
+            )
+            saved = self.repository.replace(
+                checkpoint, checkpoint.data.model_copy(update={"snapshot": interim})
+            )
+            if saved is None:
+                raise RuntimeError("run changed while saving a live event")
+            checkpoint = saved
 
         accept_output = {"accepted": True, "kind": snapshot.kind.value}
         orchestrator = WorkflowOrchestrator()
@@ -180,6 +218,10 @@ class RunLifecycle:
             workflow.pending_cost_usd = resume_from.pending_cost_usd
             workflow.records["accept_request"].status = StepStatus.COMPLETED
             workflow.records["accept_request"].output = accept_output
+        elif request.live_events:
+            persist_event(workflow.events[0])
+        if request.live_events:
+            workflow.on_event = persist_event
 
         workflow = orchestrator.execute(workflow.run_id, approved=resume_from is not None)
         result = workflow.records["run_pipeline"].output

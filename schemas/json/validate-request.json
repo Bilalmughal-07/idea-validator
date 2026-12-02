@@ -109,6 +109,11 @@
       "default": null,
       "title": "Idea Card Id"
     },
+    "live_events": {
+      "default": false,
+      "title": "Live Events",
+      "type": "boolean"
+    },
     "profile": {
       "$ref": "#/$defs/StudentProfile"
     }

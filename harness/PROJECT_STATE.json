@@ -147,6 +147,8 @@
     "Gateway/UI verification: auth/profile proxy, session-scoped register/login/profile-save controls, and configured retrieval-to-scoring-to-verdict pipeline pass contract tests; an unconfigured boundary fails closed with INSUFFICIENT_EVIDENCE; Docker and browser-runtime verification remain pending",
     "PR #78 review follow-up: sensitivity threshold regressions, run migration and PostgreSQL restart/approval-race validation passed. Repeat peer review is pending.",
     "PR #86 review follow-up: local Compose deployment with separate module services passed the core smoke and a two-gateway, two-orchestrator approval race. Kubernetes runtime and repeat review remain pending.",
-    "PR #87 proposed ruleset now requires the two-replica smoke and all ten application image scans. GitHub plan eligibility remains pending."
+    "PR #87 proposed ruleset requires the two-replica smoke and all ten application image scans. Hosted run 46896761776 passed 14 checks. GitHub plan eligibility remains pending.",
+    "PR #92 ranked Discover cards passed all 14 hosted jobs in run 46898410951. The integrated browser showed three scored candidates and working evidence links.",
+    "U3/#80: 125 local Python tests and the two-replica HTTP smoke passed. A real browser showed the approval estimate, current spend and retrieval/scoring/verdict events. Peer review is pending."
   ]
 }

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from time import monotonic
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException, Request, status
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
@@ -23,13 +25,19 @@ from schemas import (
     RunEvent,
     RunKind,
     RunStartedResponse,
+    RunStatus,
     RunStatusResponse,
     StudentProfile,
     TokenResponse,
     ValidateRequest,
 )
 from schemas.version import CONTRACT_VERSION
-from services.gateway.src.internal import AgentOpsClient, InternalServiceError, OrchestrationClient
+from services.gateway.src.internal import (
+    AgentOpsClient,
+    InternalServiceError,
+    OrchestrationClient,
+    RunRequest,
+)
 from services.gateway.src.profile import (
     ProfileClient,
     ProfileGatewayError,
@@ -136,13 +144,21 @@ def update_profile(
 
 
 @app.post("/discover", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
-def discover(request: DiscoverRequest) -> RunStartedResponse:
-    return runs.start(RunKind.DISCOVER, request)
+def discover(request: DiscoverRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    return _start(RunKind.DISCOVER, request, tasks)
 
 
 @app.post("/validate", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
-def validate(request: ValidateRequest) -> RunStartedResponse:
-    return runs.start(RunKind.VALIDATE, request)
+def validate(request: ValidateRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    return _start(RunKind.VALIDATE, request, tasks)
+
+
+def _start(kind: RunKind, request: RunRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    if request.live_events and isinstance(runs, RunLifecycle):
+        started = runs.enqueue(kind, request)
+        tasks.add_task(runs.execute_queued, started.run_id)
+        return started
+    return runs.start(kind, request)
 
 
 @app.get("/runs/{run_id}", response_model=RunStatusResponse)
@@ -154,22 +170,62 @@ def get_run(run_id: str) -> RunStatusResponse:
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
-def get_run_events(run_id: str, request: Request) -> list[RunEvent] | StreamingResponse:
+def get_run_events(
+    run_id: str, request: Request, follow: bool = False
+) -> list[RunEvent] | StreamingResponse:
     run = get_run(run_id)
     if "text/event-stream" in request.headers.get("accept", ""):
+        last_id = request.headers.get("last-event-id", "0")
+        cursor = (
+            int(last_id) if last_id.isascii() and last_id.isdigit() and len(last_id) < 12 else 0
+        )
         return StreamingResponse(
-            _event_stream(run.events),
+            _live_events(run, cursor) if follow else _event_stream(run.events, cursor),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
     return run.events
 
 
-def _event_stream(events: list[RunEvent]) -> Iterator[str]:
+def _event_stream(events: list[RunEvent], cursor: int) -> Iterator[str]:
     for event in events:
-        payload = event.model_dump_json()
-        yield f"event: run_event\ndata: {payload}\n\n"
+        if event.sequence > cursor:
+            yield _event_frame(event)
     yield "event: end\ndata: {}\n\n"
+
+
+def _event_frame(event: RunEvent) -> str:
+    return f"id: {event.sequence}\nevent: run_event\ndata: {event.model_dump_json()}\n\n"
+
+
+async def _live_events(initial: RunStatusResponse, cursor: int) -> AsyncIterator[str]:
+    current: RunStatusResponse | None = initial
+    previous_state: str | None = None
+    started = heartbeat = monotonic()
+    yield "retry: 1000\n\n"
+    while current is not None:
+        for event in current.events:
+            if event.sequence > cursor:
+                yield _event_frame(event)
+                cursor = event.sequence
+        state = current.model_dump_json(include={"status", "spent_usd", "pending_cost_usd"})
+        if state != previous_state:
+            yield f"event: run_state\ndata: {state}\n\n"
+            previous_state = state
+        if current.status in {RunStatus.COMPLETED, RunStatus.CANCELLED, RunStatus.FAILED}:
+            yield "event: end\ndata: {}\n\n"
+            return
+        now = monotonic()
+        if now - started >= 25:
+            return  # EventSource reconnects using the last event ID.
+        if now - heartbeat >= 10:
+            yield ": keep-alive\n\n"
+            heartbeat = now
+        await asyncio.sleep(1 if current.status == RunStatus.WAITING_FOR_APPROVAL else 0.25)
+        try:
+            current = await asyncio.to_thread(runs.status, initial.run_id)
+        except (InternalServiceError, SQLAlchemyError, ValidationError):
+            return  # Retry with a fresh snapshot on reconnection.
 
 
 @app.get("/runs/{run_id}/trace")

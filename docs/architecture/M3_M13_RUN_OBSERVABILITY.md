@@ -7,8 +7,10 @@ requires an explicit `approve` or `decline` decision. Declining records `run_can
 call retrieval, scoring, or the verdict engine.
 
 `GET /runs/{id}/events` returns recorded lifecycle events. With `Accept: text/event-stream`,
-the same records are encoded as SSE `run_event` frames, followed by an `end` frame. Live event
-delivery during an active step remains a separate integration task.
+the same records are encoded as SSE `run_event` frames. The `follow=1` query option adds live
+updates and `run_state` frames for status and spend. Frames have sequential IDs. The gateway
+honors `Last-Event-ID`, sends keep-alives, and sends `end` once the terminal snapshot is stored.
+Clients can request asynchronous execution with `live_events: true` on Discover or Validate.
 
 Each executed pipeline records a M13 trace available from `GET /runs/{id}/trace`:
 
@@ -41,5 +43,7 @@ whether its configured backend or the deterministic fallback supplied the scores
 The core workflow runs restart and approval tests against PostgreSQL. The integrated workflow
 also runs `scripts.smoke_core --replica-url` against two gateway and two orchestration processes.
 It checks that both sides see the same pending approval, only one request can claim it, and both
-replicas return the same completed result and trace. Kubernetes runtime verification and peer
-review remain pending.
+replicas return the same completed result and trace. The same smoke test opens an SSE stream on
+one gateway and approves the run through the other gateway. It checks that tool calls begin after
+approval and that the stream delivers the completed status. Kubernetes runtime verification and
+peer review remain pending.

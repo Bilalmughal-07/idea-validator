@@ -316,6 +316,7 @@ class DiscoverRequest(StrictModel):
     profile: StudentProfile
     niche: str | None = Field(default=None, max_length=200)
     deep_search: bool = False
+    live_events: bool = False
 
 
 class ValidateRequest(StrictModel):
@@ -323,6 +324,7 @@ class ValidateRequest(StrictModel):
     idea: str = Field(min_length=3, max_length=10_000)
     idea_card_id: str | None = Field(default=None, max_length=128)
     deep_search: bool = False
+    live_events: bool = False
 
 
 class ApprovalRequest(StrictModel):
@@ -349,6 +351,7 @@ class RunEvent(StrictModel):
     kind: RunEventKind
     message: str = Field(min_length=1, max_length=2_000)
     agent: str | None = Field(default=None, max_length=128)
+    tool: str | None = Field(default=None, max_length=128)
     cost_usd: float = Field(default=0, ge=0)
     occurred_at: datetime = Field(default_factory=utc_now)
 

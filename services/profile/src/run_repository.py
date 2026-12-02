@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from threading import Lock
 from typing import Any, Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,6 +22,8 @@ from schemas import (
 
 from .db import build_engine, build_session_factory
 from .models import RunStateRecord
+
+TRACE_RECORDS = TypeAdapter(tuple[TraceRecord, ...])
 
 
 class RunData(BaseModel):
@@ -52,6 +54,8 @@ class RunRepository(Protocol):
 
     def get(self, run_id: str) -> RunVersion | None: ...
 
+    def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None: ...
+
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None: ...
 
     def totals(self) -> RunTotals: ...
@@ -75,6 +79,10 @@ class MemoryRunRepository:
     def get(self, run_id: str) -> RunVersion | None:
         with self._lock:
             return self._runs.get(run_id)
+
+    def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None:
+        checkpoint = self.get(run_id)
+        return checkpoint.data.trace if checkpoint is not None else None
 
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None:
         with self._lock:
@@ -135,6 +143,12 @@ class SqlRunRepository:
             if updated.tzinfo is None:
                 updated = updated.replace(tzinfo=UTC)
             return RunVersion(row.revision, updated, RunData.model_validate(row.payload))
+
+    def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None:
+        statement = select(RunStateRecord.payload["trace"]).where(RunStateRecord.run_id == run_id)
+        with self._sessions() as session:
+            row = session.execute(statement).one_or_none()
+        return TRACE_RECORDS.validate_python(row[0] or []) if row is not None else None
 
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None:
         version = RunVersion(previous.revision + 1, datetime.now(UTC), data)
