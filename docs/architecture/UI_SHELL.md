@@ -9,7 +9,9 @@ The verdict card displays M11's decision, overall score, confidence, stability, 
 their explanations, and six dimension scores with their weights and cited sources. The client
 resolves citations by evidence ID, renders supplied text literally, and links only HTTP and HTTPS
 sources. If the gateway abstains before it has scores, the client displays the reason and omits
-the scorecard. Discover displays candidates in the order supplied by the gateway.
+the scorecard. Discover opens the top-ranked idea's verdict card and lets the student expand
+the remaining cards individually.
 
-Merit-based ranking, per-candidate verdict cards, challenge, what-if, run comparison and live
-event streaming remain end-to-end acceptance work.
+Discover ranks ideas by the M11 verdict, then by overall score and confidence. Go precedes Pivot,
+No-go, insufficient evidence, and unscored ideas. Equal results preserve source order. Challenge,
+what-if, run comparison and live event streaming remain end-to-end acceptance work.

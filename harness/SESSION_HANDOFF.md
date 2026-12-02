@@ -2,6 +2,9 @@
 
 ## Current integration work
 
+- Hanan's issue #91 covers Discover ranking and per-candidate verdict details. Regression tests
+  show that a later strong hypothesis outranks an earlier weak one, tied results remain stable,
+  and opening each card displays its own evidence. Live events remain unverified.
 - Hanan's issue #88 covers the gateway's goal-specific verdict weights, deduplicated evidence
   coverage, and insufficient-evidence explanation. The feature branch targets the integrated
   candidate pending the `dev` merge sequence.

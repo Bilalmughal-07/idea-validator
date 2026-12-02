@@ -5,6 +5,8 @@ from pydantic import HttpUrl, TypeAdapter
 
 from schemas import (
     ComputeAvailability,
+    DimensionName,
+    DimensionScore,
     DiscoverRequest,
     EvidenceItem,
     GateResult,
@@ -20,6 +22,7 @@ from services.gateway.src.pipeline import (
     PipelineDependencies,
 )
 from services.scoring.src.backends import ModelRouter
+from services.scoring.src.scorer import ScoringRequest, ScoringResponse
 from services.verdict.src.engine import VerdictEngine
 
 HTTP_URL = TypeAdapter(HttpUrl)
@@ -115,6 +118,61 @@ def test_evidence_pipeline_scores_and_verdicts_cited_candidates() -> None:
     assert result.backend == "deterministic-baseline@m9"
     assert result.fallback_used is True
     assert result.candidates[0].evidence_ids == ["ev_hn_1", "ev_git_1", "ev_dev_1"]
+
+
+class DiscoveryTestScorer:
+    name = "test-discovery-scorer"
+
+    def __init__(self, cases: tuple[tuple[float, float], ...]) -> None:
+        self.cases = cases
+
+    def score(self, request: ScoringRequest) -> ScoringResponse:
+        value, confidence = self.cases[int(request.idea_id[-1]) - 1]
+        return ScoringResponse(
+            idea_id=request.idea_id,
+            run_id=request.run_id,
+            scores=[
+                DimensionScore(
+                    dimension=dimension, score=value, confidence=confidence,
+                    evidence_ids=[item.evidence_id for item in request.evidence],
+                    reason="Cited assessment for ranking regression",
+                    rubric_version="test", model=self.name,
+                )
+                for dimension in DimensionName
+            ],
+            rubric_versions={},
+        )
+
+
+@pytest.mark.parametrize(
+    "cases",
+    [
+        ((2.0, 0.9), (4.5, 0.9), (4.5, 0.9)),
+        ((5.0, 0.2), (4.5, 0.9), (4.5, 0.8)),
+    ],
+)
+def test_discover_ranks_m11_results_and_keeps_ties_in_input_order(
+    cases: tuple[tuple[float, float], ...],
+) -> None:
+    service = GatewayPipeline(
+        PipelineDependencies(
+            evidence_provider=StaticProvider(),
+            scorer=ModelRouter(primary=DiscoveryTestScorer(cases)),
+            verdict_engine=VerdictEngine(),
+        )
+    )
+
+    result = service.execute(RunKind.DISCOVER, request(), run_id="rank")
+
+    assert [idea.idea_id for idea in result.candidates] == [
+        "idea_rank_2", "idea_rank_3", "idea_rank_1",
+    ]
+    assert [idea.rank for idea in result.candidates] == [1, 2, 3]
+    assert result.verdict is not None and result.verdict.idea_id == result.candidates[0].idea_id
+    assert len({idea.title for idea in result.candidates}) == 3
+    for idea in result.candidates:
+        assert idea.verdict_details is not None and idea.verdict_details.idea_id == idea.idea_id
+        assert len(idea.verdict_details.scores) == 6
 
 
 @pytest.mark.parametrize(

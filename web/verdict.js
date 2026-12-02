@@ -30,7 +30,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFrac
 /** @typedef {{evidence_id: string, source: string, url: string, quote: string}} Evidence */
 /** @typedef {{dimension: Dimension, score: number, reason: string, evidence_ids: string[]}} Score */
 /** @typedef {{idea_id: string, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[]}} Verdict */
-/** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, reason: string}} Candidate */
+/** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, verdict_details?: Verdict | null, reason: string}} Candidate */
 /** @typedef {{outcome: "completed" | "insufficient_evidence", candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
 
 /**
@@ -143,6 +143,15 @@ function candidateList(candidates, evidence) {
     }
     item.append(element("p", candidate.reason));
     if (candidate.evidence_ids.length) item.append(citations(candidate.evidence_ids, evidence));
+    if (candidate.verdict_details) {
+      const details = element("details");
+      details.open = candidate.rank === 1;
+      const summary = element("summary", "Verdict details");
+      summary.setAttribute("aria-label", `Verdict details for ${candidate.title}`);
+      const card = verdictCard(candidate.verdict_details, evidence, null, undefined);
+      details.append(summary, card);
+      item.append(details);
+    }
     list.append(item);
   }
   section.append(element("h3", "Discovered ideas"), list);
@@ -161,8 +170,8 @@ export function showResult(container, run) {
   const contents = [];
   if (run.kind === "discover" && candidates.length) contents.push(candidateList(candidates, evidence));
 
-  if (verdict) {
-    const candidate = candidates.find((item) => item.idea_id === verdict.idea_id);
+  const candidate = candidates.find((item) => item.idea_id === verdict?.idea_id);
+  if (verdict && (run.kind === "validate" || !candidate?.verdict_details)) {
     const title = candidate ? (run.kind === "validate" ? candidate.summary : candidate.title) : undefined;
     contents.push(verdictCard(verdict, evidence, outcome?.reason ?? null, title));
   } else if (outcome?.outcome === "insufficient_evidence") {

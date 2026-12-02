@@ -225,3 +225,54 @@ test("discovery keeps the API candidates and explains abstention without a verdi
     app.restore();
   }
 });
+
+test("each ranked Discover candidate opens its own verdict and source links", async () => {
+  const evidence = [
+    { evidence_id: "ev_a", source: "Public study", url: "https://example.com/a", quote: "Study A" },
+    { evidence_id: "ev_b", source: "Public study", url: "https://example.com/b", quote: "Study B" },
+  ];
+  const ideas = ["Study planner", "Peer notes"].map((title, index) => {
+    const item = evidence[index];
+    const ideaId = `idea_${index}`;
+    const verdict = index === 0 ? "GO" : "PIVOT";
+    const score = index === 0 ? 80 : 63;
+    return {
+      idea_id: ideaId, title, summary: title, rank: index + 1, score, verdict,
+      reason: "Coverage according to M11", evidence_ids: [item.evidence_id],
+      verdict_details: {
+        idea_id: ideaId, verdict, score, confidence: 0.8, stability: "STABLE",
+        gates: { evidence: "pass", feasibility: "pass", risk: "pass", duplicate: "pass" },
+        gate_explanations: {}, weights: { demand_pain: 15 },
+        scores: [{ dimension: "demand_pain", score: 4, reason: "Evidence from the study", evidence_ids: [item.evidence_id] }],
+      },
+    };
+  });
+  const app = await loadApplication(async (path) => {
+    if (path === "/discover") return response({ run_id: "run_ranked" }, 202);
+    if (path === "/runs/run_ranked") {
+      return response({
+        run_id: "run_ranked", kind: "discover", status: "completed", events: [],
+        result: { outcome: "completed", verdict: ideas[0].verdict_details, candidates: ideas, evidence, reason: null },
+      });
+    }
+    throw new Error(`unexpected request: ${path}`);
+  });
+
+  try {
+    document.querySelector('[data-kind="discover"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const ranked = [...document.querySelectorAll('[aria-label="Discovered ideas"] > ol > li')];
+    assert.deepEqual(ranked.map((item) => item.querySelector("strong").textContent), ["1. Study planner", "2. Peer notes"]);
+    const first = ranked[0].querySelector("details");
+    const second = ranked[1].querySelector("details");
+    assert.equal(first.open, true);
+    assert.equal(second.open, false);
+    second.querySelector("summary").click();
+    assert.equal(second.open, true);
+    assert.equal(second.querySelector("h3").textContent, "Pivot");
+    assert.equal(second.querySelector("a").href, "https://example.com/b");
+    assert.equal(document.querySelectorAll('[aria-label="Verdict details"]').length, 2);
+  } finally {
+    app.restore();
+  }
+});
