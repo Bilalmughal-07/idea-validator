@@ -59,6 +59,8 @@ class RunRepository(Protocol):
 
     def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None: ...
 
+    def history(self, owner_id: str) -> list[RunData]: ...
+
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None: ...
 
     def add_revision(self, parent: RunVersion, child: RunData) -> RunVersion | None: ...
@@ -88,6 +90,18 @@ class MemoryRunRepository:
     def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None:
         checkpoint = self.get(run_id)
         return checkpoint.data.trace if checkpoint is not None else None
+
+    def history(self, owner_id: str) -> list[RunData]:
+        with self._lock:
+            matches = [
+                version for version in self._runs.values()
+                if version.data.snapshot.owner_id == owner_id
+            ]
+        matches.sort(
+            key=lambda version: (version.updated_at, version.data.snapshot.run_id),
+            reverse=True,
+        )
+        return [version.data for version in matches]
 
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None:
         with self._lock:
@@ -167,6 +181,16 @@ class SqlRunRepository:
         with self._sessions() as session:
             row = session.execute(statement).one_or_none()
         return TRACE_RECORDS.validate_python(row[0] or []) if row is not None else None
+
+    def history(self, owner_id: str) -> list[RunData]:
+        statement = (
+            select(RunStateRecord.payload)
+            .where(RunStateRecord.payload["snapshot"]["owner_id"].as_string() == owner_id)
+            .order_by(RunStateRecord.updated_at.desc(), RunStateRecord.run_id.desc())
+        )
+        with self._sessions() as session:
+            records = session.scalars(statement).all()
+        return [RunData.model_validate(record) for record in records]
 
     def replace(self, previous: RunVersion, data: RunData) -> RunVersion | None:
         version = RunVersion(previous.revision + 1, datetime.now(UTC), data)

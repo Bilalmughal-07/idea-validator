@@ -320,6 +320,7 @@ class DiscoverRequest(StrictModel):
     niche: str | None = Field(default=None, max_length=200)
     deep_search: bool = False
     live_events: bool = False
+    owner_id: str | None = Field(default=None, max_length=128)
 
 
 class ValidateRequest(StrictModel):
@@ -411,6 +412,20 @@ class RunStatusResponse(StrictModel):
     clarification_question: str | None = None
     spent_usd: float = Field(default=0, ge=0)
     pending_cost_usd: float = Field(default=0, ge=0)
+
+
+class IdeaComparison(StrictModel):
+    left: RunStatusResponse
+    right: RunStatusResponse
+
+    @model_validator(mode="after")
+    def require_distinct_completed_ideas(self) -> Self:
+        first, second = self.left.verdict, self.right.verdict
+        if first is None or second is None or first.idea_id == second.idea_id:
+            raise ValueError("comparison requires two different scored ideas")
+        if self.left.status != RunStatus.COMPLETED or self.right.status != RunStatus.COMPLETED:
+            raise ValueError("comparison requires completed ideas")
+        return self
 
 
 class TraceRecord(StrictModel):

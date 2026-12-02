@@ -31,7 +31,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFrac
 /** @typedef {{dimension: Dimension, score: number, reason: string, evidence_ids: string[]}} Score */
 /** @typedef {{idea_id: string, version: number, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[], what_would_make_go?: {change: string, new_score: number, new_verdict: VerdictLabel}[]}} Verdict */
 /** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, verdict_details?: Verdict | null, reason: string}} Candidate */
-/** @typedef {{outcome: "completed" | "insufficient_evidence", candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
+/** @typedef {{outcome: "completed" | "insufficient_evidence", query: string, candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
 
 /**
  * @template {keyof HTMLElementTagNameMap} T
@@ -225,4 +225,24 @@ export function showResult(container, run) {
   };
   const message = messages[/** @type {keyof typeof messages} */ (run.status)] ?? "The run is in progress.";
   container.replaceChildren(...(contents.length ? contents : [element("p", message)]));
+}
+
+/**
+ * @param {HTMLElement} container
+ * @param {{left: {verdict: Verdict, result: RunResult}, right: {verdict: Verdict, result: RunResult}}} comparison
+ */
+export function showComparison(container, comparison) {
+  const grid = element("div");
+  grid.className = "comparison-grid";
+  /** @type {[string, {verdict: Verdict, result: RunResult}][]} */
+  const entries = [["First idea", comparison.left], ["Second idea", comparison.right]];
+  for (const [label, run] of entries) {
+    const column = element("section");
+    const evidence = new Map(run.result.evidence.map((item) => [item.evidence_id, item]));
+    const title = run.result.candidates.find((item) => item.idea_id === run.verdict.idea_id)?.summary;
+    column.append(element("h3", label), verdictCard(run.verdict, evidence, run.result.reason, title));
+    grid.append(column);
+  }
+  container.replaceChildren(grid);
+  container.hidden = false;
 }

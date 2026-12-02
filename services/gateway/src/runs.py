@@ -73,6 +73,9 @@ class RunLifecycle:
         run = self.get(run_id)
         return run.trace if run is not None else None
 
+    def history(self, owner_id: str) -> list[RunStatusResponse]:
+        return [run.snapshot for run in self.repository.history(owner_id)]
+
     def versions(self, run_id: str) -> list[RunStatusResponse] | None:
         current = self.status(run_id)
         if current is None:
@@ -125,7 +128,7 @@ class RunLifecycle:
                 request=request,
                 snapshot=RunStatusResponse(
                     run_id=run_id, kind=kind, status=status,
-                    owner_id=request.owner_id if isinstance(request, ValidateRequest) else None,
+                    owner_id=request.owner_id,
                 ),
             )
         )

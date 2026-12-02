@@ -108,6 +108,19 @@
       "default": null,
       "title": "Niche"
     },
+    "owner_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner Id"
+    },
     "profile": {
       "$ref": "#/$defs/StudentProfile"
     }

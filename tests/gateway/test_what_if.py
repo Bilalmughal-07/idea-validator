@@ -133,3 +133,72 @@ def test_gateway_requires_owner_and_keeps_version_fields_server_controlled(
     assert client.get(f"/runs/{run_id}/versions").status_code == 401
     repeated = client.post(f"/runs/{run_id}/what-if", json=application, headers=headers)
     assert repeated.status_code == 409
+
+
+def test_owned_history_and_comparison_require_two_distinct_ideas(
+    lifecycle: RunLifecycle, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auth = FakeProfileClient()
+    monkeypatch.setattr(main, "profile_client", auth)
+    monkeypatch.setattr(main, "runs", lifecycle)
+    client = TestClient(main.app)
+    headers = {"authorization": "Bearer token"}
+    request = {"profile": auth.profile.model_dump(mode="json")}
+    first = client.post(
+        "/validate", json={**request, "idea": "Help students plan study around work shifts"},
+        headers=headers,
+    )
+    second = client.post(
+        "/validate", json={**request, "idea": "Help tutors share lesson plans with parents"},
+        headers=headers,
+    )
+    assert first.status_code == second.status_code == 202
+    first_id, second_id = first.json()["run_id"], second.json()["run_id"]
+    assert client.get("/history").status_code == 401
+    history = client.get("/history", headers=headers)
+    assert history.status_code == 200
+    assert {run["run_id"] for run in history.json()} == {first_id, second_id}
+    comparison = client.get(
+        "/compare", params={"left": first_id, "right": second_id}, headers=headers,
+    )
+    assert comparison.status_code == 200
+    assert comparison.json()["left"]["verdict"]["idea_id"] != (
+        comparison.json()["right"]["verdict"]["idea_id"]
+    )
+    assert len(comparison.json()["left"]["verdict"]["scores"]) == 6
+    assert len(comparison.json()["right"]["verdict"]["scores"]) == 6
+    assert client.get(
+        "/compare", params={"left": first_id, "right": first_id}, headers=headers,
+    ).status_code == 409
+    assert client.get(
+        "/compare", params={"left": first_id, "right": second_id},
+    ).status_code == 401
+    other = lifecycle.start(
+        RunKind.VALIDATE,
+        ValidateRequest(
+            profile=profile(), idea="Help students find lab equipment", owner_id="other",
+        ),
+    )
+    assert client.get(
+        "/compare", params={"left": first_id, "right": other.run_id}, headers=headers,
+    ).status_code == 403
+    assert other.run_id not in {run["run_id"] for run in history.json()}
+
+
+def test_discover_is_saved_only_under_authenticated_owner(
+    lifecycle: RunLifecycle, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auth = FakeProfileClient()
+    monkeypatch.setattr(main, "profile_client", auth)
+    monkeypatch.setattr(main, "runs", lifecycle)
+    client = TestClient(main.app)
+    headers = {"authorization": "Bearer token"}
+    request = {"profile": auth.profile.model_dump(mode="json"), "niche": "education"}
+    saved = client.post("/discover", json={**request, "owner_id": "forged"}, headers=headers)
+    assert saved.status_code == 202
+    assert client.get(f"/runs/{saved.json()['run_id']}").json()["owner_id"] == auth.profile.user_id
+    anonymous = client.post("/discover", json=request)
+    assert anonymous.status_code == 202
+    ids = {run["run_id"] for run in client.get("/history", headers=headers).json()}
+    assert saved.json()["run_id"] in ids
+    assert anonymous.json()["run_id"] not in ids

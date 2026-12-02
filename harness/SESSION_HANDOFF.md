@@ -14,6 +14,12 @@
 
 ## Current integration work
 
+- Hanan's issue #100 adds U9 owned history and two-idea comparison on branch
+  `feat/hanan/idea-history-compare`. Authenticated Discover and Validate runs are saved under the
+  profile owner. The history endpoint returns only that owner's persisted runs. The comparison
+  endpoint accepts distinct completed idea IDs, and the browser renders both verdict cards with
+  all six cited dimensions. Local PostgreSQL-backed API tests, the Python suite, Ruff, mypy, and
+  frontend checks passed. Hosted CI and Bilal review are pending.
 - Hanan's issue #98 adds U7 revision of a completed, owned Validate run. The backend creates
   one durable child version under concurrent requests and recomputes retrieval, scoring, and M11.
   The UI offers a revised idea and version history. A local Compose run with PostgreSQL returned
