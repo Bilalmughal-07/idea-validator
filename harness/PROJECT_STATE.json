@@ -139,6 +139,7 @@
     "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false",
     "M10 fallback verification: scoring router reports baseline fallback for missing or failing primary backend",
     "Gateway/UI verification: auth/profile proxy, session-scoped register/login/profile-save controls, and configured retrieval-to-scoring-to-verdict pipeline pass contract tests; an unconfigured boundary fails closed with INSUFFICIENT_EVIDENCE; Docker and browser-runtime verification remain pending",
-    "PR #78 review follow-up: sensitivity threshold regressions, run migration and PostgreSQL restart/approval-race validation passed. Deployment wiring and repeat peer review are pending."
+    "PR #78 review follow-up: sensitivity threshold regressions, run migration and PostgreSQL restart/approval-race validation passed. Repeat peer review is pending.",
+    "PR #86 review follow-up: local Compose deployment with separate module services passed the core smoke and a two-gateway, two-orchestrator approval race. Kubernetes runtime and repeat review remain pending."
   ]
 }

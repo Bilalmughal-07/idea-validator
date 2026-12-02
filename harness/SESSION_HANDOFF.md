@@ -7,7 +7,10 @@
 - PR #78 now stores run checkpoints through M2 when `RUN_DATABASE_URL` is configured. Applying
   migration `002_run_states.sql` and running the full suite against local PostgreSQL passed 56
   tests, including approval resume after restart, a two-repository race and interrupted-run expiry.
-  Wire the deployment configuration and verify across real HTTP replicas in PR #86.
+- PR #86 deploys orchestration, scoring, verdict and AgenticOps as separate services. A local Compose
+  run used two gateways and two orchestration processes. One of two concurrent approvals returned
+  HTTP 409 and both gateways returned the identical result and three-entry trace. GitHub Actions
+  now runs the same check and builds and scans all ten application images.
 
 ## Current integration work
 

@@ -33,5 +33,13 @@ begins. A second replica sees the updated revision or receives HTTP 409. The dat
 ends before calling downstream services. If a worker dies after claiming a run, a read after the
 execution deadline marks the run failed and preserves the approval, preventing a second charge.
 
-The core workflow runs the restart and approval race tests against PostgreSQL. Kubernetes runtime
-verification and peer review remain pending.
+Compose and Kubernetes publish only the M1 gateway. M1 forwards workflow requests to the internal
+M3 orchestration service and trace reads to M13. M3 calls the separate scoring service and the
+deterministic M11 service. M3 and M13 use the shared M2 run database. The scoring service reports
+whether its configured backend or the deterministic fallback supplied the scores.
+
+The core workflow runs restart and approval tests against PostgreSQL. The integrated workflow
+also runs `scripts.smoke_core --replica-url` against two gateway and two orchestration processes.
+It checks that both sides see the same pending approval, only one request can claim it, and both
+replicas return the same completed result and trace. Kubernetes runtime verification and peer
+review remain pending.
