@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKFLOW = ROOT / ".github" / "workflows" / "quality.yml"
 DEFAULT_JENKINSFILE = ROOT / "Jenkinsfile"
 DEFAULT_RULESET = ROOT / ".github" / "rulesets" / "main.json"
+DEFAULT_STAGING_SCRIPT = ROOT / "scripts" / "deploy_staging_release.py"
 REQUIRED_FRONTEND_COMMANDS = ("npm ci", "npm run check:web", "npm audit --audit-level=low")
 INTEGRATION_AND_RELEASE_BRANCHES = {"dev", "main"}
 REQUIRED_SERVICES = {
@@ -26,11 +27,13 @@ def verify_delivery(
     workflow_path: Path = DEFAULT_WORKFLOW,
     jenkinsfile_path: Path = DEFAULT_JENKINSFILE,
     ruleset_path: Path = DEFAULT_RULESET,
+    staging_path: Path = DEFAULT_STAGING_SCRIPT,
 ) -> dict[str, Any]:
     workflow_text = workflow_path.read_text(encoding="utf-8")
     workflow = yaml.safe_load(workflow_text)
     jenkinsfile = jenkinsfile_path.read_text(encoding="utf-8")
     ruleset = json.loads(ruleset_path.read_text(encoding="utf-8"))
+    staging = staging_path.read_text(encoding="utf-8")
     # PyYAML interprets the unquoted GitHub Actions key `on` as a YAML 1.1 boolean.
     triggers = workflow.get("on", workflow.get(True, {}))
     pr_events = (triggers.get("pull_request") or {}).get("types", [])
@@ -65,12 +68,23 @@ def verify_delivery(
         "jenkins_build": _stage_present(jenkinsfile, "Build"),
         "jenkins_scan": _stage_present(jenkinsfile, "Scan") and "trivy image" in jenkinsfile,
         "jenkins_push_is_gated": "PUSH_IMAGES" in jenkinsfile and "withCredentials" in jenkinsfile,
-        "jenkins_deploy": _stage_present(jenkinsfile, "Deploy")
-        and "kubectl apply -f k8s/" in jenkinsfile,
-        "jenkins_smoke": _stage_present(jenkinsfile, "Smoke") and "curl --fail" in jenkinsfile,
+        "jenkins_deploy": _stage_present(jenkinsfile, "Deploy and smoke")
+        and _contains_all(jenkinsfile, (
+            "git rev-parse HEAD", "!params.PUSH_IMAGES", "scripts.render_staging_release",
+            "scripts.deploy_staging_release", '"$IV_STAGING_CONTEXT"',
+        )) and _contains_all(staging, ('"deployments.yaml"', '"schedules.yaml"')),
+        "jenkins_smoke": _contains_all(staging, (
+            'with_name("smoke_core.py")', '"deployment/gateway"',
+        )),
         "jenkins_nightly": _stage_present(jenkinsfile, "Nightly evaluation")
-        and "TimerTrigger" in jenkinsfile,
-        "jenkins_rollback": "rollout undo deployment/gateway" in jenkinsfile,
+        and _contains_all(jenkinsfile, (
+            "TimerTrigger", "nightly-results/$BUILD_NUMBER/retrieval.json",
+            "nightly-results/$BUILD_NUMBER/pytest.xml",
+            "archiveArtifacts",
+        )),
+        "jenkins_rollback": _contains_all(staging, (
+            '"rollout", "undo"', 'f"--to-revision={revision}"', "cluster.rollback(previous)",
+        )),
     }
     missing = sorted(name for name, passed in checks.items() if not passed)
     return {

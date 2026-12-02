@@ -19,15 +19,28 @@ pipeline {
 
     environment {
         SERVICES = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops'
-        IMAGE_TAG = "${env.GIT_COMMIT ?: 'local'}"
     }
 
     stages {
+        stage('Prepare') {
+            steps {
+                script {
+                    env.IMAGE_TAG = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                    if (params.DEPLOY_ENV == 'staging' && !params.PUSH_IMAGES) {
+                        error('Staging requires publication of the scanned commit images.')
+                    }
+                }
+            }
+        }
+
         stage('Validate') {
             steps {
                 sh 'python -m ruff check .'
                 sh 'python -m mypy schemas services scripts'
                 sh 'python -m pytest -q'
+                sh 'npm ci'
+                sh 'npm run check:web'
+                sh 'npm audit --audit-level=low'
                 sh 'python -m scripts.evaluate_retrieval'
                 sh 'python scripts/verify_delivery.py'
                 sh 'python scripts/verify_network_policy.py'
@@ -67,8 +80,11 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'idea-validator-registry', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
                     sh '''
+                        set +x
                         set -eu
-                        echo "${REGISTRY_PASSWORD}" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
+                        export DOCKER_CONFIG=$(mktemp -d)
+                        trap 'docker logout "${REGISTRY%%/*}" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
+                        printf '%s' "$REGISTRY_PASSWORD" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
                         for service in ${SERVICES}; do
                           docker push "${REGISTRY}/${service}:${IMAGE_TAG}"
                         done
@@ -77,22 +93,18 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy and smoke') {
             when {
                 expression { return params.DEPLOY_ENV == 'staging' }
             }
             steps {
-                sh 'kubectl apply -f k8s/'
-                sh 'kubectl -n idea-validator rollout status deployment/gateway --timeout=120s'
-            }
-        }
-
-        stage('Smoke') {
-            when {
-                expression { return params.DEPLOY_ENV == 'staging' }
-            }
-            steps {
-                sh 'kubectl -n idea-validator run smoke --rm --restart=Never --image=curlimages/curl:8.11.1 -- curl --fail http://gateway:8000/health'
+                sh '''
+                    set -eu
+                    : "${IV_STAGING_CONTEXT:?Configure the staging context on the Jenkins agent}"
+                    : "${IV_STAGING_SMOKE_NICHE:?Configure a niche covered by the staging corpus}"
+                    python -m scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG" --output staging-release
+                    python -m scripts.deploy_staging_release --context "$IV_STAGING_CONTEXT" --release staging-release --niche "$IV_STAGING_SMOKE_NICHE"
+                '''
             }
         }
 
@@ -101,22 +113,15 @@ pipeline {
                 triggeredBy 'TimerTrigger'
             }
             steps {
-                sh 'python -m scripts.evaluate_retrieval'
-                sh 'python -m pytest -q'
+                sh 'python -m scripts.evaluate_retrieval --report "nightly-results/$BUILD_NUMBER/retrieval.json"'
+                sh 'python -m pytest -q --junitxml="nightly-results/$BUILD_NUMBER/pytest.xml"'
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: "nightly-results/${env.BUILD_NUMBER}/*", allowEmptyArchive: true
+                }
             }
         }
     }
 
-    post {
-        failure {
-            script {
-                if (params.DEPLOY_ENV == 'staging') {
-                    sh 'kubectl -n idea-validator rollout undo deployment/gateway || true'
-                }
-            }
-        }
-        always {
-            sh 'docker image prune --force || true'
-        }
-    }
 }

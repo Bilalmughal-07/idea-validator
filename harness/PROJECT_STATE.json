@@ -150,6 +150,7 @@
     "PR #87 proposed ruleset requires the two-replica smoke and all ten application image scans. Hosted run 46896761776 passed 14 checks. GitHub plan eligibility remains pending.",
     "PR #92 ranked Discover cards passed all 14 hosted jobs in run 46898410951. The integrated browser showed three scored candidates and working evidence links.",
     "U3/#80: 125 local Python tests and the two-replica HTTP smoke passed. A real browser showed the approval estimate, current spend and retrieval/scoring/verdict events. Peer review is pending.",
-    "M5/#29: local Kind with Calico verified M5 public HTTPS, M4 public HTTPS denial, a seven-card collection Job and rollback from a failed M5 image rollout. Scheduled trigger and hosted deployment are pending."
+    "M5/#29: local Kind with Calico verified M5 public HTTPS, M4 public HTTPS denial, a seven-card collection Job and rollback from a failed M5 image rollout. Scheduled trigger and hosted deployment are pending.",
+    "CD/#65: a local registry and Kind verified ten SHA-tagged images, eleven application rollouts, M2 migrations, gateway smoke, installed CronJob templates, and recovery after an injected smoke failure. The Jenkins Declarative linter passed. Hosted Jenkins post-merge and nightly runs are pending."
   ]
 }
