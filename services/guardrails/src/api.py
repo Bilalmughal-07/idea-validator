@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import os
-from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
 
-from schemas import ChallengeAdjustment, DimensionName
+from schemas import ChallengeAdjustment, ChallengeRequest, ChallengeResponse
 
 from .rails import (
     ApprovalGate,
@@ -39,9 +38,9 @@ class InputCheckRequest(BaseModel):
 
 
 class ClaimCheckRequest(BaseModel):
-    claim: str = Field(min_length=1, max_length=2_000)
-    evidence: dict[str, str] = Field(default_factory=dict, max_length=50)
-    evidence_ids: list[str] = Field(default_factory=list, max_length=20)
+    claim: str = Field(min_length=1, max_length=5_000)
+    evidence: dict[str, str] = Field(default_factory=dict, max_length=100)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=100)
 
     @field_validator("claim")
     @classmethod
@@ -68,20 +67,6 @@ class ApprovalResponse(BaseModel):
     approval_required: bool
     allowed: bool
     reason: str
-
-
-class ChallengeRequest(ClaimCheckRequest):
-    dimension: DimensionName
-
-
-class ChallengeResponse(BaseModel):
-    dimension: DimensionName
-    accepted: bool
-    action: Literal["keep", "remove"]
-    evidence_ids: tuple[str, ...]
-    missing_terms: tuple[str, ...]
-    reason: str
-    adjustment: ChallengeAdjustment | None = None
 
 
 @app.get("/health")
@@ -132,6 +117,7 @@ def challenge(payload: ChallengeRequest) -> ChallengeResponse:
         else None
     )
     return ChallengeResponse(
+        claim=result.claim,
         dimension=payload.dimension,
         accepted=result.supported,
         action="keep" if result.supported else "remove",

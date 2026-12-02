@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from schemas import (
     ApprovalRequest,
+    ClaimReview,
     ClarificationAnswer,
     RunEvent,
     RunEventKind,
@@ -22,7 +23,12 @@ from schemas import (
 )
 from services.agentops.src.tracing import TraceRecorder
 from services.gateway.src.internal import ApprovalConflict as ApprovalConflict
-from services.gateway.src.internal import ClarificationConflict, RevisionConflict, RunRequest
+from services.gateway.src.internal import (
+    ChallengeConflict,
+    ClarificationConflict,
+    RevisionConflict,
+    RunRequest,
+)
 from services.gateway.src.pipeline import GatewayPipeline
 from services.orchestration.src.workflow import (
     StepDefinition,
@@ -75,6 +81,38 @@ class RunLifecycle:
 
     def history(self, owner_id: str) -> list[RunStatusResponse]:
         return [run.snapshot for run in self.repository.history(owner_id)]
+
+    def record_challenge(self, run_id: str, review: ClaimReview) -> RunStatusResponse | None:
+        for _ in range(5):
+            checkpoint = self.repository.get(run_id)
+            if checkpoint is None:
+                return None
+            snapshot = checkpoint.data.snapshot
+            verdicts = [snapshot.verdict]
+            if snapshot.result is not None:
+                verdicts.extend(
+                    candidate.verdict_details for candidate in snapshot.result.candidates
+                )
+            verdict = next(
+                (item for item in verdicts if item and item.idea_id == review.idea_id),
+                None,
+            )
+            if snapshot.status != RunStatus.COMPLETED or verdict is None:
+                raise ChallengeConflict
+            score = next(item for item in verdict.scores if item.dimension == review.dimension)
+            if review.claim != score.reason or review.evidence_ids != score.evidence_ids:
+                raise ChallengeConflict
+            prior = [
+                item for item in snapshot.challenge_reviews
+                if (item.idea_id, item.dimension) != (review.idea_id, review.dimension)
+            ]
+            revised = snapshot.model_copy(update={"challenge_reviews": [*prior, review]})
+            saved = self.repository.replace(
+                checkpoint, checkpoint.data.model_copy(update={"snapshot": revised}),
+            )
+            if saved is not None:
+                return saved.data.snapshot
+        raise ChallengeConflict
 
     def versions(self, run_id: str) -> list[RunStatusResponse] | None:
         current = self.status(run_id)

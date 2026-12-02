@@ -10,6 +10,9 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from schemas import (
     ApprovalRequest,
+    ChallengeRequest,
+    ChallengeResponse,
+    ClaimReview,
     ClarificationAnswer,
     DiscoverRequest,
     RunKind,
@@ -36,6 +39,10 @@ class ClarificationConflict(RuntimeError):
 
 class RevisionConflict(RuntimeError):
     """This validation version already has a revision or cannot be revised."""
+
+
+class ChallengeConflict(RuntimeError):
+    """A completed score claim changed before its review could be stored."""
 
 
 class InternalServiceError(RuntimeError):
@@ -70,6 +77,8 @@ class ModuleHttp:
                 raise ClarificationConflict
             if response.status_code == 409 and path.endswith("/what-if"):
                 raise RevisionConflict
+            if response.status_code == 409 and path.endswith("/challenge-review"):
+                raise ChallengeConflict
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
@@ -101,6 +110,12 @@ class OrchestrationClient(ModuleHttp):
         data = self.request("GET", f"/history/{quote(owner_id, safe='')}")
         return TypeAdapter(list[RunStatusResponse]).validate_python(data)
 
+    def record_challenge(self, run_id: str, review: ClaimReview) -> RunStatusResponse | None:
+        data = self.request(
+            "POST", f"{_run_path(run_id)}/challenge-review", review, allow_missing=True,
+        )
+        return RunStatusResponse.model_validate(data) if data is not None else None
+
     def approve(self, run_id: str, approval: ApprovalRequest) -> RunStatusResponse | None:
         data = self.request("POST", f"{_run_path(run_id)}/approve", approval, allow_missing=True)
         return RunStatusResponse.model_validate(data) if data is not None else None
@@ -125,6 +140,11 @@ class AgentOpsClient(ModuleHttp):
 
     def totals(self) -> RunTotals:
         return TypeAdapter(RunTotals).validate_python(self.request("GET", "/totals"))
+
+
+class GuardrailsClient(ModuleHttp):
+    def challenge(self, request: ChallengeRequest) -> ChallengeResponse:
+        return ChallengeResponse.model_validate(self.request("POST", "/challenge", request))
 
 
 class VerdictClient(ModuleHttp):

@@ -202,3 +202,96 @@ def test_discover_is_saved_only_under_authenticated_owner(
     ids = {run["run_id"] for run in client.get("/history", headers=headers).json()}
     assert saved.json()["run_id"] in ids
     assert anonymous.json()["run_id"] not in ids
+
+
+def test_challenge_uses_only_stored_score_citations_and_preserves_m11_verdict(
+    lifecycle: RunLifecycle, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auth = FakeProfileClient()
+    monkeypatch.setattr(main, "profile_client", auth)
+    monkeypatch.setattr(main, "runs", lifecycle)
+    monkeypatch.setattr(main, "guardrails", None)
+    client = TestClient(main.app)
+    headers = {"authorization": "Bearer token"}
+    started = client.post(
+        "/validate", headers=headers,
+        json={
+            "profile": auth.profile.model_dump(mode="json"),
+            "idea": "Help students plan study around work shifts",
+        },
+    )
+    assert started.status_code == 202
+    run_id = started.json()["run_id"]
+    original = client.get(f"/runs/{run_id}").json()
+    dimension = original["verdict"]["scores"][0]["dimension"]
+    cited_ids = original["verdict"]["scores"][0]["evidence_ids"]
+    reviewed = client.post(
+        f"/runs/{run_id}/challenge", headers=headers,
+        json={"idea_id": original["verdict"]["idea_id"], "dimension": dimension},
+    )
+    assert reviewed.status_code == 200
+    assert reviewed.json()["claim"] == original["verdict"]["scores"][0]["reason"]
+    assert reviewed.json()["evidence_ids"] == cited_ids
+    assert client.post(
+        f"/runs/{run_id}/challenge", headers=headers,
+        json={"idea_id": original["verdict"]["idea_id"], "dimension": dimension,
+              "evidence": {"fake": "yes"}},
+    ).status_code == 422
+    assert client.post(
+        f"/runs/{run_id}/challenge",
+        json={"idea_id": original["verdict"]["idea_id"], "dimension": dimension},
+    ).status_code == 401
+    assert client.post(
+        f"/runs/{run_id}/challenge", headers=headers,
+        json={"idea_id": "not_in_run", "dimension": dimension},
+    ).status_code == 404
+    stored = client.get(f"/runs/{run_id}").json()
+    assert stored["verdict"] == original["verdict"]
+    assert stored["challenge_reviews"][0]["claim"] == reviewed.json()["claim"]
+    assert stored["challenge_reviews"][0]["action"] == reviewed.json()["action"]
+
+    checkpoint = lifecycle.repository.get(run_id)
+    assert checkpoint is not None and checkpoint.data.snapshot.verdict is not None
+    verdict = checkpoint.data.snapshot.verdict
+    scores = [
+        score.model_copy(update={"reason": "Customers report a painful problem"})
+        if score.dimension.value == dimension else score
+        for score in verdict.scores
+    ]
+    adjusted_verdict = verdict.model_copy(update={"scores": scores})
+    snapshot = checkpoint.data.snapshot.model_copy(update={"verdict": adjusted_verdict})
+    assert lifecycle.repository.replace(
+        checkpoint, checkpoint.data.model_copy(update={"snapshot": snapshot}),
+    ) is not None
+    defended = client.post(
+        f"/runs/{run_id}/challenge", headers=headers,
+        json={"idea_id": verdict.idea_id, "dimension": dimension},
+    )
+    assert defended.status_code == 200
+    assert defended.json()["action"] == "keep"
+    assert defended.json()["accepted"] is True
+    assert defended.json()["adjustment"]["score_reduction"] == 0.5
+    changed = lifecycle.repository.get(run_id)
+    assert changed is not None and changed.data.snapshot.verdict is not None
+    disputed_scores = [
+        score.model_copy(update={"reason": "Guaranteed monthly revenue"})
+        if score.dimension.value == dimension else score
+        for score in changed.data.snapshot.verdict.scores
+    ]
+    disputed_verdict = changed.data.snapshot.verdict.model_copy(update={"scores": disputed_scores})
+    disputed_snapshot = changed.data.snapshot.model_copy(update={"verdict": disputed_verdict})
+    assert lifecycle.repository.replace(
+        changed, changed.data.model_copy(update={"snapshot": disputed_snapshot}),
+    ) is not None
+    removed = client.post(
+        f"/runs/{run_id}/challenge", headers=headers,
+        json={"idea_id": verdict.idea_id, "dimension": dimension},
+    )
+    assert removed.status_code == 200
+    assert removed.json()["action"] == "remove"
+    assert removed.json()["accepted"] is False
+    assert "guaranteed" in removed.json()["missing_terms"]
+    persisted = client.get(f"/runs/{run_id}").json()
+    assert persisted["challenge_reviews"][0]["action"] == "remove"
+    assert persisted["challenge_reviews"][0]["claim"] == "Guaranteed monthly revenue"
+    assert persisted["verdict"]["scores"][0]["reason"] == "Guaranteed monthly revenue"

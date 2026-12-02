@@ -13,6 +13,7 @@ data:
   GUARDRAILS_SERVICE_URL: http://guardrails:8000
   AGENTS_SERVICE_URL: http://agents:8000
   ORCHESTRATION_URL: http://orchestration:8000
+  GUARDRAILS_URL: http://guardrails:8000
   AGENTOPS_URL: http://agentops:8000
   SCORING_SERVICE_URL: http://scoring:8000
   VERDICT_SERVICE_URL: http://verdict:8000

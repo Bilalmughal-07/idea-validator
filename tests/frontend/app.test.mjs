@@ -519,3 +519,69 @@ test("saved history compares two scored ideas with all six cited dimensions", as
     app.restore();
   }
 });
+
+test("challenge checks a stored score claim and removes unsupported text", async () => {
+  const weights = {
+    demand_pain: 30, competition: 15, differentiation: 20,
+    feasibility: 15, risk: 10, learning: 10,
+  };
+  const verdict = {
+    idea_id: "idea_1", version: 1, verdict: "INSUFFICIENT_EVIDENCE", score: 55,
+    confidence: 0.5, stability: "BORDERLINE", weights,
+    gates: { evidence: "fail", feasibility: "pass", risk: "pass", duplicate: "pass" },
+    gate_explanations: {},
+    scores: Object.keys(weights).map((dimension) => ({
+      dimension, score: 3, reason: "A cited source", evidence_ids: ["ev_1"],
+    })),
+  };
+  const run = {
+    run_id: "run_challenge", kind: "validate", status: "completed", events: [], verdict,
+    challenge_reviews: [],
+    result: {
+      outcome: "completed", query: "Study planner", candidates: [], verdict, reason: null,
+      evidence: [{ evidence_id: "ev_1", source: "Public", url: "https://example.com", quote: "Customers report a painful problem" }],
+    },
+  };
+  const calls = [];
+  const app = await loadApplication(async (path, options = {}) => {
+    calls.push({ path, options });
+    if (path === "/auth/login") {
+      return response({ access_token: "test-token", user: { user_id: "student_42", email: "student@example.com" } });
+    }
+    if (path === "/profile") return response(null, 404);
+    if (path === "/history") return response([run]);
+    if (path === "/validate") return response({ run_id: "run_challenge" }, 202);
+    if (path === "/runs/run_challenge") return response(run);
+    if (path === "/runs/run_challenge/challenge") {
+      run.challenge_reviews = [{
+        idea_id: "idea_1", dimension: "demand_pain", claim: "A cited source",
+        action: "remove", reason: "claim contains terms absent from cited evidence",
+        evidence_ids: ["ev_1"],
+      }];
+      return response({
+        claim: "A cited source", accepted: false, action: "remove",
+        reason: "claim contains terms absent from cited evidence",
+        evidence_ids: ["ev_1"], missing_terms: ["cited"],
+      });
+    }
+    throw new Error(`unexpected request: ${path}`);
+  });
+  try {
+    document.querySelector('[data-auth="login"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.querySelector('[data-kind="validate"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.querySelector('[data-challenge-dimension="demand_pain"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.match(document.querySelector(".challenge-feedback").textContent, /Claim removed/);
+    assert.match(document.querySelector(".challenge-feedback").textContent, /ev_1/);
+    assert.match(document.querySelector('[aria-label="Dimension scores"] li p').textContent, /Claim removed/);
+    const posted = calls.find(({ path }) => path === "/runs/run_challenge/challenge");
+    assert.deepEqual(JSON.parse(posted.options.body), {
+      idea_id: "idea_1", dimension: "demand_pain",
+    });
+    assert.equal(posted.options.headers.authorization, "Bearer test-token");
+  } finally {
+    app.restore();
+  }
+});

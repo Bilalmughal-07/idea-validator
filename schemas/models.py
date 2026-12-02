@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
@@ -209,6 +209,31 @@ class ChallengeAdjustment(StrictModel):
     confidence_reduction: float = Field(ge=0, le=0.1)
 
 
+class ChallengeRequest(StrictModel):
+    dimension: DimensionName
+    claim: str = Field(min_length=1, max_length=5_000)
+    evidence: dict[str, str] = Field(default_factory=dict, max_length=100)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=100)
+
+    @field_validator("claim")
+    @classmethod
+    def claim_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("claim must not be blank")
+        return value
+
+
+class ChallengeResponse(StrictModel):
+    claim: str
+    dimension: DimensionName
+    accepted: bool
+    action: Literal["keep", "remove"]
+    evidence_ids: tuple[str, ...]
+    missing_terms: tuple[str, ...]
+    reason: str
+    adjustment: ChallengeAdjustment | None = None
+
+
 class VerdictWeights(StrictModel):
     demand_pain: float = Field(ge=0)
     competition: float = Field(ge=0)
@@ -399,6 +424,15 @@ class RunResult(StrictModel):
     reason: str | None = Field(default=None, max_length=2_000)
 
 
+class ClaimReview(StrictModel):
+    idea_id: str = Field(min_length=1, max_length=128)
+    dimension: DimensionName
+    claim: str = Field(min_length=1, max_length=5_000)
+    action: Literal["keep", "remove"]
+    reason: str = Field(min_length=1, max_length=2_000)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=100)
+
+
 class RunStatusResponse(StrictModel):
     run_id: str
     kind: RunKind
@@ -409,6 +443,7 @@ class RunStatusResponse(StrictModel):
     events: list[RunEvent] = Field(default_factory=list)
     verdict: Verdict | None = None
     result: RunResult | None = None
+    challenge_reviews: list[ClaimReview] = Field(default_factory=list, max_length=200)
     clarification_question: str | None = None
     spent_usd: float = Field(default=0, ge=0)
     pending_cost_usd: float = Field(default=0, ge=0)

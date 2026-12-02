@@ -32,6 +32,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFrac
 /** @typedef {{idea_id: string, version: number, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[], what_would_make_go?: {change: string, new_score: number, new_verdict: VerdictLabel}[]}} Verdict */
 /** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, verdict_details?: Verdict | null, reason: string}} Candidate */
 /** @typedef {{outcome: "completed" | "insufficient_evidence", query: string, candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
+/** @typedef {{idea_id: string, dimension: Dimension, claim: string, action: "keep" | "remove", reason: string, evidence_ids: string[]}} ClaimReview */
 
 /**
  * @template {keyof HTMLElementTagNameMap} T
@@ -75,8 +76,8 @@ function citations(ids, evidence) {
   return list;
 }
 
-/** @param {Verdict} verdict @param {Map<string, Evidence>} evidence @param {string | null} reason @param {string | undefined} title */
-function verdictCard(verdict, evidence, reason, title) {
+/** @param {Verdict} verdict @param {Map<string, Evidence>} evidence @param {string | null} reason @param {string | undefined} title @param {boolean} [challengeable] @param {ClaimReview[]} [reviews] */
+function verdictCard(verdict, evidence, reason, title, challengeable = false, reviews = []) {
   const card = element("section");
   card.setAttribute("aria-label", "Verdict details");
   const heading = verdict.version > 1
@@ -120,19 +121,34 @@ function verdictCard(verdict, evidence, reason, title) {
   for (const score of verdict.scores) {
     const item = element("li");
     const weight = number.format(verdict.weights[score.dimension]);
+    const review = reviews.find((entry) => entry.idea_id === verdict.idea_id
+      && entry.dimension === score.dimension && entry.claim === score.reason);
     item.append(
       element("strong", `${dimensionLabels[score.dimension]} · ${number.format(score.score)} / 5 · ${weight}% weight`),
-      element("p", score.reason),
+      element("p", review?.action === "remove" ? "Claim removed after evidence review." : score.reason),
       citations(score.evidence_ids, evidence),
     );
+    if (challengeable) {
+      const button = element("button", "Challenge claim");
+      button.type = "button";
+      button.dataset.challengeIdeaId = verdict.idea_id;
+      button.dataset.challengeDimension = score.dimension;
+      const feedback = element("p");
+      feedback.className = "challenge-feedback";
+      feedback.setAttribute("aria-live", "polite");
+      if (review) {
+        feedback.textContent = `${review.action === "keep" ? "Claim defended" : "Claim removed from view"}. ${review.reason}. Evidence: ${review.evidence_ids.join(", ") || "none"}. The current M11 verdict is unchanged.`;
+      }
+      item.append(button, feedback);
+    }
     scores.append(item);
   }
   card.append(element("h4", "Dimension scores"), scores);
   return card;
 }
 
-/** @param {Candidate[]} candidates @param {Map<string, Evidence>} evidence */
-function candidateList(candidates, evidence) {
+/** @param {Candidate[]} candidates @param {Map<string, Evidence>} evidence @param {ClaimReview[]} reviews */
+function candidateList(candidates, evidence, reviews) {
   const section = element("section");
   section.setAttribute("aria-label", "Discovered ideas");
   const list = element("ol");
@@ -151,7 +167,7 @@ function candidateList(candidates, evidence) {
       details.open = candidate.rank === 1;
       const summary = element("summary", "Verdict details");
       summary.setAttribute("aria-label", `Verdict details for ${candidate.title}`);
-      const card = verdictCard(candidate.verdict_details, evidence, null, undefined);
+      const card = verdictCard(candidate.verdict_details, evidence, null, undefined, true, reviews);
       details.append(summary, card);
       item.append(details);
     }
@@ -163,20 +179,21 @@ function candidateList(candidates, evidence) {
 
 /**
  * @param {HTMLElement} container
- * @param {{kind: "discover" | "validate", status: string, verdict?: Verdict | null, result?: RunResult | null}} run
+ * @param {{kind: "discover" | "validate", status: string, verdict?: Verdict | null, result?: RunResult | null, challenge_reviews?: ClaimReview[]}} run
  */
 export function showResult(container, run) {
   const outcome = run.result;
   const verdict = run.verdict ?? outcome?.verdict;
   const evidence = new Map(outcome?.evidence.map((item) => [item.evidence_id, item]));
   const candidates = outcome?.candidates ?? [];
+  const reviews = run.challenge_reviews ?? [];
   const contents = [];
-  if (run.kind === "discover" && candidates.length) contents.push(candidateList(candidates, evidence));
+  if (run.kind === "discover" && candidates.length) contents.push(candidateList(candidates, evidence, reviews));
 
   const candidate = candidates.find((item) => item.idea_id === verdict?.idea_id);
   if (verdict && (run.kind === "validate" || !candidate?.verdict_details)) {
     const title = candidate ? (run.kind === "validate" ? candidate.summary : candidate.title) : undefined;
-    contents.push(verdictCard(verdict, evidence, outcome?.reason ?? null, title));
+    contents.push(verdictCard(verdict, evidence, outcome?.reason ?? null, title, true, reviews));
     if (run.kind === "validate" && verdict.what_would_make_go?.length) {
       const options = element("section");
       options.setAttribute("aria-label", "What would make this GO");

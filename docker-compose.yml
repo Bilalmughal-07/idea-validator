@@ -34,6 +34,7 @@ services:
       PROFILE_URL: http://profile:8000
       ORCHESTRATION_URL: http://orchestration:8000
       AGENTOPS_URL: http://agentops:8000
+      GUARDRAILS_URL: http://guardrails:8000
     ports:
       - "${GATEWAY_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8000}:8000"
     depends_on:

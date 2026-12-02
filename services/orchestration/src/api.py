@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
     ApprovalRequest,
+    ClaimReview,
     ClarificationAnswer,
     DiscoverRequest,
     RunKind,
@@ -14,7 +15,12 @@ from schemas import (
     ValidateRequest,
     WhatIfApplication,
 )
-from services.gateway.src.internal import ClarificationConflict, RevisionConflict, RunRequest
+from services.gateway.src.internal import (
+    ChallengeConflict,
+    ClarificationConflict,
+    RevisionConflict,
+    RunRequest,
+)
 from services.gateway.src.runs import ApprovalConflict, default_run_lifecycle
 
 app = FastAPI(title="Idea Validator Orchestration", version="m3@v1")
@@ -74,6 +80,17 @@ def get_versions(run_id: str) -> list[RunStatusResponse]:
 @app.get("/history/{owner_id}")
 def get_history(owner_id: str) -> list[RunStatusResponse]:
     return runs.history(owner_id)
+
+
+@app.post("/runs/{run_id}/challenge-review")
+def record_challenge(run_id: str, review: ClaimReview) -> RunStatusResponse:
+    try:
+        snapshot = runs.record_challenge(run_id, review)
+    except ChallengeConflict as exc:
+        raise HTTPException(status_code=409, detail="claim changed before review") from exc
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return snapshot
 
 
 @app.post("/runs/{run_id}/approve")
