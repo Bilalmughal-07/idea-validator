@@ -212,7 +212,7 @@ class VerdictEngine:
         gates: VerdictGates,
         base_verdict: VerdictLabel,
     ) -> SensitivityReport:
-        if any(gate == GateResult.FAIL for gate in gates.model_dump().values()):
+        if GateResult.FAIL in (gates.evidence, gates.feasibility, gates.risk):
             return SensitivityReport(runs=0, flipped=0)
         variants: list[tuple[str, VerdictLabel]] = []
         for dimension in DimensionName:
@@ -242,7 +242,7 @@ class VerdictEngine:
             variants.append(
                 (
                     f"score:{least_confident.value}:{direction:+d}",
-                    self._decide(request, changed, gates).verdict,
+                    self._decide(request, changed, self._gates(request, changed)).verdict,
                 )
             )
         flips = [name for name, verdict in variants if verdict != base_verdict]

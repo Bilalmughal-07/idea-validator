@@ -5,7 +5,18 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -87,6 +98,22 @@ class ApprovalRecord(Base):
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     decision: Mapped[str] = mapped_column(String(32), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class RunStateRecord(Base):
+    __tablename__ = "run_states"
+    __table_args__ = (CheckConstraint("revision >= 0", name="run_states_revision_nonnegative"),)
+
+    run_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False
+    )
+    trace_steps: Mapped[int] = mapped_column(Integer, nullable=False)
+    trace_cost_usd: Mapped[float] = mapped_column(Float, nullable=False)
+    trace_cache_hits: Mapped[int] = mapped_column(Integer, nullable=False)
+    trace_errors: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class ConversationRecord(Base):

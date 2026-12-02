@@ -13,7 +13,10 @@ import yaml  # type: ignore[import-untyped]
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST_DIR = ROOT / "k8s"
 DEFAULT_OUTPUT = ROOT / "docs" / "evidence" / "ROLLOUT_POLICY_2026-12-01.json"
-APPLICATIONS = {"gateway", "profile", "collection", "retrieval", "guardrails", "agents"}
+APPLICATIONS = {
+    "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+    "orchestration", "scoring", "verdict", "agentops",
+}
 EXPECTED_SCALE_BEHAVIOR = {
     "scaleUp": {
         "stabilizationWindowSeconds": 0,

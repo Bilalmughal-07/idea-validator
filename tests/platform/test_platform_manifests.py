@@ -16,10 +16,12 @@ def test_compose_declares_all_runtime_services() -> None:
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     services = compose["services"]
 
-    assert {"gateway", "profile", "collection", "retrieval", "guardrails", "agents"} <= set(
-        services
-    )
+    assert {
+        "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+        "orchestration", "scoring", "verdict", "agentops",
+    } <= set(services)
     assert {"postgres", "redis"} <= set(services)
+    assert {name for name, service in services.items() if service.get("ports")} == {"gateway"}
 
 
 def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
@@ -45,7 +47,10 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
     app_deployments = [
         deployment for deployment in deployments if deployment["metadata"]["name"] != "redis"
     ]
-    assert len(app_deployments) == 6
+    assert {deployment["metadata"]["name"] for deployment in app_deployments} == {
+        "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+        "orchestration", "scoring", "verdict", "agentops",
+    }
     for deployment in app_deployments:
         container = deployment["spec"]["template"]["spec"]["containers"][0]
         assert "readinessProbe" in container

@@ -38,3 +38,10 @@ Both jobs use `Forbid` concurrency and bounded failure history; inspect them wit
 kubectl -n idea-validator get cronjobs,jobs,pvc
 kubectl -n idea-validator logs job/<job-name>
 ```
+
+## Core module services
+
+`core-services.yaml` defines internal orchestration, scoring, verdict, and AgenticOps services.
+The gateway uses the module URLs in `config.yaml`. Apply the M2 run-state migration before
+starting orchestration and AgenticOps in an existing database. Both services read the PostgreSQL
+password from the existing Kubernetes Secret.
