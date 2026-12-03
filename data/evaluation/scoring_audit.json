@@ -1,0 +1,31 @@
+{
+  "dimension_count": 6,
+  "dimensions": [
+    "competition",
+    "demand_pain",
+    "differentiation",
+    "feasibility",
+    "learning",
+    "risk"
+  ],
+  "example_count": 300,
+  "hand_checked_count": 0,
+  "hand_checked_target": 60,
+  "idea_count": 50,
+  "label_source": "synthetic_template",
+  "ready_for_training": false,
+  "score_levels": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "split_counts": {
+    "test": 30,
+    "train": 240,
+    "validation": 30
+  },
+  "split_idea_overlap_count": 0
+}

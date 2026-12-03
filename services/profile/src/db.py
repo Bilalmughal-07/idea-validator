@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.engine.url import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
@@ -19,24 +20,12 @@ def build_engine(database_url: str) -> Engine:
     if normalized.startswith("postgresql://"):
         normalized = normalized.replace("postgresql://", "postgresql+psycopg://", 1)
     kwargs: dict[str, object] = {"pool_pre_ping": True}
-    if normalized.startswith("sqlite"):
-        _ensure_sqlite_parent(normalized)
+    url = make_url(normalized)
+    if url.get_backend_name() == "sqlite":
+        if url.database and url.database != ":memory:" and url.query.get("uri") != "true":
+            Path(url.database).parent.mkdir(parents=True, exist_ok=True)
         kwargs["connect_args"] = {"check_same_thread": False}
-    return create_engine(normalized, **kwargs)
-
-
-def _ensure_sqlite_parent(database_url: str) -> None:
-    """Create a local SQLite parent directory before SQLAlchemy opens the file."""
-
-    if not database_url.startswith("sqlite:///"):
-        return
-    raw_path = database_url.removeprefix("sqlite:///")
-    if not raw_path or raw_path in {":memory:", "/:memory:"}:
-        return
-    path = Path(raw_path)
-    if not path.is_absolute():
-        path = Path.cwd() / path
-    path.parent.mkdir(parents=True, exist_ok=True)
+    return create_engine(url, **kwargs)
 
 
 def build_session_factory(engine: Engine) -> sessionmaker[Session]:
