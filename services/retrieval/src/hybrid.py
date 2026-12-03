@@ -183,6 +183,9 @@ class HybridRetriever:
                 continue
             searchable = f"{card.title} {card.summary} {chunk.text}"
             lexical = _lexical_score(query_tokens, searchable)
+            if self.semantic_scorer is None and lexical == 0:
+                # A shared hash bucket can raise cosine similarity for two unrelated terms.
+                continue
             semantic = (
                 self.semantic_scorer.score(query, searchable)
                 if self.semantic_scorer is not None

@@ -101,7 +101,7 @@ jobs:
   container-build-and-scan:
     runs-on: ubuntu-24.04
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         service: [gateway, profile, collection, retrieval, guardrails, agents, orchestration, scoring, verdict, agentops]
     steps:

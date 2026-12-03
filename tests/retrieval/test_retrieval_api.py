@@ -75,6 +75,27 @@ def test_search_fails_closed_when_snapshot_is_missing(monkeypatch: object, tmp_p
     assert response.status_code == 503
 
 
+def test_search_does_not_cite_an_unrelated_hash_collision(
+    monkeypatch: object, tmp_path: Path
+) -> None:
+    snapshot = tmp_path / "cards.jsonl"
+    write_fixture(snapshot)
+    index = CorpusIndex(snapshot)
+    monkeypatch.setattr(api, "corpus_index", index)
+    retriever = index.get()
+    chunk_id = next(iter(retriever.store.chunks))
+    query = "unmatched73"
+    # This token shares a signed vector bucket with "planning" in the fixture.
+    assert retriever.embedding_index.score(query, chunk_id) > 0
+    assert retriever.keyword_index.candidates(query) == set()
+
+    response = TestClient(app).post("/search", json={"query": query})
+
+    assert response.status_code == 200
+    assert response.json()["count"] == 0
+    assert response.json()["results"] == []
+
+
 def test_search_fails_closed_when_snapshot_is_invalid(monkeypatch: object, tmp_path: Path) -> None:
     snapshot = tmp_path / "invalid.jsonl"
     snapshot.write_text("{not-json}\n", encoding="utf-8")

@@ -1,5 +1,15 @@
 # Progress
 
+## M6 retrieval recovery
+
+- During browser verification of Hanan's verdict card, a query with no matching tokens received
+  five sources and a Pivot verdict. The data path reproduced the same hits with zero lexical
+  scores. Bilal's separate retrieval follow-up for #50 rejects hash-only matches. The same browser
+  query now shows the gateway's abstention reason with zero scores.
+- The retrieval follow-up passed 112 local Python tests, Ruff, mypy, all 20 retrieval gate cases,
+  and the Compose smoke test. Hanan's separate verdict-card commit `e30f650` passed nine hosted
+  checks and displayed a Pivot verdict with four gates and six cited scores in the browser.
+
 ## Core and platform integration
 
 - Hanan's orchestration, scoring, and remote scorer adapter are included with the Bilal platform on
