@@ -108,6 +108,12 @@ def verify_delivery(
             and "--exercise-rollback" in jenkinsfile
             and "ci-artifacts/rollback-live.json" in jenkinsfile
         ),
+        "jenkins_hpa_observation_evidence": (
+            "name: 'OBSERVE_HPA'" in jenkinsfile
+            and _stage_present(jenkinsfile, "HPA observation")
+            and "--observe-hpa" in jenkinsfile
+            and "ci-artifacts/hpa-live.json" in jenkinsfile
+        ),
         "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
         "jenkins_failure_mode_parameter": "name: 'FAILURE_MODE'" in jenkinsfile,
         "jenkins_scan_failure_stops_push": _ordered(

@@ -16,6 +16,7 @@ pipeline {
         choice(name: 'DEPLOY_ENV', choices: ['none', 'staging'], description: 'Deploy only when the staging cluster is explicitly selected')
         booleanParam(name: 'PUSH_IMAGES', defaultValue: false, description: 'Push images using the configured Jenkins registry credential')
         booleanParam(name: 'EXERCISE_ROLLBACK', defaultValue: false, description: 'Run the controlled bad-rollout, undo and smoke evidence exercise in staging')
+        booleanParam(name: 'OBSERVE_HPA', defaultValue: false, description: 'Poll HPA status and archive bounded scaling evidence in staging')
         choice(name: 'FAILURE_MODE', choices: ['none', 'scan', 'deploy', 'smoke'], description: 'Controlled failure exercise; non-none modes must be used only for gate verification')
     }
 
@@ -155,6 +156,18 @@ pipeline {
             }
             steps {
                 sh 'python scripts/verify_rollout_policy.py --live --exercise-rollback --namespace idea-validator --output ci-artifacts/rollback-live.json'
+            }
+        }
+
+        stage('HPA observation') {
+            when {
+                allOf {
+                    expression { return params.DEPLOY_ENV == 'staging' }
+                    expression { return params.OBSERVE_HPA }
+                }
+            }
+            steps {
+                sh 'python scripts/verify_rollout_policy.py --live --observe-hpa --hpa-observation-seconds 60 --namespace idea-validator --output ci-artifacts/hpa-live.json'
             }
         }
 

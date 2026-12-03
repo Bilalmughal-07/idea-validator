@@ -35,7 +35,7 @@ Status meanings:
 | Security and Docker | `docs/evidence/GUARDRAIL_DOCKER_VERIFICATION_2026-12-03.md` | Local builds and static contracts pass; Trivy evidence remains pending |
 | NetworkPolicy | `docs/evidence/NETWORK_POLICY_LIVE_READBACK_2026-12-03.md` | Current kindnet cluster fails non-collection public-egress denial |
 | Kubernetes runtime | `docs/evidence/KUBERNETES_RUNTIME_ROLLOUT_2026-12-04.md` | Local live workload/storage/configuration/log/rollout readback passed |
-| HPA and rollback | `docs/evidence/ROLLOUT_ROLLBACK_LIVE_2026-12-04.json` | Metrics and rollback recovery passed; no scale-out event was observed |
+| HPA and rollback | `docs/evidence/ROLLOUT_ROLLBACK_LIVE_2026-12-04.json`, `docs/evidence/HPA_OBSERVATION_LIVE_2026-12-04.json` | Metrics and rollback recovery passed; bounded observation path added, but no scale-out event was observed |
 | Collaboration | `docs/evidence/GITHUB_WORKFLOW_STATE_2026-12-01.md`, `docs/CONTRIBUTION_TABLE.md` | History is recorded; branch protection and human sign-off remain pending |
 | AI and failure records | `docs/AI_USAGE_LOG.md`, `harness/FAILURE_LOG.md` | AI-assisted work and failed gates are recorded without fabricating completion |
 
@@ -46,13 +46,13 @@ Status meanings:
 | BASE-001, documentation and harness | Verified locally | Requirements, state, handoff, traceability and audit records are present and documentation verification passes |
 | M11 verdict ownership and deterministic gates | Implemented, evidence pending | Local verdict tests exist; final clean-environment acceptance and complete user-flow evidence remain pending |
 | M1-M3, M9, M13 core/runtime behavior | Implemented, evidence pending | Component and integration coverage exists; complete clean checkout and live user-flow evidence is not yet assembled |
-| M4-M7 collection, corpus and RAG | Failed / remediation required | The deterministic fixture passed 20/20, but the legacy snapshot passed only 6/20 actual retrieval cases and has incomplete date/citation coverage |
+| M4-M7 collection, corpus and RAG | Failed / remediation required | The refreshed run produced 455 cards from two sources and correctly failed its 1,500/three-source audit; the partial snapshot passed only 5/20 retrieval cases. The legacy snapshot passed 6/20 actual retrieval cases and has incomplete date/citation coverage |
 | M8 and M12 guardrails/debate | Verified locally for covered paths | Local tests cover injection, claim, evidence-size, approval, challenge and replay boundaries; final UI/runtime evidence remains pending |
 | M10/M10t evaluation and fine-tuning | Pending | The required 300 examples, 60 hand checks, trained 1B–3B artifact, and base/fine-tuned/hosted comparison are not evidenced |
 | GitHub Actions | Implemented, evidence pending | Workflow contains mandatory gates and retained artifacts; hosted verification is blocked by the exhausted Actions allocation |
 | Docker and security scan | Implemented, evidence pending | Six images built locally and static contracts pass; a real Trivy critical/high scan is not available locally or in a hosted run |
 | Jenkins delivery | Implemented, evidence pending | Pipeline supports SHA tags, gated push, staging deploy, smoke, failure modes and rollback; no hosted Jenkins/registry run is recorded |
-| Kubernetes workloads and rollout | Verified locally for the exercised cluster | Live local readback and rollback recovery passed; hosted deployment and screenshots remain pending |
+| Kubernetes workloads and rollout | Verified locally for the exercised cluster | Live local readback and rollback recovery passed; bounded HPA observation is implemented, but scale-out and hosted deployment/screenshots remain pending |
 | Kubernetes NetworkPolicy | Failed / remediation required | kindnet did not enforce the default-deny policy, so a capable CNI and a passing live denial probe are required |
 | GitHub collaboration and protection | Implemented, evidence pending | Issue/branch/PR history and conflict evidence exist, but private-plan branch protection is unavailable and human sign-off is pending |
 | Final submission package | Pending | Report PDF, required screenshots, signed contribution table, human labels and final reviewer confirmation remain outstanding |
@@ -69,6 +69,9 @@ python scripts/verify_docs.py               passed
 python scripts/verify_delivery.py           passed, no missing checks
 python scripts/verify_cluster.py --manifest-only  passed
 python scripts/verify_rollout_policy.py     passed
+python -m scripts.audit_corpus task16-refresh  failed closed: 455 cards, 2 sources
+python -m scripts.evaluate_retrieval --input task16-refresh 5/20, quality gate false
+python scripts/verify_rollout_policy.py --live --observe-hpa  passed; 4 samples, no scale-out
 ```
 
 The live Kubernetes checks additionally passed the namespace/workload/storage/
@@ -92,7 +95,9 @@ substantially updated, but release remains blocked by the failed NetworkPolicy
 enforcement probe, exhausted hosted Actions capacity, missing hosted
 Jenkins/registry evidence, missing HPA scale-out observation and screenshots,
 M10 training/label/comparison evidence, protected-branch enforcement, and
-human contribution/signature confirmation.
+human contribution/signature confirmation. The latest refresh also confirms
+that the public-source path still needs a complete three-source run before
+retrieval acceptance.
 
 No failed requirement, missing screenshot, hosted run, approval, or human
 contribution has been fabricated or silently converted into a pass.

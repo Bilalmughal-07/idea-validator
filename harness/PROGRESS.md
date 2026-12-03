@@ -17,6 +17,7 @@
 - BILAL-13 live local Kubernetes evidence now passes: namespace, seven deployments, PostgreSQL StatefulSet, services/endpoints, PVCs, HPA, NetworkPolicies, CronJobs, Jobs, ConfigMap/Secret metadata, gateway logs and rollout status were read back successfully. Jenkins-hosted evidence remains pending.
 - BILAL-15 live local evidence now confirms metrics-server HPA status, a rejected absent-image rollout, successful `kubectl rollout undo`, recovered rollout and post-rollback gateway smoke. The run did not produce a scale-out event under low load, and hosted Jenkins/screenshots remain pending.
 - BILAL-16 now provides a Markdown/JSON final audit package linking the repository evidence, local commands, contribution integrity records, known failures and every remaining release blocker. It deliberately keeps the release status not submission-ready.
+- The remaining local acceptance attempt produced a separate 455-card/two-source snapshot and failed closed at the required corpus gate; the partial retrieval run was 5/20. A bounded HPA observation path is implemented and recorded four healthy samples without scale-out.
 - Current blockers are exhausted GitHub Actions minutes, unavailable private-repository branch protection, missing hosted Jenkins/registry/cluster access, and pending human roll-number/signature confirmation.
 
 ## M6 retrieval recovery

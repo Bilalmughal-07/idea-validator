@@ -14,6 +14,16 @@
     "live_kubernetes_runtime": true,
     "live_rollout_rollback": true
   },
+  "latest_corpus_refresh": {
+    "cards": 455,
+    "sources": {"github": 357, "hacker_news": 98},
+    "required_cards": 1500,
+    "required_sources": 3,
+    "audit_passed": false,
+    "retrieval_passed_cases": 5,
+    "retrieval_total_cases": 20,
+    "failure_mode": "github HTTP failures prevented the third source and required corpus size"
+  },
   "verified_locally": [
     "requirements and harness records",
     "guardrail and replay covered paths",

@@ -83,7 +83,12 @@ DEVTO_TAGS = (
 
 
 def collect_items(
-    *, target: int, min_interval: float, timeout: float, metrics: CollectionMetrics | None = None
+    *,
+    target: int,
+    min_interval: float,
+    timeout: float,
+    max_runtime_seconds: float | None = None,
+    metrics: CollectionMetrics | None = None,
 ) -> list[SourceItem]:
     if target < 3:
         raise ValueError("target must allow at least one card per source")
@@ -96,12 +101,22 @@ def collect_items(
     github = GitHubConnector(policy=policy, metrics=metrics)
     dev_to = DevToConnector(policy=policy, metrics=metrics)
     items: list[SourceItem] = []
+    deadline = (
+        time.monotonic() + max_runtime_seconds
+        if max_runtime_seconds is not None
+        else None
+    )
 
     def fetch_hacker_news() -> list[SourceItem]:
-        return hacker_news.fetch_top(limit=min(target, 500))
+        # Keep one source from consuming the entire bounded refresh window. The
+        # target is a three-source corpus, not a requirement to collect 500 HN
+        # records before the other permitted sources are attempted.
+        return hacker_news.fetch_top(limit=min(target, 100))
 
     items.extend(_attempt(fetch_hacker_news, metrics=metrics, source="hacker_news"))
     for query in GITHUB_QUERIES:
+        if deadline is not None and time.monotonic() >= deadline:
+            break
         current_count = len(_deduplicate(items))
         if current_count >= target and _count_source(items, "github") >= 1:
             break
@@ -111,6 +126,8 @@ def collect_items(
 
         items.extend(_attempt(fetch_github, metrics=metrics, source="github"))
     for tag in DEVTO_TAGS:
+        if deadline is not None and time.monotonic() >= deadline:
+            break
         current_count = len(_deduplicate(items))
         if current_count >= target and _count_source(items, "dev_to") >= 1:
             break
@@ -226,6 +243,12 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--min-interval", type=float, default=0.25)
     parser.add_argument("--timeout", type=float, default=10.0)
+    parser.add_argument(
+        "--max-runtime-seconds",
+        type=float,
+        default=300.0,
+        help="bound the multi-source collection loop; in-flight requests keep their timeout",
+    )
     parser.add_argument("--allow-partial", action="store_true")
     parser.add_argument("--metrics-output", type=Path)
     parser.add_argument("--manifest-output", type=Path)
@@ -235,6 +258,7 @@ def main() -> int:
         target=args.target,
         min_interval=args.min_interval,
         timeout=args.timeout,
+        max_runtime_seconds=args.max_runtime_seconds,
         metrics=metrics,
     )
     manifest_output = args.manifest_output or args.output.with_name(
@@ -248,6 +272,7 @@ def main() -> int:
             "target": args.target,
             "min_interval_seconds": args.min_interval,
             "timeout_seconds": args.timeout,
+            "max_runtime_seconds": args.max_runtime_seconds,
             "allowed_hosts": sorted(ALLOWED_HOSTS),
             "connectors": ["hacker_news", "github", "dev_to"],
         },

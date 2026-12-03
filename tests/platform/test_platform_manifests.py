@@ -82,6 +82,8 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     )
     assert "name: 'EXERCISE_ROLLBACK'" in jenkinsfile
     assert "--exercise-rollback" in jenkinsfile
+    assert "name: 'OBSERVE_HPA'" in jenkinsfile
+    assert "--observe-hpa" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
     assert "python -m pytest -q tests/verdict" in workflow
     assert "actions/upload-artifact@v4.6.2" in workflow

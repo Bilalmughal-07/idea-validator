@@ -17,6 +17,8 @@
 - BILAL-13 live local cluster evidence passed for namespace, workloads, storage, services, scheduled resources, configuration metadata, logs and rollout status. The Jenkins runtime stage now archives the machine-readable report.
 - BILAL-15 live local evidence passed for metrics-server availability, controlled bad-rollout rejection, `kubectl rollout undo`, recovery and health smoke. The HPA remained at its two-replica floor during the low-load run, so no scale-out event is claimed; hosted Jenkins and screenshot evidence remain pending.
 - BILAL-16 assembled `docs/evidence/FINAL_AUDIT_2026-12-04.md` and its JSON index. The package links the evidence set and explicitly records the failed NetworkPolicy probe, RAG quality limitation, hosted CI/Jenkins gaps, M10 gaps, screenshot gaps, branch-protection limitation and pending human signatures. It is not a release approval.
+- The latest bounded corpus refresh wrote a separate 455-card, two-source snapshot. Its manifest and integrity checks passed, but the required count/source audit failed and the retrieval gate passed only 5/20. Do not replace the baseline with this partial snapshot.
+- The HPA observer now records bounded read-only samples. The 15-second live run collected four samples at two replicas and 2–3% CPU; metrics-server was available, but no scale-out occurred.
 
 ## Historical pre-stack merge gate, 2026-12-03
 

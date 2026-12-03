@@ -1,0 +1,16 @@
+{
+  "mode": "live",
+  "namespace": "idea-validator",
+  "observation_seconds": 15,
+  "sample_count": 4,
+  "hpa_status_available": true,
+  "observation_available": true,
+  "scale_out_observed": false,
+  "samples": [
+    {"current_replicas": 2, "desired_replicas": 2, "cpu_utilization_percent": 2},
+    {"current_replicas": 2, "desired_replicas": 2, "cpu_utilization_percent": 2},
+    {"current_replicas": 2, "desired_replicas": 2, "cpu_utilization_percent": 2},
+    {"current_replicas": 2, "desired_replicas": 2, "cpu_utilization_percent": 3}
+  ],
+  "note": "Read-only observation passed; the low-load window did not trigger scale-out."
+}

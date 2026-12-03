@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
@@ -85,6 +86,9 @@ def verify_live_rollout(
     *,
     namespace: str = "idea-validator",
     exercise_rollback: bool = False,
+    observe_hpa: bool = False,
+    observation_seconds: int = 30,
+    require_scale_out: bool = False,
     timeout_seconds: int = 180,
 ) -> dict[str, Any]:
     """Check HPA/rollout state and optionally exercise a controlled rollback."""
@@ -109,6 +113,17 @@ def verify_live_rollout(
         "gateway_rollout_healthy": gateway["returncode"] == 0,
     }
     evidence: dict[str, Any] = {"hpa": hpa, "gateway_rollout": gateway}
+    if observe_hpa:
+        observation = _observe_hpa(
+            namespace=namespace,
+            initial=hpa,
+            observation_seconds=observation_seconds,
+            timeout_seconds=timeout_seconds,
+        )
+        evidence["hpa_observation"] = observation
+        checks["hpa_observation_available"] = observation["passed"]
+        if require_scale_out:
+            checks["hpa_scale_out_observed"] = observation["scale_out_observed"]
     if exercise_rollback and gateway["returncode"] == 0:
         bad_image = f"idea-validator-gateway:rollback-probe-{uuid4().hex[:8]}"
         set_bad = _run_kubectl(
@@ -193,6 +208,8 @@ def verify_live_rollout(
         "mode": "live",
         "namespace": namespace,
         "exercise_rollback": exercise_rollback,
+        "observe_hpa": observe_hpa,
+        "require_scale_out": require_scale_out,
         "live_metrics_server_verified": checks["hpa_status_available"],
         "live_rollout_rollback_verified": exercise_rollback
         and all(
@@ -207,6 +224,73 @@ def verify_live_rollout(
         "checks": checks,
         "evidence": evidence,
         "passed": all(checks.values()),
+    }
+
+
+def _observe_hpa(
+    *,
+    namespace: str,
+    initial: dict[str, Any],
+    observation_seconds: int,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    """Poll HPA status for bounded evidence without mutating the workload."""
+
+    initial_snapshot = _hpa_snapshot(initial)
+    samples = [initial_snapshot] if initial_snapshot else []
+    deadline = time.monotonic() + observation_seconds
+    while time.monotonic() < deadline:
+        time.sleep(min(5, max(0, deadline - time.monotonic())))
+        result = _run_kubectl(
+            ["-n", namespace, "get", "hpa", "gateway", "-o", "json"],
+            timeout_seconds=timeout_seconds,
+        )
+        snapshot = _hpa_snapshot(result)
+        if snapshot:
+            samples.append(snapshot)
+    baseline = initial_snapshot.get("current_replicas") if initial_snapshot else None
+    scale_out_observed = bool(
+        isinstance(baseline, int)
+        and any(
+            sample.get("current_replicas", 0) > baseline
+            or sample.get("desired_replicas", 0) > baseline
+            for sample in samples
+        )
+    )
+    return {
+        "observation_seconds": observation_seconds,
+        "sample_count": len(samples),
+        "samples": samples,
+        "scale_out_observed": scale_out_observed,
+        "passed": bool(samples),
+    }
+
+
+def _hpa_snapshot(result: dict[str, Any]) -> dict[str, Any] | None:
+    if result.get("returncode") != 0:
+        return None
+    try:
+        body = json.loads(str(result.get("output", "")))
+    except json.JSONDecodeError:
+        return None
+    status = body.get("status", {})
+    if not isinstance(status, dict):
+        return None
+    current_metric = status.get("currentMetrics", [])
+    utilization: int | None = None
+    if isinstance(current_metric, list) and current_metric:
+        resource = current_metric[0].get("resource", {})
+        current = resource.get("current", {}) if isinstance(resource, dict) else {}
+        value = current.get("averageUtilization") if isinstance(current, dict) else None
+        utilization = value if isinstance(value, int) else None
+    current_replicas = status.get("currentReplicas")
+    desired_replicas = status.get("desiredReplicas")
+    if not isinstance(current_replicas, int) or not isinstance(desired_replicas, int):
+        return None
+    return {
+        "current_replicas": current_replicas,
+        "desired_replicas": desired_replicas,
+        "cpu_utilization_percent": utilization,
     }
 
 
@@ -317,6 +401,17 @@ def main() -> int:
         action="store_true",
         help="perform a controlled bad gateway rollout and undo it",
     )
+    parser.add_argument(
+        "--observe-hpa",
+        action="store_true",
+        help="poll HPA status for bounded, read-only scaling evidence",
+    )
+    parser.add_argument("--hpa-observation-seconds", type=int, default=30)
+    parser.add_argument(
+        "--require-hpa-scale-out",
+        action="store_true",
+        help="fail unless the observed window contains a scale-out event",
+    )
     parser.add_argument("--namespace", default="idea-validator")
     args = parser.parse_args()
     report = verify_rollout_policy(load_manifests(args.manifest_dir))
@@ -324,6 +419,9 @@ def main() -> int:
         live = verify_live_rollout(
             namespace=args.namespace,
             exercise_rollback=args.exercise_rollback,
+            observe_hpa=args.observe_hpa,
+            observation_seconds=args.hpa_observation_seconds,
+            require_scale_out=args.require_hpa_scale_out,
         )
         report["live"] = live
         report["passed"] = report["passed"] and live["passed"]
