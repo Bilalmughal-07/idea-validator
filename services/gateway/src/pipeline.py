@@ -14,20 +14,25 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
+from urllib.parse import urldefrag
 from urllib.request import Request, urlopen
 
 from pydantic import HttpUrl, TypeAdapter
 
 from schemas import (
     CandidateResult,
+    DimensionScore,
     DiscoverRequest,
     EvidenceItem,
+    GateResult,
+    Goal,
     RunKind,
     RunResult,
     StudentProfile,
     TraceKind,
     ValidateRequest,
     Verdict,
+    VerdictLabel,
     VerdictRequest,
     VerdictThresholds,
     VerdictWeights,
@@ -36,9 +41,21 @@ from services.agentops.src.tracing import TraceRecorder
 from services.gateway.src.internal import VerdictClient
 from services.scoring.src.backends import BackendResult, ModelRouter, RemoteScorerBackend
 from services.scoring.src.scorer import ScoringRequest
-from services.verdict.src.engine import VerdictEngine
+from services.verdict.src.engine import MIN_EVIDENCE_PLATFORMS, MIN_EVIDENCE_SOURCES, VerdictEngine
 
 HTTP_URL = TypeAdapter(HttpUrl)
+
+GOAL_WEIGHTS = {
+    Goal.STARTUP: VerdictWeights(
+        demand_pain=25, competition=20, differentiation=20, feasibility=15, risk=15, learning=5
+    ),
+    Goal.PORTFOLIO: VerdictWeights(
+        demand_pain=15, competition=15, differentiation=15, feasibility=25, risk=10, learning=20
+    ),
+    Goal.COURSE_PROJECT: VerdictWeights(
+        demand_pain=10, competition=10, differentiation=15, feasibility=35, risk=10, learning=20
+    ),
+}
 
 
 class EvidenceProvider(Protocol):
@@ -254,7 +271,7 @@ class GatewayPipeline:
                     rank=index,
                     score=verdict.score,
                     verdict=verdict.verdict,
-                    reason=verdict.gate_explanations.get(
+                    reason=_insufficient_evidence_reason(verdict) or verdict.gate_explanations.get(
                         "evidence", "Deterministic verdict computed from cited evidence."
                     ),
                 )
@@ -269,7 +286,7 @@ class GatewayPipeline:
             backend=backend_name,
             fallback_used=fallback_used,
             reason=(
-                None
+                _insufficient_evidence_reason(first_verdict)
                 if first_verdict is not None
                 else "The scorer abstained for every candidate."
             ),
@@ -324,31 +341,42 @@ def _backend_metadata(result: BackendResult) -> tuple[str, bool]:
     return result.backend, result.fallback_used
 
 
+def _insufficient_evidence_reason(verdict: Verdict) -> str | None:
+    if verdict.verdict != VerdictLabel.INSUFFICIENT_EVIDENCE:
+        return None
+    if verdict.gates.evidence == GateResult.FAIL:
+        return (
+            f"Need at least {MIN_EVIDENCE_SOURCES} independent sources across at least "
+            f"{MIN_EVIDENCE_PLATFORMS} platforms. Found {verdict.gate_explanations['evidence']}."
+        )
+    return f"Score confidence is below the required {verdict.thresholds.min_confidence:g}."
+
+
 def _verdict_request(
     *,
     idea_id: str,
     run_id: str,
     profile: StudentProfile,
-    scores: list[Any],
+    scores: list[DimensionScore],
     evidence: Sequence[EvidenceItem],
     estimated_build_hours: float,
 ) -> VerdictRequest:
+    cited_ids = {evidence_id for score in scores for evidence_id in score.evidence_ids}
+    platform_by_url: dict[str, str] = {}
+    for item in evidence:
+        if item.evidence_id in cited_ids:
+            document_url, _ = urldefrag(str(item.url))
+            platform_by_url.setdefault(document_url, item.source.casefold())
+
     return VerdictRequest(
         idea_id=idea_id,
         run_id=run_id,
         profile=profile,
         scores=scores,
-        weights=VerdictWeights(
-            demand_pain=15,
-            competition=15,
-            differentiation=15,
-            feasibility=25,
-            risk=10,
-            learning=20,
-        ),
+        weights=GOAL_WEIGHTS[profile.goal].model_copy(),
         thresholds=VerdictThresholds(),
-        evidence_sources=len({item.source for item in evidence}),
-        evidence_platforms=len({item.source for item in evidence}),
+        evidence_sources=len(platform_by_url),
+        evidence_platforms=len(set(platform_by_url.values())),
         estimated_build_hours=estimated_build_hours,
     )
 

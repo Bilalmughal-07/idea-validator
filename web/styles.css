@@ -17,6 +17,7 @@ input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #cc
 textarea { resize: vertical; }
 .wide { grid-column: 1 / -1; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.actions[hidden] { display: none; }
 button { padding: 11px 16px; border: 0; border-radius: 10px; color: white; background: #4767b2; cursor: pointer; font: inherit; font-weight: 700; }
 button:hover { background: #35539a; }
 button.secondary { color: #35539a; background: #e6edff; }
@@ -24,5 +25,20 @@ button.secondary { color: #35539a; background: #e6edff; }
 .pill { padding: 5px 10px; border-radius: 999px; color: #35539a; background: #e6edff; font-size: .78rem; font-weight: 700; }
 .events { display: grid; gap: 8px; padding-left: 20px; color: #52617d; }
 .events li::marker { color: #4767b2; }
-.result { min-height: 96px; max-height: 360px; overflow: auto; padding: 16px; border-radius: 12px; color: #d8e5ff; background: #172033; font-size: .82rem; white-space: pre-wrap; }
+.result { margin-top: 18px; padding: 18px; border: 1px solid #dce4f2; border-radius: 12px; background: #f7f9fe; overflow-wrap: anywhere; }
+.result h3 { margin: 0 0 10px; font-size: 1.2rem; }
+.result h4 { margin: 18px 0 8px; font-size: .95rem; }
+.result p { margin: 8px 0; color: #495971; }
+.result-metrics { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 12px 0; }
+.result-metrics dt { color: #495971; font-size: .85rem; }
+.result-metrics dd { margin: 3px 0 0; font-weight: 700; }
+.result-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.result-list > li { padding: 12px; border: 1px solid #dce4f2; border-radius: 8px; background: white; }
+.result-list > li p:last-child { margin-bottom: 0; }
+.gate-pass { color: #246242; }
+.gate-fail { color: #a12733; }
+.citations { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding-left: 18px; font-size: .85rem; }
+.citations a, .result a { color: #35539a; }
+.result summary { margin-top: 14px; cursor: pointer; font-weight: 650; }
+.result blockquote { margin: 6px 0 0; color: #495971; }
 @media (max-width: 680px) { .shell { padding-top: 28px; } .grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } }

@@ -1,3 +1,5 @@
+import { showResult } from "./verdict.js";
+
 /** @typedef {"discover" | "validate"} RunKind */
 /** @typedef {"approve" | "decline"} ApprovalDecision */
 /** @typedef {{user_id: string, email: string}} User */
@@ -5,7 +7,9 @@
 /** @typedef {{run_id: string}} StartedRun */
 /** @typedef {{kind: string, message: string, agent?: string | null}} RunEvent */
 /** @typedef {"queued" | "running" | "waiting_for_approval" | "completed" | "failed" | "cancelled"} RunStatus */
-/** @typedef {StartedRun & {status: RunStatus, events: RunEvent[], pending_cost_usd: number}} RunSnapshot */
+/** @typedef {import("./verdict.js").Verdict} Verdict */
+/** @typedef {import("./verdict.js").RunResult} RunResult */
+/** @typedef {StartedRun & {kind: RunKind, status: RunStatus, events: RunEvent[], pending_cost_usd: number, verdict?: Verdict | null, result?: RunResult | null}} RunSnapshot */
 /** @typedef {{skills: string[], hours_per_week: number, weeks_available: number, team_size: number, compute: string, goal: string, interests: string[]}} ProfileFields */
 /** @typedef {Omit<RequestInit, "headers"> & {headers?: Record<string, string>}} ApiOptions */
 
@@ -94,7 +98,7 @@ function showRun(run) {
     item.textContent = `${event.kind}: ${event.message}${event.agent ? ` (${event.agent})` : ""}`;
     return item;
   }));
-  result.textContent = JSON.stringify(run, null, 2);
+  showResult(result, run);
   activeRunId = run.run_id;
   const waiting = run.status === "waiting_for_approval";
   approvalControls.hidden = !waiting;
@@ -115,6 +119,8 @@ async function decideApproval(decision) {
 /** @param {RunKind} kind */
 async function start(kind) {
   status.textContent = "Starting";
+  approvalControls.hidden = true;
+  activeRunId = null;
   result.textContent = "Submitting request…";
   try {
     const body = /** @type {StartedRun} */ (await request(`/${kind}`, {
