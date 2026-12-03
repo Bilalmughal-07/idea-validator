@@ -326,6 +326,8 @@ class ValidateRequest(StrictModel):
     profile: StudentProfile
     idea: str = Field(min_length=3, max_length=10_000)
     idea_card_id: str | None = Field(default=None, max_length=128)
+    version: int = Field(default=1, ge=1)
+    owner_id: str | None = Field(default=None, max_length=128)
     deep_search: bool = False
     live_events: bool = False
 
@@ -337,6 +339,11 @@ class ApprovalRequest(StrictModel):
 class ClarificationAnswer(StrictModel):
     audience: str = Field(min_length=3, max_length=100)
     problem: str = Field(min_length=5, max_length=250)
+
+
+class WhatIfApplication(StrictModel):
+    proposal_index: int = Field(ge=0)
+    revised_idea: str = Field(min_length=3, max_length=10_000)
 
 
 class HealthResponse(StrictModel):
@@ -395,6 +402,9 @@ class RunStatusResponse(StrictModel):
     run_id: str
     kind: RunKind
     status: RunStatus
+    parent_run_id: str | None = None
+    applied_change: str | None = None
+    owner_id: str | None = None
     events: list[RunEvent] = Field(default_factory=list)
     verdict: Verdict | None = None
     result: RunResult | None = None

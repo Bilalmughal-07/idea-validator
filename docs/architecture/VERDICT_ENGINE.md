@@ -36,6 +36,13 @@ marks the result `BORDERLINE` and records the variant labels. A what-if search t
 half-point score increases and gate-remediation proposals; its reported verdict is recomputed rather
 than asserted.
 
+The Validate result lets a signed-in student revise an idea using one proposal. M3 persists the
+new run as a child of version 1 and allocates it with a revision-checked write, so simultaneous
+submissions produce one child. Retrieval and scoring run again for the revised text. M11 receives
+the stable idea ID and incremented version, and alone determines the new verdict. Both versions
+remain available through `GET /runs/{run_id}/versions` after owner verification at the gateway.
+The proposed result is a scenario until fresh public evidence supports the revised run.
+
 ## Verification
 
 The M11 test suite covers the worked portfolio example (70.5), evidence/feasibility/risk/duplicate

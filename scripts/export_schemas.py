@@ -28,6 +28,7 @@ from schemas import (
     Verdict,
     VerdictRequest,
     VerdictThresholds,
+    WhatIfApplication,
 )
 from schemas.version import CONTRACT_VERSION
 
@@ -54,6 +55,7 @@ MODELS: dict[str, type[BaseModel]] = {
     "user-response": UserResponse,
     "verdict-request": VerdictRequest,
     "verdict-thresholds": VerdictThresholds,
+    "what-if-application": WhatIfApplication,
 }
 
 

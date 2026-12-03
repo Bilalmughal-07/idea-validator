@@ -12,8 +12,9 @@ from schemas import (
     RunStartedResponse,
     RunStatusResponse,
     ValidateRequest,
+    WhatIfApplication,
 )
-from services.gateway.src.internal import ClarificationConflict, RunRequest
+from services.gateway.src.internal import ClarificationConflict, RevisionConflict, RunRequest
 from services.gateway.src.runs import ApprovalConflict, default_run_lifecycle
 
 app = FastAPI(title="Idea Validator Orchestration", version="m3@v1")
@@ -62,6 +63,14 @@ def get_run(run_id: str) -> RunStatusResponse:
     return snapshot
 
 
+@app.get("/runs/{run_id}/versions")
+def get_versions(run_id: str) -> list[RunStatusResponse]:
+    versions = runs.versions(run_id)
+    if versions is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return versions
+
+
 @app.post("/runs/{run_id}/approve")
 def approve(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
     try:
@@ -82,3 +91,17 @@ def answer(run_id: str, request: ClarificationAnswer) -> RunStatusResponse:
     if snapshot is None:
         raise HTTPException(status_code=404, detail="run not found")
     return snapshot
+
+
+@app.post("/runs/{run_id}/what-if", status_code=202)
+def apply_what_if(
+    run_id: str, request: WhatIfApplication, tasks: BackgroundTasks
+) -> RunStartedResponse:
+    try:
+        started = runs.apply_what_if(run_id, request)
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail="version cannot be revised") from exc
+    if started is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    tasks.add_task(runs.execute_queued, started.run_id)
+    return started

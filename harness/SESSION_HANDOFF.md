@@ -14,6 +14,12 @@
 
 ## Current integration work
 
+- Hanan's issue #98 adds U7 revision of a completed, owned Validate run. The backend creates
+  one durable child version under concurrent requests and recomputes retrieval, scoring, and M11.
+  The UI offers a revised idea and version history. A local Compose run with PostgreSQL returned
+  two linked versions, preserved the original idea ID, and kept the evidence-limited verdict.
+  Concurrent revisions through PostgreSQL returned 202 and 409; unauthenticated history returned
+  401. Hosted PR checks are pending.
 - Bilal's issue #65 connects the Jenkins release to the published SHA-tagged images. A local
   registry and Kind cluster verified ten published images, eleven application deployments, an
   unchanged provisioned Secret, and the gateway smoke. An injected smoke failure restored the

@@ -1,0 +1,23 @@
+{
+  "$comment": "Generated from WhatIfApplication; contract version contracts-v1.",
+  "additionalProperties": false,
+  "properties": {
+    "proposal_index": {
+      "minimum": 0,
+      "title": "Proposal Index",
+      "type": "integer"
+    },
+    "revised_idea": {
+      "maxLength": 10000,
+      "minLength": 3,
+      "title": "Revised Idea",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proposal_index",
+    "revised_idea"
+  ],
+  "title": "WhatIfApplication",
+  "type": "object"
+}

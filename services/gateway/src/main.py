@@ -31,6 +31,7 @@ from schemas import (
     StudentProfile,
     TokenResponse,
     ValidateRequest,
+    WhatIfApplication,
 )
 from schemas.version import CONTRACT_VERSION
 from services.gateway.src.internal import (
@@ -38,6 +39,7 @@ from services.gateway.src.internal import (
     ClarificationConflict,
     InternalServiceError,
     OrchestrationClient,
+    RevisionConflict,
     RunRequest,
 )
 from services.gateway.src.profile import (
@@ -151,7 +153,22 @@ def discover(request: DiscoverRequest, tasks: BackgroundTasks) -> RunStartedResp
 
 
 @app.post("/validate", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
-def validate(request: ValidateRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+def validate(
+    request: ValidateRequest, tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+) -> RunStartedResponse:
+    owner_id = None
+    if authorization:
+        try:
+            owner = profile_client.get_profile(_bearer_token(authorization))
+        except ProfileGatewayError as exc:
+            raise _profile_error(exc) from exc
+        if owner.user_id != request.profile.user_id:
+            raise HTTPException(status_code=403, detail="profile does not belong to the user")
+        owner_id = owner.user_id
+    request = request.model_copy(
+        update={"owner_id": owner_id, "version": 1, "idea_card_id": None}
+    )
     return _start(RunKind.VALIDATE, request, tasks)
 
 
@@ -169,6 +186,23 @@ def get_run(run_id: str) -> RunStatusResponse:
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
     return run
+
+
+@app.get("/runs/{run_id}/versions", response_model=list[RunStatusResponse])
+def get_versions(
+    run_id: str, authorization: str | None = Header(default=None)
+) -> list[RunStatusResponse]:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    current = get_run(run_id)
+    if current.owner_id is None or current.owner_id != owner.user_id:
+        raise HTTPException(status_code=403, detail="run does not belong to the user")
+    versions = runs.versions(run_id)
+    if versions is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return versions
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
@@ -267,6 +301,29 @@ def answer_run(run_id: str, request: ClarificationAnswer) -> RunStatusResponse:
     if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
     return snapshot
+
+
+@app.post("/runs/{run_id}/what-if", response_model=RunStartedResponse, status_code=202)
+def apply_what_if(
+    run_id: str, application: WhatIfApplication, tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+) -> RunStartedResponse:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    current = get_run(run_id)
+    if current.owner_id is None or current.owner_id != owner.user_id:
+        raise HTTPException(status_code=403, detail="run does not belong to the user")
+    try:
+        started = runs.apply_what_if(run_id, application)
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail="version cannot be revised") from exc
+    if started is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    if isinstance(runs, RunLifecycle):
+        tasks.add_task(runs.execute_queued, started.run_id)
+    return started
 
 
 @app.get("/metrics")

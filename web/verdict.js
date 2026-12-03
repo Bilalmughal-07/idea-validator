@@ -29,7 +29,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFrac
 /** @typedef {keyof typeof verdictLabels} VerdictLabel */
 /** @typedef {{evidence_id: string, source: string, url: string, quote: string}} Evidence */
 /** @typedef {{dimension: Dimension, score: number, reason: string, evidence_ids: string[]}} Score */
-/** @typedef {{idea_id: string, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[]}} Verdict */
+/** @typedef {{idea_id: string, version: number, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[], what_would_make_go?: {change: string, new_score: number, new_verdict: VerdictLabel}[]}} Verdict */
 /** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, verdict_details?: Verdict | null, reason: string}} Candidate */
 /** @typedef {{outcome: "completed" | "insufficient_evidence", candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
 
@@ -79,7 +79,10 @@ function citations(ids, evidence) {
 function verdictCard(verdict, evidence, reason, title) {
   const card = element("section");
   card.setAttribute("aria-label", "Verdict details");
-  card.append(element("h3", verdictLabels[verdict.verdict]));
+  const heading = verdict.version > 1
+    ? `${verdictLabels[verdict.verdict]} · Version ${verdict.version}`
+    : verdictLabels[verdict.verdict];
+  card.append(element("h3", heading));
   if (title) card.append(element("p", title));
   if (reason) card.append(element("p", reason));
 
@@ -174,6 +177,25 @@ export function showResult(container, run) {
   if (verdict && (run.kind === "validate" || !candidate?.verdict_details)) {
     const title = candidate ? (run.kind === "validate" ? candidate.summary : candidate.title) : undefined;
     contents.push(verdictCard(verdict, evidence, outcome?.reason ?? null, title));
+    if (run.kind === "validate" && verdict.what_would_make_go?.length) {
+      const options = element("section");
+      options.setAttribute("aria-label", "What would make this GO");
+      options.append(element("h3", "What would make this GO?"));
+      const revised = element("textarea");
+      revised.id = "revised-idea";
+      revised.value = candidate?.summary ?? "";
+      revised.setAttribute("aria-label", "Revised idea");
+      revised.setAttribute("required", "");
+      revised.setAttribute("minlength", "3");
+      options.append(element("p", "Revise the idea, then apply a proposed change. The engine will check the available evidence again."), revised);
+      for (const [index, proposal] of verdict.what_would_make_go.entries()) {
+        const button = element("button", `Revise using: ${proposal.change}`);
+        button.type = "button";
+        button.dataset.proposalIndex = String(index);
+        options.append(button);
+      }
+      contents.push(options);
+    }
   } else if (outcome?.outcome === "insufficient_evidence") {
     contents.unshift(
       element("h3", "Insufficient evidence"),

@@ -19,6 +19,7 @@ from schemas import (
     ValidateRequest,
     Verdict,
     VerdictRequest,
+    WhatIfApplication,
 )
 from services.profile.src.run_repository import RunTotals
 
@@ -31,6 +32,10 @@ class ApprovalConflict(RuntimeError):
 
 class ClarificationConflict(RuntimeError):
     """The run has no pending clarification or an answer was already accepted."""
+
+
+class RevisionConflict(RuntimeError):
+    """This validation version already has a revision or cannot be revised."""
 
 
 class InternalServiceError(RuntimeError):
@@ -63,6 +68,8 @@ class ModuleHttp:
                 raise ApprovalConflict
             if response.status_code == 409 and path.endswith("/answer"):
                 raise ClarificationConflict
+            if response.status_code == 409 and path.endswith("/what-if"):
+                raise RevisionConflict
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
@@ -84,6 +91,12 @@ class OrchestrationClient(ModuleHttp):
         data = self.request("GET", _run_path(run_id), allow_missing=True)
         return RunStatusResponse.model_validate(data) if data is not None else None
 
+    def versions(self, run_id: str) -> list[RunStatusResponse] | None:
+        data = self.request("GET", f"{_run_path(run_id)}/versions", allow_missing=True)
+        if data is None:
+            return None
+        return TypeAdapter(list[RunStatusResponse]).validate_python(data)
+
     def approve(self, run_id: str, approval: ApprovalRequest) -> RunStatusResponse | None:
         data = self.request("POST", f"{_run_path(run_id)}/approve", approval, allow_missing=True)
         return RunStatusResponse.model_validate(data) if data is not None else None
@@ -91,6 +104,12 @@ class OrchestrationClient(ModuleHttp):
     def answer(self, run_id: str, answer: ClarificationAnswer) -> RunStatusResponse | None:
         data = self.request("POST", f"{_run_path(run_id)}/answer", answer, allow_missing=True)
         return RunStatusResponse.model_validate(data) if data is not None else None
+
+    def apply_what_if(
+        self, run_id: str, application: WhatIfApplication
+    ) -> RunStartedResponse | None:
+        data = self.request("POST", f"{_run_path(run_id)}/what-if", application, allow_missing=True)
+        return RunStartedResponse.model_validate(data) if data is not None else None
 
 
 class AgentOpsClient(ModuleHttp):
