@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from schemas import (
     ApprovalRequest,
     ChallengeAdjustment,
+    ClarificationAnswer,
     DimensionScore,
     DiscoverRequest,
     EvidenceItem,
@@ -35,6 +36,7 @@ TARGET = ROOT / "schemas" / "json"
 MODELS: dict[str, type[BaseModel]] = {
     "approval-request": ApprovalRequest,
     "challenge-adjustment": ChallengeAdjustment,
+    "clarification-answer": ClarificationAnswer,
     "dimension-score": DimensionScore,
     "discover-request": DiscoverRequest,
     "evidence-item": EvidenceItem,

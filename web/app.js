@@ -6,8 +6,8 @@ import { showResult } from "./verdict.js";
 /** @typedef {{access_token: string, user: User}} Session */
 /** @typedef {{run_id: string}} StartedRun */
 /** @typedef {{kind: string, message: string, agent?: string | null, tool?: string | null, sequence?: number}} RunEvent */
-/** @typedef {"queued" | "running" | "waiting_for_approval" | "completed" | "failed" | "cancelled"} RunStatus */
-/** @typedef {{status: RunStatus, spent_usd?: number, pending_cost_usd?: number}} RunState */
+/** @typedef {"queued" | "running" | "waiting_for_answer" | "waiting_for_approval" | "completed" | "failed" | "cancelled"} RunStatus */
+/** @typedef {{status: RunStatus, spent_usd?: number, pending_cost_usd?: number, clarification_question?: string | null}} RunState */
 /** @typedef {import("./verdict.js").Verdict} Verdict */
 /** @typedef {import("./verdict.js").RunResult} RunResult */
 /** @typedef {StartedRun & RunState & {kind: RunKind, events: RunEvent[], verdict?: Verdict | null, result?: RunResult | null}} RunSnapshot */
@@ -34,6 +34,10 @@ const result = requiredElement("result", window.HTMLElement);
 const authStatus = requiredElement("auth-status", window.HTMLElement);
 const approvalControls = requiredElement("approval-controls", window.HTMLElement);
 const approvalCost = requiredElement("approval-cost", window.HTMLElement);
+const clarificationForm = requiredElement("clarification-form", window.HTMLFormElement);
+const clarificationQuestion = requiredElement("clarification-question", window.HTMLElement);
+const answerAudience = requiredElement("answer-audience", window.HTMLInputElement);
+const answerProblem = requiredElement("answer-problem", window.HTMLInputElement);
 const userId = requiredElement("user-id", window.HTMLInputElement);
 const skills = requiredElement("skills", window.HTMLInputElement);
 const hours = requiredElement("hours", window.HTMLInputElement);
@@ -114,6 +118,9 @@ function showState(state) {
   const waiting = state.status === "waiting_for_approval";
   approvalControls.hidden = !waiting;
   approvalCost.textContent = waiting ? `Estimated cost: $${Number(state.pending_cost_usd ?? 0).toFixed(2)}` : "";
+  const question = state.status === "waiting_for_answer" ? state.clarification_question : null;
+  clarificationForm.hidden = !question;
+  clarificationQuestion.textContent = question ?? "";
 }
 
 /** @param {RunSnapshot} run */
@@ -143,6 +150,8 @@ async function start(kind) {
   status.textContent = "Starting";
   spend.hidden = true;
   approvalControls.hidden = true;
+  clarificationForm.hidden = true;
+  clarificationForm.reset();
   activeRunId = null;
   events.replaceChildren();
   result.textContent = "Submitting request…";
@@ -184,6 +193,9 @@ function followEvents(runId) {
     if (state.status === "running") result.textContent = "The run is in progress.";
     if (state.status === "waiting_for_approval") {
       result.textContent = "The run is waiting for your decision on deep search.";
+    }
+    if (state.status === "waiting_for_answer") {
+      result.textContent = "Add the missing context to continue validation.";
     }
   });
   const finish = async () => {
@@ -250,11 +262,31 @@ async function poll(runId) {
     const run = /** @type {RunSnapshot} */ (await request(`/runs/${runId}`));
     if (activeRunId !== runId) return;
     showRun(run);
-    if (["waiting_for_approval", "completed", "failed", "cancelled"].includes(run.status)) return;
+    if (["waiting_for_answer", "waiting_for_approval", "completed", "failed", "cancelled"].includes(run.status)) return;
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   if (activeRunId === runId) status.textContent = "Timeout";
 }
+
+clarificationForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const runId = activeRunId;
+  const button = clarificationForm.querySelector("button");
+  if (!runId || !button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const run = /** @type {RunSnapshot} */ (await request(`/runs/${runId}/answer`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ audience: answerAudience.value.trim(), problem: answerProblem.value.trim() }),
+    }));
+    if (activeRunId === runId && !stream) showRun(run);
+  } catch (error) {
+    if (activeRunId === runId) result.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 form.querySelectorAll("button").forEach((button) => {
   const { kind } = button.dataset;

@@ -17,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
     ApprovalRequest,
+    ClarificationAnswer,
     DiscoverRequest,
     HealthResponse,
     LoginRequest,
@@ -34,6 +35,7 @@ from schemas import (
 from schemas.version import CONTRACT_VERSION
 from services.gateway.src.internal import (
     AgentOpsClient,
+    ClarificationConflict,
     InternalServiceError,
     OrchestrationClient,
     RunRequest,
@@ -208,7 +210,9 @@ async def _live_events(initial: RunStatusResponse, cursor: int) -> AsyncIterator
             if event.sequence > cursor:
                 yield _event_frame(event)
                 cursor = event.sequence
-        state = current.model_dump_json(include={"status", "spent_usd", "pending_cost_usd"})
+        state = current.model_dump_json(
+            include={"status", "spent_usd", "pending_cost_usd", "clarification_question"}
+        )
         if state != previous_state:
             yield f"event: run_state\ndata: {state}\n\n"
             previous_state = state
@@ -221,7 +225,8 @@ async def _live_events(initial: RunStatusResponse, cursor: int) -> AsyncIterator
         if now - heartbeat >= 10:
             yield ": keep-alive\n\n"
             heartbeat = now
-        await asyncio.sleep(1 if current.status == RunStatus.WAITING_FOR_APPROVAL else 0.25)
+        waiting = current.status in {RunStatus.WAITING_FOR_APPROVAL, RunStatus.WAITING_FOR_ANSWER}
+        await asyncio.sleep(1 if waiting else 0.25)
         try:
             current = await asyncio.to_thread(runs.status, initial.run_id)
         except (InternalServiceError, SQLAlchemyError, ValidationError):
@@ -245,6 +250,19 @@ def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
     except ApprovalConflict as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for approval"
+        ) from exc
+    if snapshot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    return snapshot
+
+
+@app.post("/runs/{run_id}/answer", response_model=RunStatusResponse)
+def answer_run(run_id: str, request: ClarificationAnswer) -> RunStatusResponse:
+    try:
+        snapshot = runs.answer(run_id, request)
+    except ClarificationConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for an answer"
         ) from exc
     if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")

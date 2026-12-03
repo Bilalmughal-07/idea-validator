@@ -13,13 +13,16 @@ from sqlalchemy import update
 
 from schemas import (
     ApprovalRequest,
+    ClarificationAnswer,
     DiscoverRequest,
     EvidenceItem,
     RunKind,
     RunStatus,
     RunStatusResponse,
+    ValidateRequest,
 )
 from services.gateway.src import runs
+from services.gateway.src.internal import ClarificationConflict
 from services.gateway.src.pipeline import GatewayPipeline, PipelineDependencies
 from services.gateway.src.runs import ApprovalConflict, RunLifecycle
 from services.profile.src.db import build_engine, build_session_factory, init_database
@@ -197,3 +200,41 @@ def test_trace_read_does_not_depend_on_the_request_schema(database_url: str) -> 
         assert repository.trace("unknown-run-id") is None
     finally:
         engine.dispose()
+
+
+def test_two_replicas_cannot_both_answer_a_clarification(database_url: str) -> None:
+    first_engine = build_engine(database_url)
+    second_engine = build_engine(database_url)
+    first = RunLifecycle(SqlRunRepository(build_session_factory(first_engine)))
+    second = RunLifecycle(SqlRunRepository(build_session_factory(second_engine)))
+    try:
+        started = first.start(
+            RunKind.VALIDATE, ValidateRequest.model_validate({**payload(), "idea": "An app"})
+        )
+        assert started.status == RunStatus.WAITING_FOR_ANSWER
+        race = Barrier(2, timeout=10)
+
+        def answer(lifecycle: RunLifecycle, audience: str) -> bool:
+            race.wait()
+            try:
+                result = lifecycle.answer(
+                    started.run_id,
+                    ClarificationAnswer(audience=audience, problem="plan classes around shifts"),
+                )
+            except ClarificationConflict:
+                return False
+            assert result is not None and result.status == RunStatus.COMPLETED
+            return True
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            a = executor.submit(answer, first, "part-time students")
+            b = executor.submit(answer, second, "working teachers")
+            assert sorted([a.result(), b.result()]) == [False, True]
+        final = second.get(started.run_id)
+        assert final is not None and final.clarification is not None
+        assert final.snapshot.result is not None
+        assert final.clarification.audience in final.snapshot.result.query
+        assert first.get(started.run_id) == final
+    finally:
+        first_engine.dispose()
+        second_engine.dispose()

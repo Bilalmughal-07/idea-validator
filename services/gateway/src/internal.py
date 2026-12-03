@@ -10,6 +10,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from schemas import (
     ApprovalRequest,
+    ClarificationAnswer,
     DiscoverRequest,
     RunKind,
     RunStartedResponse,
@@ -26,6 +27,10 @@ type RunRequest = DiscoverRequest | ValidateRequest
 
 class ApprovalConflict(RuntimeError):
     """The approval checkpoint was already consumed or is no longer waiting."""
+
+
+class ClarificationConflict(RuntimeError):
+    """The run has no pending clarification or an answer was already accepted."""
 
 
 class InternalServiceError(RuntimeError):
@@ -56,6 +61,8 @@ class ModuleHttp:
                 return None
             if response.status_code == 409 and path.endswith("/approve"):
                 raise ApprovalConflict
+            if response.status_code == 409 and path.endswith("/answer"):
+                raise ClarificationConflict
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
@@ -79,6 +86,10 @@ class OrchestrationClient(ModuleHttp):
 
     def approve(self, run_id: str, approval: ApprovalRequest) -> RunStatusResponse | None:
         data = self.request("POST", f"{_run_path(run_id)}/approve", approval, allow_missing=True)
+        return RunStatusResponse.model_validate(data) if data is not None else None
+
+    def answer(self, run_id: str, answer: ClarificationAnswer) -> RunStatusResponse | None:
+        data = self.request("POST", f"{_run_path(run_id)}/answer", answer, allow_missing=True)
         return RunStatusResponse.model_validate(data) if data is not None else None
 
 
