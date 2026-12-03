@@ -1,0 +1,116 @@
+"""Verify CI/CD delivery contracts without claiming live pipeline execution."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml  # type: ignore[import-untyped]
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_WORKFLOW = ROOT / ".github" / "workflows" / "quality.yml"
+DEFAULT_JENKINSFILE = ROOT / "Jenkinsfile"
+REQUIRED_SERVICES = {"gateway", "profile", "collection", "retrieval", "guardrails", "agents"}
+
+
+def verify_delivery(
+    workflow_path: Path = DEFAULT_WORKFLOW, jenkinsfile_path: Path = DEFAULT_JENKINSFILE
+) -> dict[str, Any]:
+    workflow_text = workflow_path.read_text(encoding="utf-8")
+    workflow = yaml.safe_load(workflow_text)
+    jenkinsfile = jenkinsfile_path.read_text(encoding="utf-8")
+    checks = {
+        "pull_request_trigger": (
+            "pull_request:" in workflow_text or "pull_request\n" in workflow_text
+        ),
+        "main_push_trigger": "branches: [main]" in workflow_text,
+        "python_quality_job": _has_job(workflow, "python-quality"),
+        "python_quality_commands": _contains_all(
+            workflow_text,
+            (
+                "python -m ruff check .",
+                "python -m mypy schemas services scripts",
+                "python -m pytest -q",
+                "python -m scripts.export_schemas",
+                "python scripts/verify_docs.py",
+                "python scripts/verify_cluster.py --manifest-only",
+                "python -m scripts.evaluate_retrieval",
+            ),
+        ),
+        "six_service_matrix": _service_matrix_is_complete(workflow),
+        "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
+        "trivy_fails_closed": 'exit-code: "1"' in workflow_text,
+        "jenkins_validate": _stage_present(jenkinsfile, "Validate"),
+        "jenkins_build": _stage_present(jenkinsfile, "Build"),
+        "jenkins_scan": _stage_present(jenkinsfile, "Scan") and "trivy image" in jenkinsfile,
+        "jenkins_push_is_gated": "PUSH_IMAGES" in jenkinsfile and "withCredentials" in jenkinsfile,
+        "jenkins_deploy": _stage_present(jenkinsfile, "Deploy")
+        and "kubectl apply -f k8s/" in jenkinsfile,
+        "jenkins_smoke": _stage_present(jenkinsfile, "Smoke") and "curl --fail" in jenkinsfile,
+        "jenkins_nightly": _stage_present(jenkinsfile, "Nightly evaluation")
+        and "TimerTrigger" in jenkinsfile,
+        "jenkins_rollback": "rollout undo deployment/gateway" in jenkinsfile,
+    }
+    missing = sorted(name for name, passed in checks.items() if not passed)
+    return {
+        "mode": "structural",
+        "live_runs_verified": False,
+        "workflow": _display_path(workflow_path),
+        "jenkinsfile": _display_path(jenkinsfile_path),
+        "checks": checks,
+        "missing_checks": missing,
+        "passed": not missing,
+    }
+
+
+def _has_job(workflow: Any, name: str) -> bool:
+    return (
+        isinstance(workflow, dict)
+        and isinstance(workflow.get("jobs"), dict)
+        and name in workflow["jobs"]
+    )
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _service_matrix_is_complete(workflow: Any) -> bool:
+    if not _has_job(workflow, "container-build-and-scan"):
+        return False
+    job = workflow["jobs"]["container-build-and-scan"]
+    services = job.get("strategy", {}).get("matrix", {}).get("service", [])
+    return set(services) == REQUIRED_SERVICES
+
+
+def _contains_all(text: str, fragments: tuple[str, ...]) -> bool:
+    return all(fragment in text for fragment in fragments)
+
+
+def _stage_present(jenkinsfile: str, stage: str) -> bool:
+    return re.search(rf"stage\(['\"]{re.escape(stage)}['\"]\)", jenkinsfile) is not None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workflow", type=Path, default=DEFAULT_WORKFLOW)
+    parser.add_argument("--jenkinsfile", type=Path, default=DEFAULT_JENKINSFILE)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    report = verify_delivery(args.workflow, args.jenkinsfile)
+    payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(payload, encoding="utf-8")
+    print(payload, end="")
+    return int(not report["passed"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

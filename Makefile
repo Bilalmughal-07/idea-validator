@@ -1,4 +1,4 @@
-.PHONY: doctor verify schema-export setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
+.PHONY: doctor verify schema-export verify-cluster verify-delivery verify-network-policy verify-rollout-policy collect-corpus audit-corpus build-index-manifest build-trend-report setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 PYTHON ?= python
 
@@ -10,6 +10,30 @@ verify:
 
 schema-export:
 	python -m scripts.export_schemas
+
+verify-cluster:
+	$(PYTHON) scripts/verify_cluster.py --manifest-only
+
+verify-delivery:
+	$(PYTHON) scripts/verify_delivery.py
+
+verify-network-policy:
+	$(PYTHON) scripts/verify_network_policy.py
+
+verify-rollout-policy:
+	$(PYTHON) scripts/verify_rollout_policy.py
+
+collect-corpus:
+	$(PYTHON) -m scripts.collect_corpus --target 1500
+
+audit-corpus:
+	$(PYTHON) -m scripts.audit_corpus data/local/corpus/cards.jsonl --report data/local/corpus/audit.json
+
+build-index-manifest:
+	$(PYTHON) -m scripts.build_index_manifest data/local/corpus/cards.jsonl --output data/local/corpus/index-manifest.json
+
+build-trend-report:
+	$(PYTHON) -m scripts.build_trend_report data/local/corpus/cards.jsonl --output data/local/corpus/trend-report.json
 
 setup:
 	python scripts/doctor.py
@@ -23,19 +47,21 @@ lint:
 	$(PYTHON) -m ruff check .
 
 typecheck:
-	$(PYTHON) -m mypy schemas services/profile scripts
+	$(PYTHON) -m mypy schemas services scripts
 
 test:
 	$(PYTHON) -m pytest -q
 
 test-integration:
-	$(PYTHON) -m pytest -q tests/profile tests/gateway
+	$(PYTHON) -m pytest -q tests/profile tests/gateway tests/collection tests/retrieval tests/guardrails tests/agents
 
 build:
 	docker build --file services/gateway/Dockerfile --tag idea-validator-gateway:local .
 	docker build --file services/profile/Dockerfile --tag idea-validator-profile:local .
 	docker build --file services/collection/Dockerfile --tag idea-validator-collection:local .
 	docker build --file services/retrieval/Dockerfile --tag idea-validator-retrieval:local .
+	docker build --file services/guardrails/Dockerfile --tag idea-validator-guardrails:local .
+	docker build --file services/agents/Dockerfile --tag idea-validator-agents:local .
 
 eval-rag:
 	$(PYTHON) -m scripts.evaluate_retrieval

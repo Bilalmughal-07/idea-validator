@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,6 +18,9 @@ REPORT_FILE = ROOT / "eval" / "retrieval" / "baseline.json"
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, default=REPORT_FILE)
+    args = parser.parse_args()
     cases = load_cases(QUERY_FILE)
     terms = sorted({term for case in cases for term in case.expected_terms})
     service = CardIngestionService(chunk_size=5_000)
@@ -34,7 +38,8 @@ def main() -> int:
         ]
     )
     report = evaluate_retrieval(HybridRetriever(service.store), cases)
-    REPORT_FILE.write_text(
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(
         json.dumps(report.as_dict(), indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )

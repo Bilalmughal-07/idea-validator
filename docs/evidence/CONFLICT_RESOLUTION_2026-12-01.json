@@ -1,0 +1,13 @@
+{
+  "observed_at": "2026-12-01",
+  "repository": "Bilalmughal-07/idea-validator",
+  "base_branch": "codex/bilal-conflict-base",
+  "head_branch": "workflow-github-state",
+  "pull_request": 79,
+  "conflict_file": "harness/VERIFICATION_MATRIX.md",
+  "conflict_observed": true,
+  "resolution_method": "merge base branch into PR head and resolve the documentation line",
+  "self_approval": false,
+  "resolved": true,
+  "evidence_scope": "local Git merge output and final PR mergeability readback"
+}

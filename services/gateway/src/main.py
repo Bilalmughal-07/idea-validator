@@ -1,80 +1,53 @@
-"""M1 gateway contract skeleton.
-
-This phase provides real run lifecycle behavior and the public contract surface. Auth, persistence,
-orchestration and verdict computation are intentionally separate Phase 2/3 tasks.
-"""
+"""Public gateway for bounded, evidence-backed Discover and Validate runs."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, Header, HTTPException, Request, status
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
+    ApprovalRequest,
     DiscoverRequest,
     HealthResponse,
+    LoginRequest,
+    ProfileUpdateRequest,
+    RegisterRequest,
     RunEvent,
-    RunEventKind,
     RunKind,
     RunStartedResponse,
-    RunStatus,
     RunStatusResponse,
+    StudentProfile,
+    TokenResponse,
     ValidateRequest,
 )
 from schemas.version import CONTRACT_VERSION
+from services.gateway.src.profile import (
+    ProfileClient,
+    ProfileGatewayError,
+    default_profile_client,
+)
+from services.gateway.src.runs import ApprovalConflict, default_run_lifecycle
 
 SERVICE_VERSION = "0.1.0"
 
 
-@dataclass
-class StoredRun:
-    started: RunStartedResponse
-    events: list[RunEvent] = field(default_factory=list)
-
-    def status(self) -> RunStatus:
-        if self.events and self.events[-1].kind == RunEventKind.RUN_FAILED:
-            return RunStatus.FAILED
-        if self.events and self.events[-1].kind == RunEventKind.RUN_COMPLETED:
-            return RunStatus.COMPLETED
-        return RunStatus.RUNNING
-
-
-class InMemoryRunStore:
-    """Replaceable boundary for M2 persistence; useful for contract/component tests."""
-
-    def __init__(self) -> None:
-        self._runs: dict[str, StoredRun] = {}
-
-    def create(self, kind: RunKind) -> StoredRun:
-        started = RunStartedResponse(kind=kind, status=RunStatus.QUEUED)
-        run = StoredRun(started=started)
-        run.events.append(
-            RunEvent(
-                sequence=1,
-                run_id=started.run_id,
-                kind=RunEventKind.RUN_STARTED,
-                message=f"{kind.value} run accepted by gateway",
-                agent="gateway",
-            )
-        )
-        self._runs[started.run_id] = run
-        return run
-
-    def get(self, run_id: str) -> StoredRun | None:
-        return self._runs.get(run_id)
-
-    def snapshot(self, run: StoredRun) -> RunStatusResponse:
-        return RunStatusResponse(
-            run_id=run.started.run_id,
-            kind=run.started.kind,
-            status=run.status(),
-            events=run.events,
-        )
-
-
-store = InMemoryRunStore()
+runs = default_run_lifecycle()
+profile_client: ProfileClient = default_profile_client()
 app = FastAPI(title="Idea Validator Gateway", version=SERVICE_VERSION)
+WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
+if WEB_ROOT.exists():
+    app.mount("/ui", StaticFiles(directory=WEB_ROOT, html=True), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def homepage() -> FileResponse:
+    return FileResponse(WEB_ROOT / "index.html")
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -84,46 +57,140 @@ def health() -> HealthResponse:
 
 @app.get("/ready", response_model=HealthResponse)
 def ready() -> HealthResponse:
+    runs.repository.check()
     return HealthResponse(service="gateway", status="ready", version=SERVICE_VERSION)
 
 
-def _start_run(kind: RunKind, request: Any) -> RunStartedResponse:
-    # Model validation occurs before this function. The request is retained only to make the
-    # future M2/M3 handoff explicit; no user input is silently discarded by the API contract.
-    _ = request
-    return store.create(kind).started
+@app.exception_handler(SQLAlchemyError)
+def run_database_unavailable(_: Request, __: Exception) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "run storage is unavailable"})
+
+
+def _profile_error(exc: ProfileGatewayError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
+
+
+@app.post("/auth/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def register(request: RegisterRequest) -> TokenResponse:
+    try:
+        return profile_client.register(request)
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+
+
+@app.post("/auth/login", response_model=TokenResponse)
+def login(request: LoginRequest) -> TokenResponse:
+    try:
+        return profile_client.login(request)
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+
+
+def _bearer_token(authorization: str | None) -> str:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authentication required",
+        )
+    token = authorization[7:].strip()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="authentication required",
+        )
+    return token
+
+
+@app.get("/profile", response_model=StudentProfile)
+def get_profile(authorization: str | None = Header(default=None)) -> StudentProfile:
+    try:
+        return profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+
+
+@app.put("/profile", response_model=StudentProfile)
+def update_profile(
+    request: ProfileUpdateRequest,
+    authorization: str | None = Header(default=None),
+) -> StudentProfile:
+    try:
+        return profile_client.update_profile(_bearer_token(authorization), request)
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
 
 
 @app.post("/discover", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
 def discover(request: DiscoverRequest) -> RunStartedResponse:
-    return _start_run(RunKind.DISCOVER, request)
+    return runs.start(RunKind.DISCOVER, request)
 
 
 @app.post("/validate", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
 def validate(request: ValidateRequest) -> RunStartedResponse:
-    return _start_run(RunKind.VALIDATE, request)
+    return runs.start(RunKind.VALIDATE, request)
 
 
 @app.get("/runs/{run_id}", response_model=RunStatusResponse)
 def get_run(run_id: str) -> RunStatusResponse:
-    run = store.get(run_id)
+    run = runs.get(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    return store.snapshot(run)
+    return run.snapshot
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
-def get_run_events(run_id: str) -> list[RunEvent]:
-    run = store.get(run_id)
+def get_run_events(run_id: str, request: Request) -> list[RunEvent] | StreamingResponse:
+    run = runs.get(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    return run.events
+    if "text/event-stream" in request.headers.get("accept", ""):
+        return StreamingResponse(
+            _event_stream(run.snapshot.events),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+    return run.snapshot.events
+
+
+def _event_stream(events: list[RunEvent]) -> Iterator[str]:
+    for event in events:
+        payload = event.model_dump_json()
+        yield f"event: run_event\ndata: {payload}\n\n"
+    yield "event: end\ndata: {}\n\n"
+
+
+@app.get("/runs/{run_id}/trace")
+def get_run_trace(run_id: str) -> list[dict[str, Any]]:
+    run = runs.get(run_id)
+    if run is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    return [record.model_dump(mode="json") for record in run.trace]
+
+
+@app.post("/runs/{run_id}/approve", response_model=RunStatusResponse)
+def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
+    """Resume a budget-paused deep search only after an explicit user decision."""
+
+    try:
+        snapshot = runs.approve(run_id, request)
+    except ApprovalConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for approval"
+        ) from exc
+    if snapshot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    return snapshot
 
 
 @app.get("/metrics")
-def metrics() -> dict[str, int | str]:
+def metrics() -> dict[str, int | float | str]:
+    totals = runs.repository.totals()
     return {
         "service": "gateway",
         "contract_version": CONTRACT_VERSION,
-        "runs_created": len(store._runs),
+        "runs_created": totals.runs_created,
+        "trace_steps": totals.trace_steps,
+        "trace_cost_usd": round(totals.trace_cost_usd, 8),
+        "trace_cache_hits": totals.trace_cache_hits,
+        "trace_errors": totals.trace_errors,
     }
