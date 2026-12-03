@@ -14,6 +14,16 @@
 
 ## Current integration work
 
+- On 2026-12-02, `dev` was created at `2de1b3d` from `main`. The root drafts #78 and #79 were
+  retargeted to `dev`, and dependent drafts #86 and #87 retain their existing bases. The proposed
+  rules now cover both long-lived branches. The owner received HTTP 403 applying the ruleset,
+  and GitHub readback reported both branches unprotected. No merges or approvals were recorded.
+- Bilal's PR #87 (`ci/bilal/frontend-quality-gate`) adds the hosted frontend gate for issue #82.
+  The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
+  production build. GitHub Actions also runs the npm dependency audit. The repository's proposed
+  ruleset lists fourteen quality checks, including ten image scans and the replica test. Run 46584378631 passed
+  the previous eight hosted checks at `82fbbf1`. The integrated workflow now also runs a Compose smoke test against
+  a dedicated retrieval fixture. Hanan is requested for review.
 - Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
   Hanan's #78 and #85 and Bilal's #79 retain their original commits. Hanan's frontend gate is in #83
   and the frontend CI follow-up is Bilal's #82.

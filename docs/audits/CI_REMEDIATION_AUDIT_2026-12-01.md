@@ -1,9 +1,54 @@
 # CI, PR, and contribution remediation audit - 2026-12-01
 
-This record preserves observed GitHub state. It does not convert a local test result into a claim that a
-PR was reviewed, merged, deployed, or accepted.
+This record preserves the initial GitHub audit and subsequent verification results. PR review,
+merge, deployment, and acceptance each require their own evidence.
 
-## Pull request inventory
+## Integration and frontend verification
+
+- Hanan's [integration draft #86](https://github.com/Bilalmughal-07/idea-validator/pull/86)
+  combined the core and platform histories. At `6942988`, all seven hosted jobs passed in
+  [run 46583182589](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46583182589).
+  Local Compose and Kubernetes gateway smoke tests passed. The Kubernetes retrieval Job passed
+  20 cases, the egress probe matched the policy, and rollback retained two healthy gateway replicas.
+- Bilal's [frontend CI draft #87](https://github.com/Bilalmughal-07/idea-validator/pull/87)
+  adds the gate for issue #82. At `82fbbf1`, all eight hosted jobs passed in
+  [run 46584378631](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46584378631).
+  The frontend job ran the lockfile install, lint, strict type checking, two interaction tests,
+  production build, and npm audit. The Python job and all six image build and scan jobs also passed.
+  A local DOM smoke test loaded the actual UI assets served by the rebuilt Compose gateway and
+  exercised registration, profile save and reload, the approval prompt, and decline.
+- Both drafts await peer review. The proposed `main` ruleset lists all eight contexts. Activating it,
+  Jenkins delivery, registry publication, and timer-triggered nightly evaluation are still pending.
+
+## Pull request workflow repair
+
+- Hanan's core and scoring branches now have lint, type checking, test, schema and documentation
+  checks plus build, startup, and security scanning for six core images. All seven jobs passed for
+  [PR #78](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46600394107) and
+  [PR #85](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46600399613).
+  [PR #83](https://github.com/Bilalmughal-07/idea-validator/pull/83) also passed its frontend build,
+  tests and dependency audit, for eight successful checks in total.
+- The 17 older Bilal PRs from #25 through #73 receive the clean-checkout SQLite fix and scanner
+  update on their own branches. All 17 prepared revisions passed local Python tests, lint and the
+  20-query retrieval gate, then passed their hosted checks. PR #40's first repaired retrieval build
+  hit a broken connection during dependency download. Its failed job passed on the second attempt
+  of [run 46601989569](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46601989569)
+  at the same commit. The earlier failure records and branch histories are retained.
+- The original data drafts #14, #18, and #21 now also pass exact-head Python source checks.
+  PR #14 has a documentation merge conflict against the current core base.
+- The integrated workflow adds a required Compose integration check. It runs the gateway with
+  PostgreSQL, Redis and retrieval, loads an explicit test fixture, and checks auth, profile persistence,
+  approval, retrieval citations, verdict, and traces. The test fixture is separate from the live
+  corpus audit. All nine checks passed at `4c38577` in
+  [run 46601991964](https://github.com/Bilalmughal-07/idea-validator/actions/runs/46601991964).
+- Code inspection found that a second decision could change a finished run and a remote scorer
+  could return repeated dimensions or citations absent from the request. Hanan's changes add
+  regression tests and fix both behaviors. PR #86 passed 108 local tests with the fixes, and the
+  integrated CI branch includes the same changes through its updated Hanan base.
+- Both members are listed as reviewers for every path in `CODEOWNERS`. The proposed ruleset
+  requires approval from someone other than the last pusher and dismisses stale approvals.
+
+## Initial pull request inventory
 
 GitHub readback found 28 pull requests: 22 open drafts and 6 closed without merge. No pull request is
 merged. The 20 historical Bilal phase PRs (#14 through #73) remain open drafts, while the active
@@ -37,7 +82,7 @@ then fine-tuning, model comparison, evaluation, and frontend build/tooling remed
 CI/CD, registry, Kubernetes, source collection, and recovery work only when it is independently
 verifiable.
 
-## Known constraints
+## Constraints at the initial audit
 
 - Branch-protection/ruleset activation is blocked by the private-repository plan; the repository carries
   the declarative policy but it is not server-side enforcement.
@@ -47,7 +92,7 @@ verifiable.
   no verified frontend lint, typecheck, component-build, or production-build gate yet.
 - No approval, review, merge, or issue closure is inferred from this audit.
 
-## Next remediation order
+## Remediation order from the initial audit
 
 1. Preserve and review Bilal PR #79 as the green CI correction; do not merge without Hanan's genuine
    review and server-side protection where available.

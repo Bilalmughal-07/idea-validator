@@ -13,6 +13,9 @@ import yaml  # type: ignore[import-untyped]
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKFLOW = ROOT / ".github" / "workflows" / "quality.yml"
 DEFAULT_JENKINSFILE = ROOT / "Jenkinsfile"
+DEFAULT_RULESET = ROOT / ".github" / "rulesets" / "main.json"
+REQUIRED_FRONTEND_COMMANDS = ("npm ci", "npm run check:web", "npm audit --audit-level=low")
+INTEGRATION_AND_RELEASE_BRANCHES = {"dev", "main"}
 REQUIRED_SERVICES = {
     "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
     "orchestration", "scoring", "verdict", "agentops",
@@ -20,16 +23,21 @@ REQUIRED_SERVICES = {
 
 
 def verify_delivery(
-    workflow_path: Path = DEFAULT_WORKFLOW, jenkinsfile_path: Path = DEFAULT_JENKINSFILE
+    workflow_path: Path = DEFAULT_WORKFLOW,
+    jenkinsfile_path: Path = DEFAULT_JENKINSFILE,
+    ruleset_path: Path = DEFAULT_RULESET,
 ) -> dict[str, Any]:
     workflow_text = workflow_path.read_text(encoding="utf-8")
     workflow = yaml.safe_load(workflow_text)
     jenkinsfile = jenkinsfile_path.read_text(encoding="utf-8")
+    ruleset = json.loads(ruleset_path.read_text(encoding="utf-8"))
+    # PyYAML interprets the unquoted GitHub Actions key `on` as a YAML 1.1 boolean.
+    triggers = workflow.get("on", workflow.get(True, {}))
+    pr_events = (triggers.get("pull_request") or {}).get("types", [])
+    push_branches = triggers.get("push", {}).get("branches", [])
     checks = {
-        "pull_request_trigger": (
-            "pull_request:" in workflow_text or "pull_request\n" in workflow_text
-        ),
-        "main_push_trigger": "branches: [main]" in workflow_text,
+        "pull_request_trigger": {"opened", "synchronize", "reopened", "edited"} <= set(pr_events),
+        "main_and_dev_push_trigger": INTEGRATION_AND_RELEASE_BRANCHES <= set(push_branches),
         "python_quality_job": _has_job(workflow, "python-quality"),
         "python_quality_commands": _contains_all(
             workflow_text,
@@ -43,6 +51,13 @@ def verify_delivery(
                 "python -m scripts.evaluate_retrieval",
             ),
         ),
+        "frontend_quality_commands": _frontend_gate_is_complete(workflow),
+        "runtime_integration_smoke": _has_job(workflow, "runtime-integration")
+        and "python -m scripts.smoke_core --base-url http://127.0.0.1:8000" in workflow_text,
+        "runtime_replica_smoke": _has_job(workflow, "runtime-replicas")
+        and "--replica-url http://127.0.0.1:8001" in workflow_text,
+        "main_and_dev_ruleset_scope": _ruleset_protects_both_branches(ruleset),
+        "main_and_dev_require_quality_checks": _required_status_checks_are_complete(ruleset),
         "application_image_matrix": _service_matrix_is_complete(workflow),
         "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
         "trivy_fails_closed": 'exit-code: "1"' in workflow_text,
@@ -92,6 +107,46 @@ def _service_matrix_is_complete(workflow: Any) -> bool:
     return set(services) == REQUIRED_SERVICES
 
 
+def _frontend_gate_is_complete(workflow: Any) -> bool:
+    if not _has_job(workflow, "frontend-quality"):
+        return False
+    job = workflow["jobs"]["frontend-quality"]
+    if "if" in job or job.get("continue-on-error", False):
+        return False
+    commands = tuple(step["run"] for step in job.get("steps", []) if "run" in step)
+    if commands != REQUIRED_FRONTEND_COMMANDS:
+        return False
+    return all(
+        "if" not in step and not step.get("continue-on-error", False)
+        for step in job.get("steps", [])
+    )
+
+
+def _required_status_checks_are_complete(ruleset: dict[str, Any]) -> bool:
+    expected = {"python-quality", "frontend-quality", "runtime-integration", "runtime-replicas"} | {
+        f"container-build-and-scan ({service})" for service in REQUIRED_SERVICES
+    }
+    for rule in ruleset.get("rules", []):
+        if rule.get("type") == "required_status_checks":
+            params = rule.get("parameters", {})
+            contexts = {check["context"] for check in params.get("required_status_checks", [])}
+            strict = params.get("strict_required_status_checks_policy") is True
+            return expected <= contexts and strict
+    return False
+
+
+def _ruleset_protects_both_branches(ruleset: dict[str, Any]) -> bool:
+    refs = ruleset.get("conditions", {}).get("ref_name", {})
+    expected = {f"refs/heads/{branch}" for branch in INTEGRATION_AND_RELEASE_BRANCHES}
+    return (
+        ruleset.get("target") == "branch"
+        and ruleset.get("enforcement") == "active"
+        and set(refs.get("include", [])) == expected
+        and refs.get("exclude") == []
+        and ruleset.get("bypass_actors") == []
+    )
+
+
 def _contains_all(text: str, fragments: tuple[str, ...]) -> bool:
     return all(fragment in text for fragment in fragments)
 
@@ -104,9 +159,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workflow", type=Path, default=DEFAULT_WORKFLOW)
     parser.add_argument("--jenkinsfile", type=Path, default=DEFAULT_JENKINSFILE)
+    parser.add_argument("--ruleset", type=Path, default=DEFAULT_RULESET)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    report = verify_delivery(args.workflow, args.jenkinsfile)
+    report = verify_delivery(args.workflow, args.jenkinsfile, args.ruleset)
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

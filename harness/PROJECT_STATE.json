@@ -12,12 +12,13 @@
     "url": "https://github.com/Bilalmughal-07/idea-validator.git",
     "visibility": "private",
     "default_branch": "main",
+    "integration_branch": "dev",
     "intended_default_branch": "main",
-    "remote_state": "Hanan PR #78 and Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73 and consolidated #79 are open as drafts; PR #78 is Hanan-authored and all Bilal PRs are Bilal-authored; replacement PRs #77 and #76 remain closed after professional branch renames",
+    "remote_state": "Dev was created at the main requirements baseline 2de1b3d. PRs #78 and #79 target dev. PRs #86 and #87 retain their stacked bases. The private-repository plan prevents ruleset enforcement on both dev and main.",
     "local_branch_at_baseline": "workflow-github-state",
-    "current_head": "e59ac2b",
-    "active_issue": 74,
-    "active_pull_request": 79
+    "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
+    "active_issue": 82,
+    "active_pull_request": 87
   },
   "members": [
     {
@@ -56,24 +57,27 @@
     "M12: Bilal evidence-backed challenge API and adjustments",
     "M14: Bilal structural CI/CD delivery verifier and evidence",
     "M14/K8S-002: Bilal NetworkPolicy egress-scope verifier and evidence",
-    "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence"
-    ,"GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution"
+    "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
+    "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
+    "M3/M9/M13: Hanan orchestration, scoring, approval and AgenticOps integration",
+    "M10: synthetic dataset starter and remote contract adapter. Human checks and trained artifacts remain pending."
   ],
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
-    "Enable GitHub Pro or make the private repository public, then apply branch protection and required-check configuration"
+    "GitHub returned HTTP 403 when the owner applied the dev/main ruleset. An eligible private-repository plan or an approved visibility change is required. Both branches are unprotected.",
+    "Genuine cross-member reviews and approval remain pending before integration or release merges"
   ],
   "next_tasks": [
     "Obtain Hanan review for consolidated Bilal PR #79",
     "Obtain Bilal review for Hanan PR #78 and keep Hanan-owned follow-up work on the Hanan account",
-    "Run PostgreSQL/Redis integration and frontend evidence for M2",
-    "Choose and document local Kubernetes provider with NetworkPolicy support",
-    "Capture live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes CNI evidence",
-    "Enable GitHub Pro or make the repository public before configuring protected-main checks",
-    "Record Hanan-authored PR and reviewer evidence without using the Bilal session",
-    "Reconcile the traceability matrix with Hanan PR #78 and the consolidated issue set"
+    "Obtain genuine peer review of the integrated runtime and frontend checks in PRs #86 and #87",
+    "Capture live Jenkins scan, commit-tagged registry delivery, staging deployment and nightly evidence",
+    "Activate and verify the dev/main ruleset after the repository becomes eligible",
+    "Merge reviewed changes into dev and open the release PR from dev to main after completing acceptance",
+    "Record combined gateway and platform runtime evidence for issue #7",
+    "Obtain genuine human labels and verify actual model training, serving and comparison"
   ],
-  "last_verified": "2026-12-01",
+  "last_verified": "2026-12-02",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",
@@ -131,6 +135,16 @@
     "Draft PR #78 opened under ranahananshafique for Hanan core work; Bilal requested as reviewer",
     "Replacement PRs #76 and #77 closed after their head branches were renamed; no merge or approval occurred",
     "Hanan PR #78 is open as a draft from ranahananshafique on phase-3-m2-implementation against main with Bilal reviewer requested; its current verification records 40 tests, Ruff and documentation checks",
-    "Both retained implementation PRs #78 and #79 target main, remain drafts, are mergeable, and have cross-review requested"
+    "The local trial integration of #78, #79 and #85 passes 103 Python tests. Five planning and handoff files required conflict resolution.",
+    "Integration PR #86: Compose and Kubernetes gateway smoke passed, along with local Kubernetes egress, retrieval Job and rollback checks.",
+    "Frontend CI PR #87 at 82fbbf1: 104 Python tests passed locally. Hosted run 46584378631 passed all eight jobs including frontend type checking, interaction tests, build and advisory audit.",
+    "Draft PR #78 authored by Hanan with Bilal reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/78",
+    "M3/M13/M9/M10 dataset verification: 44 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
+    "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false",
+    "M10 fallback verification: scoring router reports baseline fallback for missing or failing primary backend",
+    "Gateway/UI verification: auth/profile proxy, session-scoped register/login/profile-save controls, and configured retrieval-to-scoring-to-verdict pipeline pass contract tests; an unconfigured boundary fails closed with INSUFFICIENT_EVIDENCE; Docker and browser-runtime verification remain pending",
+    "PR #78 review follow-up: sensitivity threshold regressions, run migration and PostgreSQL restart/approval-race validation passed. Repeat peer review is pending.",
+    "PR #86 review follow-up: local Compose deployment with separate module services passed the core smoke and a two-gateway, two-orchestrator approval race. Kubernetes runtime and repeat review remain pending.",
+    "PR #87 proposed ruleset now requires the two-replica smoke and all ten application image scans. GitHub plan eligibility remains pending."
   ]
 }
