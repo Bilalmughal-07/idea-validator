@@ -84,3 +84,47 @@ test("deep search shows the approval state and decline does not start a pipeline
     app.restore();
   }
 });
+
+test("login loads the saved profile and saving sends only editable fields", async () => {
+  const account = { user_id: "student_42", email: "student@example.com" };
+  const saved = {
+    user_id: account.user_id,
+    skills: ["Python", "Research"],
+    hours_per_week: 14,
+    weeks_available: 8,
+    team_size: 3,
+    compute: "laptop",
+    goal: "portfolio",
+    interests: ["education"],
+  };
+  const updates = [];
+  const app = await loadApplication(async (path, options = {}) => {
+    if (path === "/auth/login") return response({ access_token: "test-token", user: account });
+    if (path === "/profile" && options.headers.authorization === "Bearer test-token") {
+      if (options.method === "PUT") updates.push(JSON.parse(options.body));
+      return response(saved);
+    }
+    throw new Error(`unexpected request: ${path}`);
+  });
+
+  try {
+    document.querySelector("#email").value = account.email;
+    document.querySelector("#password").value = "test-password-2026";
+    document.querySelector('[data-auth="login"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelector("#user-id").value, account.user_id);
+    assert.equal(document.querySelector("#user-id").readOnly, true);
+    assert.equal(document.querySelector("#skills").value, "Python, Research");
+    assert.equal(document.querySelector("#hours").value, "14");
+
+    document.querySelector("#hours").value = "16";
+    document.querySelector('[data-auth="save-profile"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const { user_id: accountId, ...editable } = saved;
+    assert.equal(accountId, account.user_id);
+    assert.deepEqual(updates, [{ ...editable, hours_per_week: 16 }]);
+    assert.equal(document.querySelector("#auth-status").textContent, "Profile saved");
+  } finally {
+    app.restore();
+  }
+});

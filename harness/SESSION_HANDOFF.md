@@ -1,6 +1,34 @@
 # Session Handoff
 
-## Current authoritative readback (2026-12-01)
+## Verdict review follow-up
+
+- PR #78 now recomputes the hard gates for score perturbations. Tests reproduce both directions
+  across the duplicate threshold and verify the same perturbations are stable without a duplicate.
+- PR #78 now stores run checkpoints through M2 when `RUN_DATABASE_URL` is configured. Applying
+  migration `002_run_states.sql` and running the full suite against local PostgreSQL passed 56
+  tests, including approval resume after restart, a two-repository race and interrupted-run expiry.
+- PR #86 deploys orchestration, scoring, verdict and AgenticOps as separate services. A local Compose
+  run used two gateways and two orchestration processes. One of two concurrent approvals returned
+  HTTP 409 and both gateways returned the identical result and three-entry trace. GitHub Actions
+  now runs the same check and builds and scans all ten application images.
+
+## Current integration work
+
+- Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
+  Hanan's #78 and #85 and Bilal's #79 retain their original commits. Hanan's frontend gate is in #83
+  and the frontend CI follow-up is Bilal's #82.
+- The trial merge required five planning and handoff conflict resolutions. The initial combined
+  Python suite passed 103 tests. See the CI remediation audit for historical failed runs.
+- Reproduce the local runtime check with `python -m scripts.smoke_core --base-url http://127.0.0.1:18432`
+  against a disposable Compose project with `GATEWAY_PORT=18432`. Start `gateway` and its dependencies
+  with `docker compose up --build --wait gateway`, then copy the collected corpus to
+  `/var/lib/idea-validator/corpus/cards.jsonl` in the retrieval container before running the smoke test.
+  Use a niche supported by that snapshot. The test creates a disposable account and prints only a
+  summary of the verdict, citations, score count and trace count.
+- Hanan's approved-cost workflow and event response are covered by component tests. Live streaming,
+  persistent run history, human label checks and trained model evidence remain pending.
+
+## Earlier GitHub readback (2026-12-01)
 
 - `main` is the repository default branch. The private-repository branch-protection request is
   blocked by GitHub's Pro-plan requirement; no protected-main claim is made.
@@ -14,8 +42,8 @@
   #64, #67, #70 and #73 were restored to open draft state after the consolidation pass. Their commits
   remain in the repository history; no merge or approval was performed.
 
-The detailed implementation bullets below are historical evidence for the phase work; current PR state is
-recorded above and no PR may be approved or merged without the cross-member review policy.
+The detailed implementation bullets below record earlier phase work. Each phase requires genuine
+cross-member review before merging.
 
 ## Historical implementation evidence
 

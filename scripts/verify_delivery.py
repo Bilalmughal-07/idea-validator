@@ -13,7 +13,10 @@ import yaml  # type: ignore[import-untyped]
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKFLOW = ROOT / ".github" / "workflows" / "quality.yml"
 DEFAULT_JENKINSFILE = ROOT / "Jenkinsfile"
-REQUIRED_SERVICES = {"gateway", "profile", "collection", "retrieval", "guardrails", "agents"}
+REQUIRED_SERVICES = {
+    "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+    "orchestration", "scoring", "verdict", "agentops",
+}
 
 
 def verify_delivery(
@@ -40,7 +43,7 @@ def verify_delivery(
                 "python -m scripts.evaluate_retrieval",
             ),
         ),
-        "six_service_matrix": _service_matrix_is_complete(workflow),
+        "application_image_matrix": _service_matrix_is_complete(workflow),
         "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
         "trivy_fails_closed": 'exit-code: "1"' in workflow_text,
         "jenkins_validate": _stage_present(jenkinsfile, "Validate"),
