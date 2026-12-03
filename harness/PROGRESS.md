@@ -42,6 +42,9 @@
   Hanan review requested. The live corpus run produced 1,500 cards from Hacker News, GitHub, and
   Dev.to; the audit passed count, source coverage, uniqueness, provenance, stable IDs, and text checks.
   The raw snapshot remains ignored locally for submission archiving.
+- Bilal issues #35 and #36 are open and assigned to Bilal; draft PR #37 is open from Bilal with
+  Hanan review requested. The retrieval index rebuild produced 1,526 chunks, 6,256 keyword terms,
+  and 1,526 deterministic vectors with zero duplicate cards; the 20-query quality gate remains passing.
 
 ## In progress
 
