@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 
@@ -43,6 +44,11 @@ class ApprovalResult:
 
 
 class ClaimChecker:
+    def __init__(self, *, max_evidence_chars: int = 100_000) -> None:
+        if max_evidence_chars < 1:
+            raise ValueError("max_evidence_chars must be positive")
+        self.max_evidence_chars = max_evidence_chars
+
     def check(
         self,
         claim: str,
@@ -59,7 +65,16 @@ class ClaimChecker:
                 missing_terms=(),
                 reason="claim requires existing evidence IDs",
             )
-        corpus = " ".join(evidence[item] for item in evidence_ids).casefold()
+        selected_evidence = [evidence[item] for item in evidence_ids]
+        if any(len(item) > self.max_evidence_chars for item in selected_evidence):
+            return ClaimCheck(
+                claim=claim,
+                supported=False,
+                evidence_ids=evidence_ids,
+                missing_terms=(),
+                reason="cited evidence exceeds the maximum size",
+            )
+        corpus = " ".join(sanitize_untrusted_text(item) for item in selected_evidence).casefold()
         terms = _claim_terms(claim)
         missing = tuple(term for term in terms if term not in corpus)
         if missing:
@@ -81,6 +96,8 @@ class ClaimChecker:
 
 class InputRail:
     def __init__(self, *, max_length: int = 10_000) -> None:
+        if max_length < 1:
+            raise ValueError("max_length must be positive")
         self.max_length = max_length
 
     def validate(self, text: str) -> InputRailResult:
@@ -101,12 +118,12 @@ class InputRail:
 
 class ApprovalGate:
     def __init__(self, *, budget_usd: float) -> None:
-        if budget_usd < 0:
+        if not math.isfinite(budget_usd) or budget_usd < 0:
             raise ValueError("budget_usd must not be negative")
         self.budget_usd = budget_usd
 
     def evaluate(self, estimated_cost_usd: float, *, approved: bool = False) -> ApprovalResult:
-        if estimated_cost_usd < 0:
+        if not math.isfinite(estimated_cost_usd) or estimated_cost_usd < 0:
             raise ValueError("estimated_cost_usd must not be negative")
         if estimated_cost_usd <= self.budget_usd:
             return ApprovalResult(False, True, "within configured budget")

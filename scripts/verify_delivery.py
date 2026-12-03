@@ -44,6 +44,7 @@ def verify_delivery(
                 "python -m pytest -q",
                 "python -m scripts.export_schemas",
                 "python scripts/verify_docs.py",
+                "python scripts/verify_docker.py",
                 "python scripts/verify_cluster.py --manifest-only",
                 "python -m scripts.evaluate_retrieval",
             ),
