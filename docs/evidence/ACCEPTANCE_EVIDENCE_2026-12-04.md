@@ -34,6 +34,10 @@ and matches bounded common inflections. The regression suite covers these behavi
   succeeded, recovery succeeded, and post-rollback gateway smoke passed.
 - HPA evidence passed under temporary in-namespace load: CPU reached 129–195%,
   desired replicas moved from 2 to 4 and then 5, and the load pods were deleted.
+- A one-off Job created from the suspended retrieval CronJob ran against the current
+  PVC-backed snapshot and reported `retrieval cases=20 passed=20 quality_gate=True`.
+  This is recorded in `nightly-evaluation-live-2026-12-04.json`; it is not claimed as
+  an automatic nightly trigger because the CronJob remains suspended.
 
 Evidence files:
 
@@ -48,10 +52,10 @@ Evidence files:
   HTTPS passed, but a non-collection probe also reached `https://example.com`.
   Therefore live NetworkPolicy denial is **not verified**; a policy-enforcing CNI
   is still required.
-- Structural Jenkins and scheduled-evaluation contracts pass, but the live cluster's
-  existing retrieval CronJob is an older suspended deployment using a historical
-  image and does not include the current `--input` argument. No live nightly result
-  is claimed from it.
+- Structural Jenkins and scheduled-evaluation contracts pass. The live retrieval
+  CronJob remains suspended, but its current one-off PVC-backed evaluation passed
+  20/20. Automatic nightly scheduling and Jenkins-triggered evaluation remain
+  unverified.
 - No `jenkins` or `trivy` executable is available locally. Hosted Jenkins execution,
   registry publication, hosted scan evidence, staging deployment, and rollback
   evidence remain unverified.

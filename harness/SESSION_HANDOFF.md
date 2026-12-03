@@ -16,9 +16,10 @@
   then 5 replicas; the load pods were deleted afterward.
 - The live NetworkPolicy probe failed only the non-collection public-denial assertion because the
   Docker Desktop cluster uses `kindnet`. Do not mark CNI enforcement verified.
-- Hosted Jenkins/registry/Trivy evidence remains unavailable. The existing live retrieval CronJob
-  is suspended and stale; it must be updated to the current image and `--input` PVC contract before
-  a current nightly result can be claimed. No screenshots or human-signature evidence is claimed.
+- Hosted Jenkins/registry/Trivy evidence remains unavailable. The suspended live retrieval CronJob
+  was patched to the current image and `--input` PVC contract; a one-off Job created from it passed
+  the refreshed 20/20 evaluation. Automatic nightly scheduling remains unverified. No screenshots
+  or human-signature evidence is claimed.
 
 ## Dependency stack merged, 2026-12-03
 

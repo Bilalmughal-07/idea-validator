@@ -1,0 +1,18 @@
+{
+  "mode": "live-one-off-from-suspended-cronjob",
+  "namespace": "idea-validator",
+  "cronjob": "retrieval-evaluation",
+  "job": "retrieval-evaluation-acceptance-20261204",
+  "image": "idea-validator-retrieval:ci",
+  "input": "/var/lib/idea-validator/corpus/acceptance-refresh-v2.jsonl",
+  "input_sha256": "34ecd9816bb443d712e5110d821635f0a7365274027e5926c4d0bdcf3dcb10e4",
+  "report": "/var/lib/idea-validator/eval/acceptance-retrieval-2026-12-04.json",
+  "result": {
+    "total_cases": 20,
+    "passed_cases": 20,
+    "quality_gate": true,
+    "log": "retrieval cases=20 passed=20 quality_gate=True"
+  },
+  "automatic_schedule_verified": false,
+  "executed_on": "2026-12-04"
+}

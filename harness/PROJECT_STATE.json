@@ -124,7 +124,7 @@
       "policy-enforcing CNI",
       "hosted Jenkins and registry run",
       "Trivy execution",
-      "current live nightly CronJob",
+      "automatic nightly CronJob trigger",
       "screenshots and human contribution confirmation"
     ]
   },

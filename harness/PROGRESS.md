@@ -17,6 +17,9 @@
   public HTTPS. The failure is preserved in `network-policy-live-2026-12-04.json`.
 - Structural Jenkins, Docker, delivery, and scheduled-evaluation contracts pass. Hosted Jenkins,
   registry publication, Trivy execution, and a current live nightly CronJob remain unverified.
+- The suspended retrieval CronJob was updated to the current local CI image and verified with a
+  one-off PVC-backed Job: the refreshed snapshot produced 20/20 and `quality_gate=True`. Automatic
+  nightly scheduling remains intentionally unverified while the CronJob is suspended.
 
 ## Current readback, 2026-12-04
 
