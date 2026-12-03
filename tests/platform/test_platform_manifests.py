@@ -28,7 +28,16 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
         documents.extend(load_documents(path))
 
     kinds = {document.get("kind") for document in documents}
-    assert {"Namespace", "ConfigMap", "Secret", "Deployment", "StatefulSet", "Service"} <= kinds
+    assert {
+        "Namespace",
+        "ConfigMap",
+        "Secret",
+        "Deployment",
+        "StatefulSet",
+        "Service",
+        "PersistentVolumeClaim",
+        "CronJob",
+    } <= kinds
     policies = [document for document in documents if document.get("kind") == "NetworkPolicy"]
     assert any(document["metadata"]["name"] == "default-deny-egress" for document in policies)
 
@@ -45,8 +54,16 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
         assert deployment["spec"]["strategy"]["type"] == "RollingUpdate"
         assert deployment["spec"]["revisionHistoryLimit"] == 3
 
-    hpas = [document for document in documents if document.get("kind") == "HorizontalPodAutoscaler"]
+    hpas = [
+        document for document in documents if document.get("kind") == "HorizontalPodAutoscaler"
+    ]
     assert any(document["metadata"]["name"] == "gateway" for document in hpas)
+    jobs = {
+        document["metadata"]["name"]
+        for document in documents
+        if document.get("kind") == "CronJob"
+    }
+    assert {"collection-refresh", "retrieval-evaluation"} <= jobs
 
 
 def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
@@ -73,3 +90,4 @@ def test_cluster_evidence_script_manifest_mode() -> None:
     assert result.returncode == 0, result.stderr
     assert '"gateway_hpa_present": true' in result.stdout
     assert '"rolling_update_complete": true' in result.stdout
+    assert '"scheduled_jobs_present": true' in result.stdout

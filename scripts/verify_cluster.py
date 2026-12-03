@@ -14,7 +14,16 @@ import yaml  # type: ignore[import-untyped]
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_DIR = ROOT / "k8s"
-REQUIRED_KINDS = {"Namespace", "ConfigMap", "Secret", "Deployment", "StatefulSet", "Service"}
+REQUIRED_KINDS = {
+    "Namespace",
+    "ConfigMap",
+    "Secret",
+    "Deployment",
+    "StatefulSet",
+    "Service",
+    "PersistentVolumeClaim",
+    "CronJob",
+}
 REQUIRED_POLICIES = {"default-deny-egress", "allow-dns-and-internal-services"}
 
 
@@ -77,6 +86,11 @@ def manifest_report(documents: list[dict[str, Any]]) -> dict[str, Any]:
         and document["metadata"].get("name") == "gateway"
         for document in documents
     )
+    scheduled_jobs_present = {
+        str(document.get("metadata", {}).get("name", ""))
+        for document in documents
+        if document.get("kind") == "CronJob" and isinstance(document.get("metadata"), dict)
+    } >= {"collection-refresh", "retrieval-evaluation"}
     return {
         "manifest_count": len(documents),
         "kinds": dict(sorted(kinds.items())),
@@ -95,6 +109,7 @@ def manifest_report(documents: list[dict[str, Any]]) -> dict[str, Any]:
         "application_probes_complete": probe_complete,
         "rolling_update_complete": rollout_complete,
         "gateway_hpa_present": hpa_present,
+        "scheduled_jobs_present": scheduled_jobs_present,
     }
 
 
@@ -146,6 +161,7 @@ def main() -> int:
                     "application_probes_complete",
                     "rolling_update_complete",
                     "gateway_hpa_present",
+                    "scheduled_jobs_present",
                 )
             )
         )
