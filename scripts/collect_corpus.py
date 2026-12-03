@@ -1,0 +1,193 @@
+"""Collect a reproducible, policy-constrained public-source JSONL snapshot."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from collections.abc import Callable, Iterable
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx
+
+from services.collection.src.connectors import (
+    ConnectorError,
+    DevToConnector,
+    GitHubConnector,
+    HackerNewsConnector,
+    SourceItem,
+)
+from services.collection.src.ingestion import canonicalize_url, stable_id
+from services.collection.src.policy import PolicyViolation, SourcePolicy
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUTPUT = ROOT / "data" / "local" / "corpus" / "cards.jsonl"
+ALLOWED_HOSTS = frozenset({"hacker-news.firebaseio.com", "api.github.com", "dev.to"})
+GITHUB_QUERIES = (
+    "developer tools",
+    "productivity software",
+    "education technology",
+    "health technology",
+    "climate technology",
+    "financial technology",
+    "small business software",
+    "open source collaboration",
+    "machine learning application",
+    "accessibility technology",
+    "developer experience",
+    "remote work software",
+    "cybersecurity startup",
+    "data engineering tool",
+    "creative technology",
+    "community platform",
+    "agriculture technology",
+    "legal technology",
+    "nonprofit technology",
+    "local commerce software",
+    "public sector technology",
+    "privacy software",
+    "language learning application",
+    "supply chain software",
+    "research software",
+)
+DEVTO_TAGS = (
+    "startup",
+    "productivity",
+    "opensource",
+    "ai",
+    "webdev",
+    "devops",
+    "education",
+    "healthcare",
+    "fintech",
+    "climate",
+    "security",
+    "data",
+    "career",
+    "mobile",
+    "testing",
+    "python",
+    "javascript",
+    "productmanagement",
+    "womenintech",
+    "careerdev",
+    "devchallenge",
+    "discuss",
+)
+
+
+def collect_items(*, target: int, min_interval: float, timeout: float) -> list[SourceItem]:
+    if target < 3:
+        raise ValueError("target must allow at least one card per source")
+    policy = SourcePolicy(
+        allowed_hosts=ALLOWED_HOSTS,
+        min_interval_seconds=min_interval,
+        timeout_seconds=timeout,
+    )
+    hacker_news = HackerNewsConnector(policy=policy)
+    github = GitHubConnector(policy=policy)
+    dev_to = DevToConnector(policy=policy)
+    items: list[SourceItem] = []
+
+    def fetch_hacker_news() -> list[SourceItem]:
+        return hacker_news.fetch_top(limit=min(target, 500))
+
+    items.extend(_attempt(fetch_hacker_news))
+    for query in GITHUB_QUERIES:
+        current_count = len(_deduplicate(items))
+        if current_count >= target:
+            break
+        remaining = target - current_count
+        def fetch_github(query: str = query, remaining: int = remaining) -> list[SourceItem]:
+            return github.search_repositories(query, limit=min(remaining, 100))
+
+        items.extend(_attempt(fetch_github))
+    for tag in DEVTO_TAGS:
+        current_count = len(_deduplicate(items))
+        if current_count >= target:
+            break
+        remaining = target - current_count
+        def fetch_dev_to(tag: str = tag, remaining: int = remaining) -> list[SourceItem]:
+            return dev_to.fetch_articles(tag=tag, limit=min(remaining, 100))
+
+        items.extend(replace(item, niche_tags=(tag,)) for item in _attempt(fetch_dev_to))
+    return _deduplicate(items)
+
+
+def _attempt(fetch: Callable[[], list[SourceItem]], attempts: int = 3) -> list[SourceItem]:
+    for attempt in range(attempts):
+        try:
+            return fetch()
+        except (ConnectorError, PolicyViolation, httpx.HTTPError):
+            if attempt == attempts - 1:
+                return []
+            time.sleep(2**attempt)
+    return []
+
+
+def _count_source(items: Iterable[SourceItem], source: str) -> int:
+    return sum(item.source == source for item in items)
+
+
+def _deduplicate(items: Iterable[SourceItem]) -> list[SourceItem]:
+    seen: set[str] = set()
+    result: list[SourceItem] = []
+    for item in items:
+        canonical_url = canonicalize_url(item.url)
+        if canonical_url in seen or not item.text.strip():
+            continue
+        seen.add(canonical_url)
+        result.append(item)
+    return result
+
+
+def write_snapshot(items: Iterable[SourceItem], output: Path) -> int:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fetched_at = datetime.now(UTC).isoformat()
+    count = 0
+    with output.open("w", encoding="utf-8", newline="\n") as handle:
+        for item in items:
+            canonical_url = canonicalize_url(item.url)
+            record = {
+                "card_id": stable_id(item.source, canonical_url),
+                "source": item.source,
+                "external_id": item.external_id,
+                "title": item.title.strip(),
+                "summary": item.summary.strip(),
+                "url": canonical_url,
+                "text": item.text.strip(),
+                "published_at": item.published_at.isoformat() if item.published_at else None,
+                "niche_tags": list(item.niche_tags),
+                "fetched_at": fetched_at,
+            }
+            handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+            count += 1
+    return count
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", type=int, default=1500)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--min-interval", type=float, default=0.25)
+    parser.add_argument("--timeout", type=float, default=10.0)
+    parser.add_argument("--allow-partial", action="store_true")
+    args = parser.parse_args()
+    items = collect_items(target=args.target, min_interval=args.min_interval, timeout=args.timeout)
+    count = write_snapshot(items, args.output)
+    sources = sorted({item.source for item in items})
+    print(
+        json.dumps(
+            {"cards": count, "sources": sources, "output": str(args.output)}, sort_keys=True
+        )
+    )
+    if count < args.target and not args.allow_partial:
+        print(f"target not reached: collected {count}, required {args.target}")
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

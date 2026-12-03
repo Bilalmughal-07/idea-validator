@@ -41,6 +41,8 @@ existence alone.
 | PLATFORM-005 | Add Jenkins delivery/nightly/rollback | Bilal | Hanan | ci/bilal/jenkins-delivery | PLATFORM-003 | Green/failing/rollback evidence | Implemented but unverified |
 | PLATFORM-006 | Add Kubernetes autoscaler and rollout policy | Bilal | Hanan | devops/bilal/k8s-ops | PLATFORM-003 | HPA/rollout/undo evidence | Implemented but unverified |
 | PLATFORM-007 | Add Kubernetes smoke and evidence collection | Bilal | Hanan | devops/bilal/k8s-ops | PLATFORM-004 | Manifest/live evidence report | Implemented but unverified |
+| DATA-003 | Add reproducible public-source corpus collector | Bilal | Hanan | data/bilal/corpus-collector | M4,M5,M6 | Versioned JSONL snapshot | Implemented but unverified |
+| DATA-004 | Add corpus provenance and quality audit | Bilal | Hanan | data/bilal/corpus-collector | DATA-003 | 1,500-card/3-source audit report | Implemented but unverified |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |

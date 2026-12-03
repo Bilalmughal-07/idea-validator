@@ -38,6 +38,10 @@
 - Kubernetes operations verification passed: 47 pytest tests, Ruff, fresh non-incremental mypy,
   documentation verification, and manifest-only cluster evidence. Local kubectl is blocked by the
   protected kubeconfig; live metrics-server, CNI, rollout, and rollback evidence remain unverified.
+- Bilal issues #32 and #33 are open and assigned to Bilal; draft PR #34 is open from Bilal with
+  Hanan review requested. The live corpus run produced 1,500 cards from Hacker News, GitHub, and
+  Dev.to; the audit passed count, source coverage, uniqueness, provenance, stable IDs, and text checks.
+  The raw snapshot remains ignored locally for submission archiving.
 
 ## In progress
 
