@@ -5,11 +5,12 @@ import { showResult } from "./verdict.js";
 /** @typedef {{user_id: string, email: string}} User */
 /** @typedef {{access_token: string, user: User}} Session */
 /** @typedef {{run_id: string}} StartedRun */
-/** @typedef {{kind: string, message: string, agent?: string | null}} RunEvent */
+/** @typedef {{kind: string, message: string, agent?: string | null, tool?: string | null, sequence?: number}} RunEvent */
 /** @typedef {"queued" | "running" | "waiting_for_approval" | "completed" | "failed" | "cancelled"} RunStatus */
+/** @typedef {{status: RunStatus, spent_usd?: number, pending_cost_usd?: number}} RunState */
 /** @typedef {import("./verdict.js").Verdict} Verdict */
 /** @typedef {import("./verdict.js").RunResult} RunResult */
-/** @typedef {StartedRun & {kind: RunKind, status: RunStatus, events: RunEvent[], pending_cost_usd: number, verdict?: Verdict | null, result?: RunResult | null}} RunSnapshot */
+/** @typedef {StartedRun & RunState & {kind: RunKind, events: RunEvent[], verdict?: Verdict | null, result?: RunResult | null}} RunSnapshot */
 /** @typedef {{skills: string[], hours_per_week: number, weeks_available: number, team_size: number, compute: string, goal: string, interests: string[]}} ProfileFields */
 /** @typedef {Omit<RequestInit, "headers"> & {headers?: Record<string, string>}} ApiOptions */
 
@@ -27,6 +28,7 @@ function requiredElement(id, elementType) {
 
 const form = requiredElement("run-form", window.HTMLFormElement);
 const status = requiredElement("status", window.HTMLElement);
+const spend = requiredElement("run-spend", window.HTMLElement);
 const events = requiredElement("events", window.HTMLElement);
 const result = requiredElement("result", window.HTMLElement);
 const authStatus = requiredElement("auth-status", window.HTMLElement);
@@ -43,6 +45,9 @@ const interests = requiredElement("interests", window.HTMLInputElement);
 let accessToken = "";
 /** @type {string | null} */
 let activeRunId = null;
+let runGeneration = 0;
+/** @type {EventSource | null} */
+let stream = null;
 
 /**
  * @param {string} path
@@ -82,6 +87,7 @@ function payload(kind) {
   const body = {
     profile: { user_id: userId.value.trim(), ...profileFields() },
     deep_search: requiredElement("deep-search", window.HTMLInputElement).checked,
+    live_events: typeof window.EventSource === "function",
   };
   if (kind === "discover") {
     const niche = requiredElement("niche", window.HTMLInputElement).value.trim();
@@ -90,37 +96,55 @@ function payload(kind) {
   return { ...body, idea: requiredElement("idea", window.HTMLTextAreaElement).value.trim() };
 }
 
+/** @param {RunEvent} event */
+function activityItem(event) {
+  const item = document.createElement("li");
+  const subject = [event.agent, event.tool].filter(Boolean).join(" / ");
+  item.textContent = subject ? `${subject} · ${event.message}` : event.message;
+  return item;
+}
+
+/** @param {RunState} state */
+function showState(state) {
+  status.textContent = state.status;
+  spend.hidden = false;
+  spend.textContent = `Spent $${Number(state.spent_usd ?? 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2, maximumFractionDigits: 4,
+  })}`;
+  const waiting = state.status === "waiting_for_approval";
+  approvalControls.hidden = !waiting;
+  approvalCost.textContent = waiting ? `Estimated cost: $${Number(state.pending_cost_usd ?? 0).toFixed(2)}` : "";
+}
+
 /** @param {RunSnapshot} run */
 function showRun(run) {
-  status.textContent = run.status;
-  events.replaceChildren(...run.events.map((event) => {
-    const item = document.createElement("li");
-    item.textContent = `${event.kind}: ${event.message}${event.agent ? ` (${event.agent})` : ""}`;
-    return item;
-  }));
+  showState(run);
+  events.replaceChildren(...run.events.map(activityItem));
   showResult(result, run);
-  activeRunId = run.run_id;
-  const waiting = run.status === "waiting_for_approval";
-  approvalControls.hidden = !waiting;
-  approvalCost.textContent = waiting ? `Estimated cost: $${Number(run.pending_cost_usd).toFixed(2)}` : "";
 }
 
 /** @param {ApprovalDecision} decision */
 async function decideApproval(decision) {
-  if (!activeRunId) return;
-  const run = /** @type {RunSnapshot} */ (await request(`/runs/${activeRunId}/approve`, {
+  const runId = activeRunId;
+  if (!runId) return;
+  const run = /** @type {RunSnapshot} */ (await request(`/runs/${runId}/approve`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ decision }),
   }));
-  showRun(run);
+  if (activeRunId === runId && !stream) showRun(run);
 }
 
 /** @param {RunKind} kind */
 async function start(kind) {
+  const generation = ++runGeneration;
+  stream?.close();
+  stream = null;
   status.textContent = "Starting";
+  spend.hidden = true;
   approvalControls.hidden = true;
   activeRunId = null;
+  events.replaceChildren();
   result.textContent = "Submitting request…";
   try {
     const body = /** @type {StartedRun} */ (await request(`/${kind}`, {
@@ -128,11 +152,56 @@ async function start(kind) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload(kind)),
     }));
-    await poll(body.run_id);
+    if (generation !== runGeneration) return;
+    activeRunId = body.run_id;
+    if (typeof window.EventSource === "function") followEvents(body.run_id);
+    else await poll(body.run_id);
   } catch (error) {
+    if (generation !== runGeneration) return;
     status.textContent = "Error";
     result.textContent = error instanceof Error ? error.message : String(error);
   }
+}
+
+/** @param {string} runId */
+function followEvents(runId) {
+  const source = new window.EventSource(`/runs/${encodeURIComponent(runId)}/events?follow=1`);
+  stream = source;
+  let lastSequence = 0;
+  source.addEventListener("run_event", (message) => {
+    if (stream !== source) return;
+    const data = /** @type {MessageEvent<string>} */ (message).data;
+    const event = /** @type {RunEvent} */ (JSON.parse(data));
+    if (event.sequence && event.sequence <= lastSequence) return;
+    lastSequence = event.sequence ?? lastSequence;
+    events.append(activityItem(event));
+  });
+  source.addEventListener("run_state", (message) => {
+    if (stream !== source) return;
+    const data = /** @type {MessageEvent<string>} */ (message).data;
+    const state = /** @type {RunState} */ (JSON.parse(data));
+    showState(state);
+    if (state.status === "running") result.textContent = "The run is in progress.";
+    if (state.status === "waiting_for_approval") {
+      result.textContent = "The run is waiting for your decision on deep search.";
+    }
+  });
+  const finish = async () => {
+    if (stream !== source) return;
+    source.close();
+    stream = null;
+    try {
+      await poll(runId);
+    } catch (error) {
+      if (activeRunId !== runId) return;
+      status.textContent = "Error";
+      result.textContent = error instanceof Error ? error.message : String(error);
+    }
+  };
+  source.addEventListener("end", finish);
+  source.addEventListener("error", () => {
+    if (source.readyState === window.EventSource.CLOSED) void finish();
+  });
 }
 
 /** @param {"login" | "register"} kind */
@@ -177,13 +246,14 @@ async function saveProfile() {
 
 /** @param {string} runId */
 async function poll(runId) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 120 && activeRunId === runId; attempt += 1) {
     const run = /** @type {RunSnapshot} */ (await request(`/runs/${runId}`));
+    if (activeRunId !== runId) return;
     showRun(run);
     if (["waiting_for_approval", "completed", "failed", "cancelled"].includes(run.status)) return;
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
-  status.textContent = "Timeout";
+  if (activeRunId === runId) status.textContent = "Timeout";
 }
 
 form.querySelectorAll("button").forEach((button) => {

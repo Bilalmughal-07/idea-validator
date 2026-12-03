@@ -14,6 +14,12 @@
 
 ## Current integration work
 
+- Hanan's issue #80 now covers queued runs, live activity and spend, SSE reconnect with event IDs,
+  and approval updates. A regression holds retrieval open while the second run repository reads
+  the saved tool-start event. The Compose smoke also follows one replica while approving on another.
+  The browser showed $0.00 spent before approval and displayed retrieval, scoring and verdict tool
+  starts after approval. AgenticOps reads only the stored trace to keep reads independent of new
+  request fields.
 - Hanan's issue #91 covers Discover ranking and per-candidate verdict details. Regression tests
   show that a later strong hypothesis outranks an earlier weak one, tied results remain stable,
   and opening each card displays its own evidence. Live events remain unverified.

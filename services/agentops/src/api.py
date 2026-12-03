@@ -55,10 +55,10 @@ def append_trace(record: TraceRecord) -> TraceRecord:
 @app.get("/runs/{run_id}/trace", response_model=list[TraceRecord])
 def get_trace(run_id: str) -> list[TraceRecord]:
     if repository is not None:
-        checkpoint = repository.get(run_id)
-        if checkpoint is None:
+        stored = repository.trace(run_id)
+        if stored is None:
             raise HTTPException(status_code=404, detail="run trace not found")
-        return list(checkpoint.data.trace)
+        return list(stored)
     if run_id not in _records:
         raise HTTPException(status_code=404, detail="run trace not found")
     return _records[run_id]

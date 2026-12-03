@@ -53,6 +53,26 @@ def test_unknown_run_is_not_found() -> None:
     assert client.get("/runs/run_missing").status_code == 404
 
 
+def test_live_run_stream_reconnects_after_last_received_event() -> None:
+    started = client.post("/discover", json={**payload(), "live_events": True})
+    assert started.json()["status"] == "queued"
+    path = f"/runs/{started.json()['run_id']}"
+    completed = client.get(path).json()
+    assert completed["status"] == "completed"
+    assert any(event["tool"] == "search_kb" for event in completed["events"])
+
+    stream = client.get(
+        path + "/events?follow=1",
+        headers={"accept": "text/event-stream", "last-event-id": "2"},
+    )
+
+    assert stream.status_code == 200
+    ids = [int(line[4:]) for line in stream.text.splitlines() if line.startswith("id: ")]
+    assert ids == [event["sequence"] for event in completed["events"] if event["sequence"] > 2]
+    assert 'event: run_state\ndata: {"status":"completed"' in stream.text
+    assert "event: end" in stream.text
+
+
 def test_deep_search_waits_for_approval_and_records_a_trace() -> None:
     response = client.post(
         "/discover", json={**payload(), "niche": "education", "deep_search": True}

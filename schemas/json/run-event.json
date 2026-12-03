@@ -61,6 +61,19 @@
       "minimum": 1,
       "title": "Sequence",
       "type": "integer"
+    },
+    "tool": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool"
     }
   },
   "required": [

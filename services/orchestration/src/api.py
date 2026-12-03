@@ -1,6 +1,6 @@
 """Internal M3 boundary for creating and resuming bounded workflows."""
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -12,6 +12,7 @@ from schemas import (
     RunStatusResponse,
     ValidateRequest,
 )
+from services.gateway.src.internal import RunRequest
 from services.gateway.src.runs import ApprovalConflict, default_run_lifecycle
 
 app = FastAPI(title="Idea Validator Orchestration", version="m3@v1")
@@ -35,13 +36,21 @@ def run_database_unavailable(_: Request, __: Exception) -> JSONResponse:
 
 
 @app.post("/discover", status_code=202)
-def discover(request: DiscoverRequest) -> RunStartedResponse:
-    return runs.start(RunKind.DISCOVER, request)
+def discover(request: DiscoverRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    return _start(RunKind.DISCOVER, request, tasks)
 
 
 @app.post("/validate", status_code=202)
-def validate(request: ValidateRequest) -> RunStartedResponse:
-    return runs.start(RunKind.VALIDATE, request)
+def validate(request: ValidateRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    return _start(RunKind.VALIDATE, request, tasks)
+
+
+def _start(kind: RunKind, request: RunRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    if request.live_events:
+        started = runs.enqueue(kind, request)
+        tasks.add_task(runs.execute_queued, started.run_id)
+        return started
+    return runs.start(kind, request)
 
 
 @app.get("/runs/{run_id}")

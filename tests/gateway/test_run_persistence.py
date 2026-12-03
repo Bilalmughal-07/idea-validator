@@ -5,16 +5,28 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
-from threading import Barrier
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import update
 
-from schemas import ApprovalRequest, DiscoverRequest, RunKind, RunStatus, RunStatusResponse
+from schemas import (
+    ApprovalRequest,
+    DiscoverRequest,
+    EvidenceItem,
+    RunKind,
+    RunStatus,
+    RunStatusResponse,
+)
 from services.gateway.src import runs
+from services.gateway.src.pipeline import GatewayPipeline, PipelineDependencies
 from services.gateway.src.runs import ApprovalConflict, RunLifecycle
 from services.profile.src.db import build_engine, build_session_factory, init_database
+from services.profile.src.models import RunStateRecord
 from services.profile.src.run_repository import RunData, SqlRunRepository
+from services.scoring.src.backends import ModelRouter
+from services.verdict.src.engine import VerdictEngine
 from tests.gateway.test_api import payload
 
 
@@ -117,5 +129,71 @@ def test_interrupted_run_fails_without_replaying_approval(
         assert lifecycle.get(run_id) == expired
         with pytest.raises(ApprovalConflict):
             lifecycle.approve(run_id, ApprovalRequest(decision="approve"))
+    finally:
+        engine.dispose()
+
+
+def test_live_tool_event_is_persisted_before_retrieval_has_returned(database_url: str) -> None:
+    searching = Event()
+    finish = Event()
+
+    class SlowRetrieval:
+        def search(self, query: str, *, top_k: int = 5) -> list[EvidenceItem]:
+            searching.set()
+            assert finish.wait(10)
+            return []
+
+    dependencies = PipelineDependencies(SlowRetrieval(), ModelRouter(), VerdictEngine())
+    pipeline = GatewayPipeline(dependencies)
+    first_engine = build_engine(database_url)
+    second_engine = build_engine(database_url)
+    try:
+        first = RunLifecycle(SqlRunRepository(build_session_factory(first_engine)), pipeline)
+        second = RunLifecycle(SqlRunRepository(build_session_factory(second_engine)))
+        queued = first.enqueue(
+            RunKind.DISCOVER, DiscoverRequest.model_validate({**payload(), "live_events": True})
+        )
+        assert queued.status == RunStatus.QUEUED
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            worker = executor.submit(first.execute_queued, queued.run_id)
+            try:
+                assert searching.wait(10)
+                current = second.status(queued.run_id)
+                assert current is not None and current.status == RunStatus.RUNNING
+                assert current.result is None
+                assert current.events[-1].agent == "retrieval"
+                assert current.events[-1].tool == "search_kb"
+            finally:
+                finish.set()
+            worker.result(timeout=10)
+        completed = second.status(queued.run_id)
+        assert completed is not None and completed.status == RunStatus.COMPLETED
+        assert completed.events[: len(current.events)] == current.events
+    finally:
+        first_engine.dispose()
+        second_engine.dispose()
+
+
+def test_trace_read_does_not_depend_on_the_request_schema(database_url: str) -> None:
+    engine = build_engine(database_url)
+    sessions = build_session_factory(engine)
+    repository = SqlRunRepository(sessions)
+    try:
+        started = RunLifecycle(repository).start(
+            RunKind.DISCOVER, DiscoverRequest.model_validate(payload())
+        )
+        saved = repository.get(started.run_id)
+        assert saved is not None and saved.data.trace
+        stored_payload = saved.data.model_dump(mode="json")
+        stored_payload["request"]["future_request_property"] = True
+        with sessions.begin() as session:
+            session.execute(
+                update(RunStateRecord)
+                .where(RunStateRecord.run_id == started.run_id)
+                .values(payload=stored_payload)
+            )
+
+        assert repository.trace(started.run_id) == saved.data.trace
+        assert repository.trace("unknown-run-id") is None
     finally:
         engine.dispose()

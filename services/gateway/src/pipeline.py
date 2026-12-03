@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -162,8 +162,11 @@ class GatewayPipeline:
         *,
         run_id: str,
         trace: TraceRecorder | None = None,
+        on_tool: Callable[[str, str], None] | None = None,
     ) -> RunResult:
         query = _query_for(kind, request)
+        if on_tool is not None:
+            on_tool("retrieval", "search_kb")
         evidence = self._search(query, trace=trace)
         if isinstance(request, ValidateRequest):
             ideas = [request.idea]
@@ -198,6 +201,8 @@ class GatewayPipeline:
                 if kind == RunKind.DISCOVER
                 else _title_for(idea)
             )
+            if on_tool is not None:
+                on_tool("scoring", "score")
             scoring_result = self.dependencies.scorer.score(
                 ScoringRequest(
                     idea_id=idea_id,
@@ -241,6 +246,8 @@ class GatewayPipeline:
                     )
                 )
                 continue
+            if on_tool is not None:
+                on_tool("verdict", "verdict")
             verdict = self.dependencies.verdict_engine.evaluate(
                 _verdict_request(
                     idea_id=idea_id,
