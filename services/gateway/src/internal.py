@@ -15,6 +15,7 @@ from schemas import (
     ClaimReview,
     ClarificationAnswer,
     DiscoverRequest,
+    ObjectionApplication,
     RunKind,
     RunStartedResponse,
     RunStatusResponse,
@@ -79,6 +80,8 @@ class ModuleHttp:
                 raise RevisionConflict
             if response.status_code == 409 and path.endswith("/challenge-review"):
                 raise ChallengeConflict
+            if response.status_code == 409 and path.endswith("/objection-version"):
+                raise ChallengeConflict
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
@@ -113,6 +116,14 @@ class OrchestrationClient(ModuleHttp):
     def record_challenge(self, run_id: str, review: ClaimReview) -> RunStatusResponse | None:
         data = self.request(
             "POST", f"{_run_path(run_id)}/challenge-review", review, allow_missing=True,
+        )
+        return RunStatusResponse.model_validate(data) if data is not None else None
+
+    def apply_objection(
+        self, run_id: str, application: ObjectionApplication
+    ) -> RunStatusResponse | None:
+        data = self.request(
+            "POST", f"{_run_path(run_id)}/objection-version", application, allow_missing=True,
         )
         return RunStatusResponse.model_validate(data) if data is not None else None
 

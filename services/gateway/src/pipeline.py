@@ -163,6 +163,7 @@ class GatewayPipeline:
         run_id: str,
         trace: TraceRecorder | None = None,
         on_tool: Callable[[str, str], None] | None = None,
+        on_verdict_input: Callable[[VerdictRequest], None] | None = None,
     ) -> RunResult:
         query = _query_for(kind, request)
         if on_tool is not None:
@@ -252,8 +253,7 @@ class GatewayPipeline:
                 continue
             if on_tool is not None:
                 on_tool("verdict", "verdict")
-            verdict = self.dependencies.verdict_engine.evaluate(
-                _verdict_request(
+            verdict_input = _verdict_request(
                     idea_id=idea_id,
                     run_id=run_id,
                     version=request.version if isinstance(request, ValidateRequest) else 1,
@@ -261,8 +261,10 @@ class GatewayPipeline:
                     scores=scoring_result.response.scores,
                     evidence=evidence,
                     estimated_build_hours=self.dependencies.estimated_build_hours,
-                )
             )
+            if on_verdict_input is not None:
+                on_verdict_input(verdict_input)
+            verdict = self.dependencies.verdict_engine.evaluate(verdict_input)
             if trace is not None:
                 trace.record(
                     agent="verdict",

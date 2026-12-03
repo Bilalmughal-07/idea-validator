@@ -5,7 +5,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from schemas import RunKind, ValidateRequest, WhatIfApplication
+from schemas import (
+    ChallengeAdjustment,
+    ClaimReview,
+    ObjectionApplication,
+    RunKind,
+    ValidateRequest,
+    WhatIfApplication,
+)
 from services.gateway.src import main
 from services.gateway.src.internal import RevisionConflict
 from services.gateway.src.runs import RunLifecycle
@@ -295,3 +302,123 @@ def test_challenge_uses_only_stored_score_citations_and_preserves_m11_verdict(
     assert persisted["challenge_reviews"][0]["action"] == "remove"
     assert persisted["challenge_reviews"][0]["claim"] == "Guaranteed monthly revenue"
     assert persisted["verdict"]["scores"][0]["reason"] == "Guaranteed monthly revenue"
+
+
+def test_supported_objection_creates_m11_only_versions_and_caps_score_reduction(
+    lifecycle: RunLifecycle, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    auth = FakeProfileClient()
+    monkeypatch.setattr(main, "profile_client", auth)
+    monkeypatch.setattr(main, "runs", lifecycle)
+    monkeypatch.setattr(main, "guardrails", None)
+    client = TestClient(main.app)
+    headers = {"authorization": "Bearer token"}
+    started = client.post(
+        "/validate", headers=headers,
+        json={
+            "profile": auth.profile.model_dump(mode="json"),
+            "idea": "Help students plan study around work shifts",
+        },
+    )
+    assert started.status_code == 202
+    run_id = started.json()["run_id"]
+    first = client.get(f"/runs/{run_id}").json()
+    score = first["verdict"]["scores"][0]
+    objection = {
+        "idea_id": first["verdict"]["idea_id"],
+        "dimension": score["dimension"],
+        "objection": "Customers report a painful problem",
+    }
+    assert client.post(f"/runs/{run_id}/challenge", json=objection).status_code == 401
+    unsupported = client.post(
+        f"/runs/{run_id}/challenge", headers=headers,
+        json={**objection, "objection": "Guaranteed monthly revenue"},
+    )
+    assert unsupported.status_code == 200
+    assert unsupported.json()["action"] == "keep"
+    assert unsupported.json()["revised_run_id"] is None
+    assert client.get(f"/runs/{run_id}").json()["challenge_reviews"][0]["action"] == "keep"
+
+    provider = lifecycle._pipeline.dependencies.evidence_provider
+    scorer = lifecycle._pipeline.dependencies.scorer
+    monkeypatch.setattr(
+        provider, "search", lambda *args, **kwargs: pytest.fail("retrieval repeated"),
+    )
+    monkeypatch.setattr(scorer, "score", lambda *args, **kwargs: pytest.fail("scoring repeated"))
+    parent_id = run_id
+    for version in (2, 3, 4):
+        accepted = client.post(
+            f"/runs/{parent_id}/challenge", headers=headers, json=objection,
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["accepted"] is True
+        assert accepted.json()["action"] == "remove"
+        child_id = accepted.json()["revised_run_id"]
+        assert child_id and child_id != parent_id
+        child = client.get(f"/runs/{child_id}").json()
+        assert child["parent_run_id"] == parent_id
+        assert child["verdict"]["version"] == version
+        assert child["verdict"]["idea_id"] == first["verdict"]["idea_id"]
+        assert child["verdict"]["scores"][0]["score"] == max(
+            0.0, score["score"] - min(1.0, 0.5 * (version - 1))
+        )
+        assert child["verdict"]["scores"][0]["confidence"] == max(
+            0.0, score["confidence"] - 0.1 * (version - 1)
+        )
+        assert child["challenge_reviews"][-1]["action"] == "remove"
+        assert [item["verdict"]["version"] for item in client.get(
+            f"/runs/{child_id}/versions", headers=headers,
+        ).json()] == list(range(1, version + 1))
+        assert client.post(
+            f"/runs/{parent_id}/challenge", headers=headers, json=objection,
+        ).status_code == 409
+        parent_id = child_id
+    assert client.get(f"/runs/{run_id}").json()["verdict"] == first["verdict"]
+
+
+def test_objection_recomputes_only_m11_from_persisted_inputs(
+    lifecycle: RunLifecycle, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started = lifecycle.start(
+        RunKind.VALIDATE,
+        ValidateRequest(
+            profile=profile(), idea="Help students plan study around work shifts",
+            owner_id="u_pipeline",
+        ),
+    )
+    original = lifecycle.status(started.run_id)
+    assert original is not None and original.verdict is not None
+    score = original.verdict.scores[0]
+    checkpoint = lifecycle.repository.get(started.run_id)
+    assert checkpoint is not None
+    stored_input = checkpoint.data.verdict_inputs[original.verdict.idea_id]
+    assert score.dimension.value in {item.dimension.value for item in stored_input.scores}
+    monkeypatch.setattr(
+        lifecycle._pipeline.dependencies.evidence_provider, "search",
+        lambda *args, **kwargs: pytest.fail("retrieval repeated"),
+    )
+    monkeypatch.setattr(
+        lifecycle._pipeline.dependencies.scorer, "score",
+        lambda *args, **kwargs: pytest.fail("scoring repeated"),
+    )
+    child = lifecycle.apply_objection(
+        started.run_id,
+        ObjectionApplication(
+            review=ClaimReview(
+                idea_id=original.verdict.idea_id,
+                dimension=score.dimension,
+                claim=score.reason,
+                action="remove",
+                reason="supported objection",
+                evidence_ids=score.evidence_ids,
+            ),
+            adjustment=ChallengeAdjustment(
+                dimension=score.dimension, score_reduction=0.5, confidence_reduction=0.1,
+            ),
+        ),
+    )
+    assert child is not None and child.verdict is not None
+    assert child.verdict.version == 2
+    assert child.verdict.run_id == child.run_id
+    assert len(lifecycle.trace(child.run_id) or []) == 1
+    assert lifecycle.status(started.run_id) == original

@@ -10,6 +10,7 @@ from schemas import (
     ApprovalRequest,
     ClaimReview,
     ClarificationAnswer,
+    ObjectionApplication,
     RunEvent,
     RunEventKind,
     RunKind,
@@ -17,8 +18,11 @@ from schemas import (
     RunStartedResponse,
     RunStatus,
     RunStatusResponse,
+    TraceKind,
     TraceRecord,
     ValidateRequest,
+    Verdict,
+    VerdictRequest,
     WhatIfApplication,
 )
 from services.agentops.src.tracing import TraceRecorder
@@ -29,7 +33,11 @@ from services.gateway.src.internal import (
     RevisionConflict,
     RunRequest,
 )
-from services.gateway.src.pipeline import GatewayPipeline
+from services.gateway.src.pipeline import (
+    GatewayPipeline,
+    _candidate_merit,
+    _insufficient_evidence_reason,
+)
 from services.orchestration.src.workflow import (
     StepDefinition,
     StepOutput,
@@ -113,6 +121,122 @@ class RunLifecycle:
             if saved is not None:
                 return saved.data.snapshot
         raise ChallengeConflict
+
+    def apply_objection(
+        self, run_id: str, application: ObjectionApplication
+    ) -> RunStatusResponse | None:
+        parent = self.repository.get(run_id)
+        if parent is None:
+            return None
+        data = parent.data
+        previous = data.snapshot
+        review = application.review
+        if (
+            previous.status != RunStatus.COMPLETED
+            or previous.result is None
+            or previous.verdict is None
+            or data.next_run_id is not None
+            or review.action != "remove"
+            or application.adjustment.dimension != review.dimension
+        ):
+            raise ChallengeConflict
+        original_input = data.verdict_inputs.get(review.idea_id)
+        if original_input is None:
+            raise ChallengeConflict
+        original_score = next(
+            item for item in original_input.scores if item.dimension == review.dimension
+        )
+        if (
+            review.claim != original_score.reason
+            or review.evidence_ids != original_score.evidence_ids
+        ):
+            raise ChallengeConflict
+
+        new_run_id = f"run_{uuid4().hex}"
+        new_version = previous.verdict.version + 1
+        inputs: dict[str, VerdictRequest] = {}
+        evaluated: dict[str, Verdict] = {}
+        trace = TraceRecorder(new_run_id)
+        for candidate in previous.result.candidates:
+            source = data.verdict_inputs.get(candidate.idea_id)
+            if source is None:
+                continue
+            adjustments = list(source.accepted_challenges)
+            if candidate.idea_id == review.idea_id:
+                adjustments.append(application.adjustment)
+            current = source.model_copy(update={
+                "run_id": new_run_id,
+                "version": new_version,
+                "accepted_challenges": adjustments,
+            })
+            inputs[candidate.idea_id] = current
+            verdict = self._pipeline.dependencies.verdict_engine.evaluate(current)
+            evaluated[candidate.idea_id] = verdict
+            trace.record(
+                agent="verdict", kind=TraceKind.DECISION,
+                input={"idea_id": candidate.idea_id, "challenge_count": len(adjustments)},
+                output={"verdict": verdict.verdict.value, "score": verdict.score},
+                model=verdict.versions["engine"],
+            )
+        if review.idea_id not in evaluated:
+            raise ChallengeConflict
+
+        candidates = []
+        for candidate in previous.result.candidates:
+            updated_verdict = evaluated.get(candidate.idea_id)
+            if updated_verdict is None:
+                candidates.append(candidate)
+            else:
+                candidates.append(candidate.model_copy(update={
+                    "verdict_details": updated_verdict,
+                    "verdict": updated_verdict.verdict,
+                    "score": updated_verdict.score,
+                    "reason": _insufficient_evidence_reason(updated_verdict)
+                    or updated_verdict.gate_explanations.get(
+                        "evidence", "Deterministic verdict computed from cited evidence."
+                    ),
+                }))
+        candidates.sort(key=_candidate_merit)
+        ranked = [item.model_copy(update={"rank": rank}) for rank, item in enumerate(candidates, 1)]
+        best = ranked[0]
+        result = previous.result.model_copy(update={
+            "candidates": ranked,
+            "verdict": best.verdict_details,
+            "reason": _insufficient_evidence_reason(best.verdict_details)
+            if best.verdict_details is not None else previous.result.reason,
+        })
+        events = [
+            RunEvent(
+                sequence=1, run_id=new_run_id, kind=RunEventKind.RUN_STARTED,
+                agent="verdict", message="Evidence-backed objection accepted. Recomputing M11.",
+            ),
+            RunEvent(
+                sequence=2, run_id=new_run_id, kind=RunEventKind.RUN_COMPLETED,
+                agent="verdict", message="M11 recomputed the verdict from saved scores.",
+            ),
+        ]
+        request = data.request
+        if isinstance(request, ValidateRequest):
+            request = request.model_copy(update={"version": new_version})
+        child = RunData(
+            request=request,
+            snapshot=RunStatusResponse(
+                run_id=new_run_id, kind=previous.kind, status=RunStatus.COMPLETED,
+                parent_run_id=run_id,
+                applied_change=f"Accepted objection on {review.dimension.value}",
+                owner_id=previous.owner_id,
+                events=events,
+                verdict=best.verdict_details,
+                result=result,
+                challenge_reviews=[*previous.challenge_reviews, review],
+            ),
+            trace=tuple(trace.records),
+            verdict_inputs=inputs,
+        )
+        created = self.repository.add_revision(parent, child)
+        if created is None:
+            raise ChallengeConflict
+        return created.data.snapshot
 
     def versions(self, run_id: str) -> list[RunStatusResponse] | None:
         current = self.status(run_id)
@@ -338,6 +462,7 @@ class RunLifecycle:
                     raise RuntimeError("run disappeared while requesting clarification")
                 return waiting_snapshot
         trace = TraceRecorder(snapshot.run_id, records=list(data.trace))
+        verdict_inputs = dict(data.verdict_inputs)
         initial_spend = trace.total_cost_usd
 
         def tool_started(agent: str, tool: str) -> None:
@@ -347,6 +472,7 @@ class RunLifecycle:
             result = self._pipeline.execute(
                 snapshot.kind, request, run_id=snapshot.run_id, trace=trace,
                 on_tool=tool_started if request.live_events else None,
+                on_verdict_input=lambda value: verdict_inputs.__setitem__(value.idea_id, value),
             )
             return StepOutput(result, cost_usd=trace.total_cost_usd - initial_spend)
 
@@ -415,7 +541,11 @@ class RunLifecycle:
             pending_cost_usd=workflow.pending_cost_usd,
         )
         saved = self.repository.replace(
-            checkpoint, data.model_copy(update={"snapshot": updated, "trace": tuple(trace.records)})
+            checkpoint, data.model_copy(update={
+                "snapshot": updated,
+                "trace": tuple(trace.records),
+                "verdict_inputs": verdict_inputs,
+            })
         )
         if saved is not None:
             return saved.data.snapshot

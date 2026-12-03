@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
@@ -26,6 +26,7 @@ from schemas import (
     HealthResponse,
     IdeaComparison,
     LoginRequest,
+    ObjectionApplication,
     ProfileUpdateRequest,
     RegisterRequest,
     RunEvent,
@@ -256,13 +257,25 @@ class RunChallengeRequest(BaseModel):
 
     idea_id: str = Field(min_length=1, max_length=128)
     dimension: DimensionName
+    objection: str | None = Field(default=None, min_length=3, max_length=5_000)
+
+    @field_validator("objection")
+    @classmethod
+    def objection_must_not_be_blank(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("objection must not be blank")
+        return value
 
 
-@app.post("/runs/{run_id}/challenge", response_model=ChallengeResponse)
+class RunChallengeResponse(ChallengeResponse):
+    revised_run_id: str | None = None
+
+
+@app.post("/runs/{run_id}/challenge", response_model=RunChallengeResponse)
 def challenge_run(
     run_id: str, request: RunChallengeRequest,
     authorization: str | None = Header(default=None),
-) -> ChallengeResponse:
+) -> RunChallengeResponse:
     try:
         owner = profile_client.get_profile(_bearer_token(authorization))
     except ProfileGatewayError as exc:
@@ -289,7 +302,7 @@ def challenge_run(
     }
     payload = ChallengeRequest(
         dimension=request.dimension,
-        claim=score.reason,
+        claim=request.objection or score.reason,
         evidence=evidence,
         evidence_ids=score.evidence_ids,
     )
@@ -300,27 +313,39 @@ def challenge_run(
     else:
         outcome = guardrails.challenge(payload)
     if (
-        outcome.claim != score.reason or outcome.dimension != request.dimension
+        outcome.claim != payload.claim or outcome.dimension != request.dimension
         or list(outcome.evidence_ids) != score.evidence_ids
     ):
         raise HTTPException(
             status_code=503, detail="claim review service returned inconsistent data"
         )
+    action = ("remove" if outcome.accepted else "keep") if request.objection else outcome.action
     review = ClaimReview(
         idea_id=verdict.idea_id,
         dimension=request.dimension,
         claim=score.reason,
-        action=outcome.action,
+        action=action,
         reason=outcome.reason,
         evidence_ids=list(outcome.evidence_ids),
     )
     try:
-        saved = runs.record_challenge(run_id, review)
+        if request.objection and outcome.accepted:
+            if outcome.adjustment is None:
+                raise HTTPException(status_code=503, detail="accepted objection has no adjustment")
+            saved = runs.apply_objection(
+                run_id, ObjectionApplication(review=review, adjustment=outcome.adjustment)
+            )
+        else:
+            saved = runs.record_challenge(run_id, review)
     except ChallengeConflict as exc:
         raise HTTPException(status_code=409, detail="claim changed before review") from exc
     if saved is None:
         raise HTTPException(status_code=404, detail="run not found")
-    return outcome
+    return RunChallengeResponse(
+        **outcome.model_dump(exclude={"action"}),
+        action=action,
+        revised_run_id=saved.run_id if saved.run_id != run_id else None,
+    )
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
