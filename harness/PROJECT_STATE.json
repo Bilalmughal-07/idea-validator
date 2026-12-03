@@ -46,6 +46,7 @@
     "M14/PLATFORM: Bilal Kubernetes autoscaling and evidence collection",
     "M4/M6: Bilal live corpus collection and provenance audit",
     "M6: Bilal keyword and sparse embedding index",
+    "M6/#50: reject hash-only retrieval hits; verify API collision regression, 20-query gate and browser abstention",
     "M4/M14: Bilal scheduled collection, evaluation, and artifact persistence",
     "M5: Bilal source governance and collection run metrics",
     "M7: Bilal deterministic niche tagging and corpus trend report",
