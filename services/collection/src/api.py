@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .connectors import SourceItem
+from .fetcher import FetchResult, PolicyFetcher
 from .metrics import CollectionMetrics
 from .policy import PolicyViolation, SourcePolicy
 
@@ -22,9 +23,11 @@ CORPUS_OUTPUT_PATH = Path(
 )
 collection_lock = Lock()
 last_collection_run: dict[str, Any] | None = None
+fetch_metrics = CollectionMetrics()
 policy = SourcePolicy(
     allowed_hosts=frozenset({"hacker-news.firebaseio.com", "api.github.com", "dev.to"})
 )
+fetcher = PolicyFetcher(policy=policy, metrics=fetch_metrics)
 
 
 def collect_items(
@@ -63,6 +66,10 @@ class CollectionRequest(BaseModel):
     target: int = Field(default=1500, ge=3, le=1500)
     min_interval: float = Field(default=0.25, ge=0.0, le=60.0)
     timeout: float = Field(default=10.0, gt=0.0, le=60.0)
+
+
+class FetchRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2_048)
 
 
 @app.post("/collect")
@@ -110,6 +117,32 @@ def collection_metrics() -> dict[str, Any]:
     """Return the last run's secret-free status and source metrics."""
 
     return last_collection_run or {"status": "never_run"}
+
+
+@app.post("/fetch")
+def fetch(request: FetchRequest) -> dict[str, Any]:
+    try:
+        result = fetcher.fetch(request.url)
+    except PolicyViolation as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="source fetch failed") from exc
+    return _fetch_response(result)
+
+
+@app.get("/fetch/metrics")
+def fetch_metrics_report() -> dict[str, Any]:
+    return fetch_metrics.as_dict(sources=["fetch"])
+
+
+def _fetch_response(result: FetchResult) -> dict[str, Any]:
+    return {
+        "url": result.url,
+        "host": result.host,
+        "text": result.text,
+        "cached": result.cached,
+        "truncated": result.truncated,
+    }
 
 
 @app.get("/policy/check")

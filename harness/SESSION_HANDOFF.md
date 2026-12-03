@@ -74,6 +74,10 @@
   from Bilal and Hanan review is requested. The agents service now exposes bounded `POST /debate`
   and `POST /debate/replay` contracts with deterministic role turns and replay digests. Tests and
   container smoke calls pass; live Kubernetes and gateway integration remain unverified.
+- Bilal-owned issues #59 and #60 are open and assigned to `Bilalmughal-07`; draft PR #61 is open
+  from Bilal and Hanan review is requested. The collection service now exposes policy-bound
+  `POST /fetch` and secret-free `GET /fetch/metrics`, with transport-isolation, caching, rate-limit,
+  timeout, and sanitizer tests. Live Kubernetes NetworkPolicy evidence remains unverified.
 
 ## Open decisions / human actions
 
@@ -85,7 +89,7 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55 and #58 and correct GitHub default/protected main.
+1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58 and #61 and correct GitHub default/protected main.
 2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.

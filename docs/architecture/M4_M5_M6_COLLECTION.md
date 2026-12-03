@@ -21,3 +21,8 @@ minimum, rejects concurrent runs, writes the snapshot to `CORPUS_OUTPUT_PATH`, a
 secret-free status and source metrics. `GET /collect/metrics` reports the last run or
 `never_run`; it does not expose source payloads or credentials. Scheduled Kubernetes collection
 continues to use the dedicated CronJob and shared corpus PVC.
+
+The internal M5 boundary also exposes `POST /fetch` and `GET /fetch/metrics`. Fetch validates the
+allow-list before transport access, applies the declared User-Agent, timeout, per-host rate limit,
+cache, response-size bound, and untrusted-text sanitizer. Unknown hosts return 403 and transport
+is not called; network failures return a generic 502 without exposing response bodies or secrets.
