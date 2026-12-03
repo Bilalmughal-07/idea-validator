@@ -9,19 +9,31 @@ from the typed models; internal modules will adopt the same schemas before they 
 |---|---|---|---|---|
 | GET | `/health` | none | `HealthResponse` | Implemented |
 | GET | `/ready` | none | `HealthResponse` | Implemented; dependency checks added in M2 |
-| POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Skeleton implemented |
-| POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Skeleton implemented |
-| GET | `/runs/{id}` | path ID | `RunStatusResponse` | Implemented with in-memory store |
-| GET | `/runs/{id}/events` | path ID | `RunEvent[]` | Implemented; SSE/WebSocket is an M3 task |
+| POST | `/auth/register` | `RegisterRequest` | `TokenResponse` | Gateway proxy to configured profile service |
+| POST | `/auth/login` | `LoginRequest` | `TokenResponse` | Gateway proxy to configured profile service |
+| GET | `/profile` | Bearer token | `StudentProfile` | Gateway proxy to configured profile service |
+| PUT | `/profile` | Bearer token + `ProfileUpdateRequest` | `StudentProfile` | Gateway proxy to configured profile service |
+| POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
+| POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
+| GET | `/runs/{id}` | path ID | `RunStatusResponse` with typed `result` | Implemented with in-memory store |
+| POST | `/runs/{id}/approve` | `ApprovalRequest` | `RunStatusResponse` | Approval/decline boundary implemented |
+| GET | `/runs/{id}/events` | path ID | `RunEvent[]` or SSE stream | M3 lifecycle events are available as JSON or when `Accept: text/event-stream` is requested |
 | GET | `/metrics` | none | JSON metrics | Implemented baseline |
+
+The gateway also serves the dependency-free UI shell at `/ui/` (and `/`), which submits the two
+public run contracts and renders lifecycle events plus the typed run result. The pipeline calls a
+configured retrieval provider, four parallel scoring rubrics and the deterministic verdict engine.
+When retrieval is not configured, it returns `INSUFFICIENT_EVIDENCE` without inventing ideas or
+scores. Deep-search requests pause before their costed step, show the estimated cost in the UI, and
+continue only after an explicit approval; a decline records a cancellation. Persistent runtime
+storage, a browser-side live SSE subscription, and WebSocket delivery remain pending.
 
 ## Planned public endpoints
 
-These are required by the Guide and are not yet implemented in the Phase 1 skeleton:
+These are required by the Guide and remain service-owned behind the gateway proxy:
 
-- `POST /auth/register`, `POST /auth/login`
-- `GET, PUT /profile`
-- `POST /runs/{id}/answer`, `POST /runs/{id}/approve`
+- profile service persistence and cache health remain separate runtime dependencies
+- `POST /runs/{id}/answer`
 - `POST /ideas/{id}/challenge`, `POST /ideas/{id}/whatif`
 - `GET /ideas`, `GET /ideas/{id}/versions`, `GET /compare`
 
@@ -38,5 +50,6 @@ These are required by the Guide and are not yet implemented in the Phase 1 skele
 - M8 `POST /debate` and `POST /debate/replay` (implemented with bounded evidence turns)
 - M13 `POST /trace`, `GET /runs/{id}/trace`
 
-All services must expose `/health` and `/ready`. Any contract change requires a versioned schema
-update, contract tests and an ADR or an update to an existing ADR.
+The gateway reads `RETRIEVAL_URL` for the Bilal-owned retrieval `/search` boundary and fails closed
+when that service is unavailable. All services must expose `/health` and `/ready`. Any contract
+change requires a versioned schema update, contract tests and an ADR or an update to an existing ADR.

@@ -1,12 +1,29 @@
 # Session Handoff
 
-## Last verified state
+## Current authoritative readback (2026-12-01)
+
+- `main` is the repository default branch. The private-repository branch-protection request is
+  blocked by GitHub's Pro-plan requirement; no protected-main claim is made.
+- The consolidated open issue set is 19 Bilal phase issues, Hanan core issue #7, and baseline issue
+  #1. Superseded issue records are closed.
+- PR #79 is the consolidated Bilal phase PR. It is open as a draft from `Bilalmughal-07` on the
+  professional `workflow-github-state` branch, retargeted to `main`, and requests Hanan review.
+- PR #78 is the single active Hanan core PR. It is open as a draft from `ranahananshafique` on the
+  professional `phase-3-m2-implementation` branch and requests Bilal review.
+- Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61,
+  #64, #67, #70 and #73 were restored to open draft state after the consolidation pass. Their commits
+  remain in the repository history; no merge or approval was performed.
+
+The detailed implementation bullets below are historical evidence for the phase work; current PR state is
+recorded above and no PR may be approved or merged without the cross-member review policy.
+
+## Historical implementation evidence
 
 - Both authoritative PDFs were extracted completely and all 14 rendered pages were visually
   inspected.
 - The GitHub repository `Bilalmughal-07/idea-validator` is private and accessible with
   administrative permissions; the baseline and Phase 1 branches are pushed.
-- Local workspace is on `codex/bilal-trend-report`, tracking the pushed branch. The two PDFs are
+- Local workspace is on `workflow-github-state`, tracking the pushed branch. The two PDFs are
   committed as authoritative sources and temporary renders remain ignored.
 - Requirements analysis, traceability, plans and harness instructions have been created.
 - Phase 1 branch `codex/phase-1-contracts` contains strict contracts, JSON Schema exports, a gateway
@@ -87,6 +104,27 @@
   contracts structurally, runs that verifier in both validation paths, and records a machine-readable
   artifact with `live_runs_verified: false`. Live runners, registry, and Kubernetes execution remain
   unverified.
+- Bilal-owned issues #68 and #69 are open and assigned to `Bilalmughal-07`; draft PR #70 is open
+  from Bilal and Hanan review is requested. The branch adds a manifest-only NetworkPolicy verifier,
+  CI/Jenkins/Make integration, and machine-readable evidence. The verifier passes, but live CNI
+  enforcement remains unverified.
+- Bilal-owned issues #71 and #72 are open and assigned to `Bilalmughal-07`; draft PR #73 is open
+  from Bilal and Hanan review is requested. The branch adds a manifest-only HPA and rollout-policy
+  verifier, CI/Jenkins/Make integration, and machine-readable evidence. Static checks pass, but live
+  metrics-server and rollout/rollback execution remain unverified.
+- Bilal-owned issues #74 and #75 are open and assigned to `Bilalmughal-07`; draft PR #79 is open
+  from Bilal and Hanan review is requested. The PR records the GitHub branch/protection readback and
+  resolves an intentional documentation conflict in `harness/VERIFICATION_MATRIX.md` via merge
+  commit `47a9544`; GitHub reports the PR as mergeable. The default-branch/protection requirement
+  remains unverified.
+- Hanan core issue #7 is tracked by draft PR #78, authored by `ranahananshafique` from
+  `phase-3-m2-implementation`; Bilal is requested as reviewer. Superseded Hanan issues #9 and #10
+  are closed. The branch passes its current verification suite; no merge or approval has been
+  performed. Replacement PRs #76 and #77 were closed after their head branches were renamed.
+
+- The issue backlog was consolidated to one issue per phase: 19 open Bilal phase issues, Hanan core
+  issue #7, and baseline issue #1 remain. Superseded duplicate issue records were closed without
+  creating replacements.
 
 ## Open decisions / human actions
 
@@ -98,8 +136,8 @@
 
 ## Next executable steps
 
-1. Obtain Hanan review for PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64 and #67 and correct GitHub default/protected main.
-2. Authenticate the Hanan GitHub account before opening the grouped PR for #7, #9 and #10.
+1. Obtain Hanan review for consolidated Bilal PR #79 and correct GitHub default/protected main.
+2. Obtain Bilal review for Hanan PR #78 and keep any Hanan-owned follow-up work on the Hanan account.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
-5. Configure GitHub default branch/protection and PR checks before merging feature work.
+5. Enable GitHub Pro or make the repository public, then configure protected-main checks before merging feature work.

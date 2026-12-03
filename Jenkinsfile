@@ -30,6 +30,8 @@ pipeline {
                 sh 'python -m pytest -q'
                 sh 'python -m scripts.evaluate_retrieval'
                 sh 'python scripts/verify_delivery.py'
+                sh 'python scripts/verify_network_policy.py'
+                sh 'python scripts/verify_rollout_policy.py'
             }
         }
 

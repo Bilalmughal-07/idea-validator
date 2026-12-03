@@ -102,3 +102,26 @@ def test_delivery_contract_verifier_passes_structural_checks() -> None:
     assert report["live_runs_verified"] is False
     assert report["passed"] is True
     assert report["missing_checks"] == []
+
+
+def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
+    import scripts.verify_network_policy as network_policy
+
+    report = network_policy.verify_network_policy(network_policy.load_policies())
+
+    assert report["mode"] == "manifest-only"
+    assert report["live_cni_enforcement_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []
+
+
+def test_rollout_policy_verifier_bounds_hpa_and_rolling_updates() -> None:
+    import scripts.verify_rollout_policy as rollout_policy
+
+    report = rollout_policy.verify_rollout_policy(rollout_policy.load_manifests())
+
+    assert report["mode"] == "manifest-only"
+    assert report["live_metrics_server_verified"] is False
+    assert report["live_rollout_rollback_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []
