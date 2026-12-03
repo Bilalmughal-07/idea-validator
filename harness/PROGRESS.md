@@ -1,6 +1,6 @@
 # Progress
 
-## Current readback, 2026-12-03
+## Current readback, 2026-12-04
 
 - The implementation stack is integrated into `dev` at `2b9e345`. The merged implementation PRs include Bilal's platform/data slices and Hanan's core/product slices; PR #106 is a closed red duplicate.
 - The only currently open PR is documentation PR #109, created from Hanan's authorized account on `docs/bilal/remaining-work-plan`, assigned to Bilal, and linked to issue #108. It documents BILAL-01 through BILAL-16.
@@ -14,6 +14,8 @@
 - BILAL-09/BILAL-10 now have explicit Verdict Engine/retrieval CI gates, JUnit/evaluation artifact uploads, Jenkins full-SHA validation, registry-tagged staging deployment, rollback, smoke testing, and always-archived evidence. Structural checks pass; hosted GitHub/Jenkins runs remain pending Actions quota and external registry/cluster access.
 - BILAL-11/BILAL-12 add Jenkins `FAILURE_MODE` exercises for scan, deploy, and smoke failures with all-service rollback, plus manifest/baseline/PVC checks for the collection-refresh and retrieval-evaluation CronJobs. The real local retrieval gate passed 20/20; live Jenkins failure and Kubernetes nightly runs remain pending.
 - BILAL-14 adds fail-closed live NetworkPolicy probes and Jenkins staging integration. The current kindnet cluster passed internal retrieval access and collection public HTTPS, but non-collection public HTTPS also succeeded; CNI enforcement therefore remains unverified and a NetworkPolicy-capable CNI is required.
+- BILAL-13 live local Kubernetes evidence now passes: namespace, seven deployments, PostgreSQL StatefulSet, services/endpoints, PVCs, HPA, NetworkPolicies, CronJobs, Jobs, ConfigMap/Secret metadata, gateway logs and rollout status were read back successfully. Jenkins-hosted evidence remains pending.
+- BILAL-15 live local evidence now confirms metrics-server HPA status, a rejected absent-image rollout, successful `kubectl rollout undo`, recovered rollout and post-rollback gateway smoke. The run did not produce a scale-out event under low load, and hosted Jenkins/screenshots remain pending.
 - Current blockers are exhausted GitHub Actions minutes, unavailable private-repository branch protection, missing hosted Jenkins/registry/cluster access, and pending human roll-number/signature confirmation.
 
 ## M6 retrieval recovery

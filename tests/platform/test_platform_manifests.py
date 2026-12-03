@@ -75,6 +75,13 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "cron('H 2 * * *')" in jenkinsfile
     assert "rollout undo deployment/${service}" in jenkinsfile
     assert "python scripts/verify_network_policy.py --live" in jenkinsfile
+    assert "python scripts/verify_cluster.py --namespace idea-validator" in jenkinsfile
+    assert (
+        "python scripts/verify_rollout_policy.py --live --namespace idea-validator"
+        in jenkinsfile
+    )
+    assert "name: 'EXERCISE_ROLLBACK'" in jenkinsfile
+    assert "--exercise-rollback" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
     assert "python -m pytest -q tests/verdict" in workflow
     assert "actions/upload-artifact@v4.6.2" in workflow

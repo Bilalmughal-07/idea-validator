@@ -15,6 +15,7 @@ pipeline {
         string(name: 'REGISTRY', defaultValue: 'registry.example.invalid/idea-validator', description: 'Registry/repository prefix supplied by the Jenkins job')
         choice(name: 'DEPLOY_ENV', choices: ['none', 'staging'], description: 'Deploy only when the staging cluster is explicitly selected')
         booleanParam(name: 'PUSH_IMAGES', defaultValue: false, description: 'Push images using the configured Jenkins registry credential')
+        booleanParam(name: 'EXERCISE_ROLLBACK', defaultValue: false, description: 'Run the controlled bad-rollout, undo and smoke evidence exercise in staging')
         choice(name: 'FAILURE_MODE', choices: ['none', 'scan', 'deploy', 'smoke'], description: 'Controlled failure exercise; non-none modes must be used only for gate verification')
     }
 
@@ -132,6 +133,28 @@ pipeline {
                     python scripts/verify_network_policy.py --live \
                       --output ci-artifacts/network-policy-live.json
                 '''
+            }
+        }
+
+        stage('Runtime verification') {
+            when {
+                expression { return params.DEPLOY_ENV == 'staging' }
+            }
+            steps {
+                sh 'python scripts/verify_cluster.py --namespace idea-validator > ci-artifacts/cluster-live.json'
+                sh 'python scripts/verify_rollout_policy.py --live --namespace idea-validator --output ci-artifacts/rollout-live.json'
+            }
+        }
+
+        stage('Rollback verification') {
+            when {
+                allOf {
+                    expression { return params.DEPLOY_ENV == 'staging' }
+                    expression { return params.EXERCISE_ROLLBACK }
+                }
+            }
+            steps {
+                sh 'python scripts/verify_rollout_policy.py --live --exercise-rollback --namespace idea-validator --output ci-artifacts/rollback-live.json'
             }
         }
 

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
-from collections.abc import Iterable
+import subprocess
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import yaml  # type: ignore[import-untyped]
 
@@ -79,6 +81,162 @@ def verify_rollout_policy(documents: Iterable[dict[str, Any]]) -> dict[str, Any]
     }
 
 
+def verify_live_rollout(
+    *,
+    namespace: str = "idea-validator",
+    exercise_rollback: bool = False,
+    timeout_seconds: int = 180,
+) -> dict[str, Any]:
+    """Check HPA/rollout state and optionally exercise a controlled rollback."""
+
+    hpa = _run_kubectl(
+        ["-n", namespace, "get", "hpa", "gateway", "-o", "json"],
+        timeout_seconds=timeout_seconds,
+    )
+    gateway = _run_kubectl(
+        [
+            "-n",
+            namespace,
+            "rollout",
+            "status",
+            "deployment/gateway",
+            "--timeout=180s",
+        ],
+        timeout_seconds=timeout_seconds,
+    )
+    checks: dict[str, bool] = {
+        "hpa_status_available": _hpa_status_available(hpa),
+        "gateway_rollout_healthy": gateway["returncode"] == 0,
+    }
+    evidence: dict[str, Any] = {"hpa": hpa, "gateway_rollout": gateway}
+    if exercise_rollback and gateway["returncode"] == 0:
+        bad_image = f"idea-validator-gateway:rollback-probe-{uuid4().hex[:8]}"
+        set_bad = _run_kubectl(
+            [
+                "-n",
+                namespace,
+                "set",
+                "image",
+                "deployment/gateway",
+                f"gateway={bad_image}",
+            ],
+            timeout_seconds=timeout_seconds,
+        )
+        failed_rollout = _run_kubectl(
+            [
+                "-n",
+                namespace,
+                "rollout",
+                "status",
+                "deployment/gateway",
+                # Keep the negative probe bounded so CI agents do not spend a full
+                # rollout window waiting on an image that is intentionally absent.
+                "--timeout=15s",
+            ],
+            timeout_seconds=timeout_seconds,
+        )
+        rollback = _run_kubectl(
+            ["-n", namespace, "rollout", "undo", "deployment/gateway"],
+            timeout_seconds=timeout_seconds,
+        )
+        recovered = _run_kubectl(
+            [
+                "-n",
+                namespace,
+                "rollout",
+                "status",
+                "deployment/gateway",
+                "--timeout=180s",
+            ],
+            timeout_seconds=timeout_seconds,
+        )
+        smoke = _run_kubectl(
+            [
+                "-n",
+                namespace,
+                "run",
+                f"rollout-smoke-{uuid4().hex[:8]}",
+                "--rm",
+                "--attach",
+                "--restart=Never",
+                "--image=curlimages/curl:8.11.1",
+                "--command",
+                "--",
+                "curl",
+                "-fsS",
+                "--max-time",
+                "10",
+                "http://gateway:8000/health",
+            ],
+            timeout_seconds=timeout_seconds,
+        )
+        checks.update(
+            {
+                "bad_rollout_rejected": set_bad["returncode"] == 0
+                and failed_rollout["returncode"] != 0,
+                "rollback_command_succeeded": rollback["returncode"] == 0,
+                "rollback_recovered": recovered["returncode"] == 0,
+                "post_rollback_smoke_passed": smoke["returncode"] == 0,
+            }
+        )
+        evidence.update(
+            {
+                "bad_image": bad_image,
+                "set_bad_image": set_bad,
+                "failed_rollout": failed_rollout,
+                "rollback": rollback,
+                "recovered_rollout": recovered,
+                "post_rollback_smoke": smoke,
+            }
+        )
+    return {
+        "mode": "live",
+        "namespace": namespace,
+        "exercise_rollback": exercise_rollback,
+        "live_metrics_server_verified": checks["hpa_status_available"],
+        "live_rollout_rollback_verified": exercise_rollback
+        and all(
+            checks.get(name, False)
+            for name in (
+                "bad_rollout_rejected",
+                "rollback_command_succeeded",
+                "rollback_recovered",
+                "post_rollback_smoke_passed",
+            )
+        ),
+        "checks": checks,
+        "evidence": evidence,
+        "passed": all(checks.values()),
+    }
+
+
+def _hpa_status_available(result: dict[str, Any]) -> bool:
+    if result["returncode"] != 0:
+        return False
+    try:
+        body = json.loads(result["output"])
+    except json.JSONDecodeError:
+        return False
+    status = body.get("status", {})
+    return isinstance(status.get("currentReplicas"), int) and isinstance(
+        status.get("desiredReplicas"), int
+    )
+
+
+def _run_kubectl(arguments: Sequence[str], *, timeout_seconds: int) -> dict[str, Any]:
+    try:
+        result = subprocess.run(
+            ["kubectl", *arguments],
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        return {"returncode": 127, "output": str(exc)}
+    except subprocess.TimeoutExpired as exc:
+        return {"returncode": 124, "output": str(exc)}
+    return {"returncode": result.returncode, "output": (result.stdout + result.stderr).strip()}
 def _gateway_hpa_target_is_gateway(hpa: dict[str, Any]) -> bool:
     spec = hpa.get("spec", {})
     target = spec.get("scaleTargetRef", {})
@@ -153,8 +311,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest-dir", type=Path, default=DEFAULT_MANIFEST_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--live", action="store_true", help="inspect the live cluster")
+    parser.add_argument(
+        "--exercise-rollback",
+        action="store_true",
+        help="perform a controlled bad gateway rollout and undo it",
+    )
+    parser.add_argument("--namespace", default="idea-validator")
     args = parser.parse_args()
     report = verify_rollout_policy(load_manifests(args.manifest_dir))
+    if args.live:
+        live = verify_live_rollout(
+            namespace=args.namespace,
+            exercise_rollback=args.exercise_rollback,
+        )
+        report["live"] = live
+        report["passed"] = report["passed"] and live["passed"]
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(payload, encoding="utf-8")

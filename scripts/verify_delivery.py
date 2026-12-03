@@ -89,6 +89,25 @@ def verify_delivery(
             "python scripts/verify_network_policy.py --live" in jenkinsfile
             and "ci-artifacts/network-policy-live.json" in jenkinsfile
         ),
+        "jenkins_cluster_live_evidence": (
+            _stage_present(jenkinsfile, "Runtime verification")
+            and "python scripts/verify_cluster.py --namespace idea-validator" in jenkinsfile
+            and "ci-artifacts/cluster-live.json" in jenkinsfile
+        ),
+        "jenkins_rollout_live_evidence": (
+            _stage_present(jenkinsfile, "Runtime verification")
+            and (
+                "python scripts/verify_rollout_policy.py --live --namespace idea-validator"
+                in jenkinsfile
+            )
+            and "ci-artifacts/rollout-live.json" in jenkinsfile
+        ),
+        "jenkins_controlled_rollback_evidence": (
+            "name: 'EXERCISE_ROLLBACK'" in jenkinsfile
+            and _stage_present(jenkinsfile, "Rollback verification")
+            and "--exercise-rollback" in jenkinsfile
+            and "ci-artifacts/rollback-live.json" in jenkinsfile
+        ),
         "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
         "jenkins_failure_mode_parameter": "name: 'FAILURE_MODE'" in jenkinsfile,
         "jenkins_scan_failure_stops_push": _ordered(

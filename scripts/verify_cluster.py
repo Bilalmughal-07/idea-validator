@@ -114,9 +114,20 @@ def manifest_report(documents: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def run_kubectl(arguments: list[str]) -> dict[str, Any]:
-    completed = subprocess.run(
-        ["kubectl", *arguments], capture_output=True, text=True, check=False
-    )
+    try:
+        completed = subprocess.run(
+            ["kubectl", *arguments],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=180,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "command": "kubectl " + " ".join(arguments),
+            "returncode": 124,
+            "output": str(exc),
+        }
     return {
         "command": "kubectl " + " ".join(arguments),
         "returncode": completed.returncode,
@@ -129,16 +140,49 @@ def live_report(namespace: str) -> dict[str, Any]:
         raise RuntimeError("kubectl is required for live evidence; use --manifest-only locally")
     commands = [
         ["apply", "--dry-run=client", "-f", str(MANIFEST_DIR)],
+        ["get", "namespace", namespace],
+        [
+            "-n",
+            namespace,
+            "wait",
+            "--for=condition=Available",
+            "deployment",
+            "--all",
+            "--timeout=180s",
+        ],
+        [
+            "-n",
+            namespace,
+            "rollout",
+            "status",
+            "statefulset/postgres",
+            "--timeout=180s",
+        ],
         [
             "-n",
             namespace,
             "get",
-            "deployments,statefulsets,pods,services,endpoints,hpa,networkpolicy",
+            "deployments,statefulsets,pods,services,endpoints,pvc,hpa,networkpolicy,cronjobs,jobs",
         ],
-        ["-n", namespace, "rollout", "status", "deployment/gateway", "--timeout=120s"],
+        ["-n", namespace, "get", "configmap", "idea-validator-config"],
+        ["-n", namespace, "get", "secret", "idea-validator-secrets"],
+        [
+            "-n",
+            namespace,
+            "logs",
+            "-l",
+            "app=gateway",
+            "--tail=100",
+            "--prefix",
+        ],
     ]
     results = [run_kubectl(command) for command in commands]
-    return {"mode": "live", "namespace": namespace, "commands": results}
+    return {
+        "mode": "live",
+        "namespace": namespace,
+        "commands": results,
+        "passed": all(result["returncode"] == 0 for result in results),
+    }
 
 
 def main() -> int:
@@ -171,7 +215,7 @@ def main() -> int:
     except RuntimeError as exc:
         parser.error(str(exc))
     print(json.dumps({"manifests": report, "live": live}, indent=2, sort_keys=True))
-    return int(any(result["returncode"] != 0 for result in live["commands"]))
+    return int(not live["passed"])
 
 
 if __name__ == "__main__":

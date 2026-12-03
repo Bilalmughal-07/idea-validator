@@ -101,7 +101,7 @@
     "Record combined gateway and platform runtime evidence for issue #7",
     "Obtain genuine human labels and verify actual model training, serving and comparison"
   ],
-  "last_verified": "2026-12-03",
+  "last_verified": "2026-12-04",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "BILAL-02 local Actions remediation: workflow cancellation for superseded runs, manual recovery dispatch, and pip dependency caching; hosted verification remains blocked by exhausted included minutes",
@@ -111,6 +111,8 @@
     "BILAL-09/BILAL-10 readback: platform tests, Ruff, mypy, delivery verifier and Docker verifier pass; Actions has explicit Verdict/retrieval gates and always-uploaded reports; Jenkins validates full commit SHAs, deploys registry-tagged images, archives evidence and rolls back failed staging promotion; hosted GitHub/Jenkins runs remain unverified",
     "BILAL-11/BILAL-12 readback: 14 platform tests, delivery verification and scheduled-evaluation contract checks pass; Jenkins controlled scan/deploy/smoke failure modes stop promotion and roll back all services; both CronJobs require bounded schedules, baseline comparison, PVC-backed artifacts, OnFailure retry and retained failure history; live runs remain unverified",
     "BILAL-12/BILAL-14 readback: real local retrieval evaluation passed 20/20; live NetworkPolicy probe passed internal retrieval and collection HTTPS but failed non-collection public denial on the kindnet cluster; CNI enforcement remains unverified",
+    "BILAL-13 readback: live local Kubernetes verification passed namespace, seven deployments, PostgreSQL StatefulSet, services/endpoints, PVCs, HPA, NetworkPolicies, CronJobs, Jobs, ConfigMap/Secret metadata, gateway logs and rollout status; hosted Jenkins evidence remains pending",
+    "BILAL-15 readback: live metrics-server HPA status, controlled bad-rollout rejection, kubectl rollout undo, recovered rollout and post-rollback health smoke passed locally; no low-load HPA scale-out event, hosted Jenkins run or screenshot is claimed",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",
