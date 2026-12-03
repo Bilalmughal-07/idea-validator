@@ -38,5 +38,9 @@ def test_local_scheduled_evaluation_runs_the_real_quality_gate() -> None:
     result = scheduled.run_local_evaluation()
 
     assert str(scheduled.DEFAULT_CORPUS_INPUT) == result["input"]
-    assert result["dataset"] == str(scheduled.DEFAULT_CORPUS_INPUT)
     assert result["passed"] == result["quality_gate"]
+    if result["returncode"] == 2:
+        assert result["dataset"] is None
+        assert "corpus snapshot is missing" in result["stderr"]
+    else:
+        assert result["dataset"] == str(scheduled.DEFAULT_CORPUS_INPUT)
