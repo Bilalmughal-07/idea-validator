@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from threading import Lock
 from time import monotonic, sleep
@@ -58,7 +59,7 @@ class HostRateLimiter:
             self._last_request[host] = current
             return True
 
-    def wait(self, host: str) -> None:
+    def wait(self, host: str, *, sleep_fn: Callable[[float], None] = sleep) -> None:
         """Reserve the next request slot without discarding a partly collected source batch."""
 
         with self._lock:
@@ -67,7 +68,7 @@ class HostRateLimiter:
             scheduled = max(now, previous + self.min_interval_seconds)
             self._last_request[host] = scheduled
         if scheduled > now:
-            sleep(scheduled - now)
+            sleep_fn(scheduled - now)
 
 
 @dataclass

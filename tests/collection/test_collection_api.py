@@ -47,14 +47,19 @@ def test_on_demand_collection_records_safe_metrics(
         text="Example text",
     )
 
-    def fake_collect_items(**_: object) -> list[SourceItem]:
+    captured: dict[str, object] = {}
+
+    def fake_collect_items(**kwargs: object) -> list[SourceItem]:
+        captured.update(kwargs)
         return [item]
 
     monkeypatch.setattr(api, "collect_items", fake_collect_items)
     monkeypatch.setattr(api, "CORPUS_OUTPUT_PATH", tmp_path / "cards.jsonl")
     client = TestClient(app)
 
-    response = client.post("/collect", json={"approved": True, "target": 3})
+    response = client.post(
+        "/collect", json={"approved": True, "target": 3, "max_runtime_seconds": 12}
+    )
 
     assert response.status_code == 200
     body = response.json()
@@ -62,6 +67,7 @@ def test_on_demand_collection_records_safe_metrics(
     assert body["cards"] == 1
     assert body["sources"] == ["github"]
     assert body["metrics"]["cards_written"] == 0
+    assert captured["max_runtime_seconds"] == 12
     assert (tmp_path / "cards.jsonl").exists()
 
 

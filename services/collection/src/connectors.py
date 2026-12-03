@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from time import monotonic
 from typing import Protocol
 from urllib.parse import urlencode
 
@@ -105,6 +106,7 @@ class BaseConnector:
         cache: ResponseCache | None = None,
         metrics: CollectionMetrics | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        deadline: float | None = None,
     ) -> None:
         self.policy = policy
         self.transport = transport or HttpxTransport()
@@ -112,6 +114,7 @@ class BaseConnector:
         self.metrics = metrics
         self.rate_limiter = HostRateLimiter(policy.min_interval_seconds)
         self.sleep = sleep
+        self.deadline = deadline
 
     def _get_json(self, url: str) -> object:
         host = self.policy.validate_url(url)
@@ -119,12 +122,10 @@ class BaseConnector:
         if self.metrics is not None:
             self.metrics.record_request(self.source_name, cached=cached is not None)
         if cached is None:
-            if not self.rate_limiter.allow(host):
-                if self.metrics is not None:
-                    self.metrics.record_failure(self.source_name, "PolicyViolation")
-                raise PolicyViolation(f"rate limit is active for host: {host}")
+            self._wait_for_slot(host)
             text: str | None = None
             for attempt in range(self.policy.max_attempts):
+                self._ensure_deadline()
                 try:
                     text = self.transport.get(
                         url,
@@ -140,7 +141,7 @@ class BaseConnector:
                         self.metrics.record_failure(self.source_name, type(exc).__name__)
                     if attempt + 1 == self.policy.max_attempts:
                         raise
-                    self.sleep(self.policy.backoff_seconds * (2**attempt))
+                    self._sleep(self.policy.backoff_seconds * (2**attempt))
             if text is None:
                 raise ConnectorError(f"source transport returned no response: {url}")
             self.cache.put(url, text)
@@ -152,6 +153,24 @@ class BaseConnector:
             return json.loads(text)
         except json.JSONDecodeError as exc:
             raise ConnectorError(f"source returned invalid JSON: {url}") from exc
+
+    def _ensure_deadline(self) -> None:
+        if self.deadline is not None and monotonic() >= self.deadline:
+            raise TimeoutError("collection runtime deadline exceeded")
+
+    def _sleep(self, seconds: float) -> None:
+        if self.deadline is None:
+            self.sleep(seconds)
+            return
+        remaining = self.deadline - monotonic()
+        if remaining <= 0:
+            raise TimeoutError("collection runtime deadline exceeded")
+        self.sleep(min(seconds, remaining))
+
+    def _wait_for_slot(self, host: str) -> None:
+        self._ensure_deadline()
+        self.rate_limiter.wait(host, sleep_fn=self._sleep)
+        self._ensure_deadline()
 
 
 class HackerNewsConnector(BaseConnector):

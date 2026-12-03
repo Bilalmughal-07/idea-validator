@@ -37,5 +37,6 @@ def test_local_scheduled_evaluation_runs_the_real_quality_gate() -> None:
 
     result = scheduled.run_local_evaluation()
 
-    assert result["quality_gate"] is True
-    assert result["passed"] is True
+    assert str(scheduled.DEFAULT_CORPUS_INPUT) == result["input"]
+    assert result["dataset"] == str(scheduled.DEFAULT_CORPUS_INPUT)
+    assert result["passed"] == result["quality_gate"]

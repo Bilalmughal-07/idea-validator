@@ -97,12 +97,16 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "actions/upload-artifact@v4.6.2" in workflow
     assert "git rev-parse --verify HEAD" in jenkinsfile
     assert "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
-    assert "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
+    assert "${REGISTRY}/${image_service}:${IMAGE_TAG}" in jenkinsfile
+    assert "DEPLOYMENTS" in jenkinsfile
+    assert "tool-gateway" in jenkinsfile
     assert "name: 'FAILURE_MODE'" in jenkinsfile
     assert "Controlled scan failure: promotion must stop before registry push" in jenkinsfile
     assert "Controlled deployment failure: staging promotion must roll back" in jenkinsfile
     assert "Controlled smoke failure: staging promotion must roll back" in jenkinsfile
     assert "rollout undo deployment/${service}" in jenkinsfile
+    assert "previous-revisions.tsv" in jenkinsfile
+    assert "env.DEPLOYMENT_STARTED == 'true'" in jenkinsfile
 
 
 def test_cluster_evidence_script_manifest_mode() -> None:

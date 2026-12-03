@@ -93,21 +93,29 @@ def collect_items(
 ) -> list[SourceItem]:
     if target < 3:
         raise ValueError("target must allow at least one card per source")
+    if max_runtime_seconds is not None and max_runtime_seconds <= 0:
+        raise ValueError("max_runtime_seconds must be positive")
     policy = SourcePolicy(
         allowed_hosts=ALLOWED_HOSTS,
         min_interval_seconds=min_interval,
         timeout_seconds=timeout,
     )
-    transport = M5Transport.configured()
-    hacker_news = HackerNewsConnector(policy=policy, transport=transport, metrics=metrics)
-    github = GitHubConnector(policy=policy, transport=transport, metrics=metrics)
-    dev_to = DevToConnector(policy=policy, transport=transport, metrics=metrics)
-    items: list[SourceItem] = []
     deadline = (
         time.monotonic() + max_runtime_seconds
         if max_runtime_seconds is not None
         else None
     )
+    transport = M5Transport.configured()
+    hacker_news = HackerNewsConnector(
+        policy=policy, transport=transport, metrics=metrics, deadline=deadline
+    )
+    github = GitHubConnector(
+        policy=policy, transport=transport, metrics=metrics, deadline=deadline
+    )
+    dev_to = DevToConnector(
+        policy=policy, transport=transport, metrics=metrics, deadline=deadline
+    )
+    items: list[SourceItem] = []
 
     def fetch_hacker_news() -> list[SourceItem]:
         # Keep one source from consuming the entire bounded refresh window. The
@@ -115,7 +123,9 @@ def collect_items(
         # records before the other permitted sources are attempted.
         return hacker_news.fetch_top(limit=min(target, 100))
 
-    items.extend(_attempt(fetch_hacker_news, metrics=metrics, source="hacker_news"))
+    items.extend(
+        _attempt(fetch_hacker_news, metrics=metrics, source="hacker_news", deadline=deadline)
+    )
     for query in GITHUB_QUERIES:
         if deadline is not None and time.monotonic() >= deadline:
             break
@@ -126,7 +136,9 @@ def collect_items(
         def fetch_github(query: str = query, remaining: int = remaining) -> list[SourceItem]:
             return github.search_repositories(query, limit=min(remaining, 100))
 
-        items.extend(_attempt(fetch_github, metrics=metrics, source="github"))
+        items.extend(
+            _attempt(fetch_github, metrics=metrics, source="github", deadline=deadline)
+        )
     for tag in DEVTO_TAGS:
         if deadline is not None and time.monotonic() >= deadline:
             break
@@ -139,7 +151,9 @@ def collect_items(
 
         items.extend(
             replace(item, niche_tags=(tag,))
-            for item in _attempt(fetch_dev_to, metrics=metrics, source="dev_to")
+            for item in _attempt(
+                fetch_dev_to, metrics=metrics, source="dev_to", deadline=deadline
+            )
         )
     result = _deduplicate(items)
     if metrics is not None:
@@ -153,16 +167,25 @@ def _attempt(
     metrics: CollectionMetrics | None,
     source: str,
     attempts: int = 3,
+    deadline: float | None = None,
 ) -> list[SourceItem]:
     for attempt in range(attempts):
+        if deadline is not None and time.monotonic() >= deadline:
+            return []
         try:
             return fetch()
-        except (ConnectorError, PolicyViolation, httpx.HTTPError):
+        except (ConnectorError, PolicyViolation, httpx.HTTPError, TimeoutError):
             if metrics is not None:
                 metrics.record_failure(source, "collection_attempt")
             if attempt == attempts - 1:
                 return []
-            time.sleep(2**attempt)
+            delay = float(2**attempt)
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return []
+                delay = min(delay, remaining)
+            time.sleep(delay)
     return []
 
 

@@ -45,7 +45,16 @@ def test_hacker_news_connector_uses_official_api_and_cache() -> None:
             ),
         }
     )
-    connector = HackerNewsConnector(policy=policy(), transport=transport, cache=ResponseCache())
+    sleeps: list[float] = []
+    connector = HackerNewsConnector(
+        policy=SourcePolicy(
+            allowed_hosts=frozenset({"hacker-news.firebaseio.com"}),
+            min_interval_seconds=60,
+        ),
+        transport=transport,
+        cache=ResponseCache(),
+        sleep=sleeps.append,
+    )
 
     first = connector.fetch_top(limit=1)
     second = connector.fetch_top(limit=1)
@@ -54,6 +63,7 @@ def test_hacker_news_connector_uses_official_api_and_cache() -> None:
     assert first[0].source == "hacker_news"
     assert first[0].external_id == "42"
     assert transport.requests == [top, item]
+    assert sleeps and sleeps[0] >= 59
 
 
 def test_github_and_devto_connectors_return_normalized_source_items() -> None:

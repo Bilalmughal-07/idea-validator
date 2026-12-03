@@ -62,10 +62,7 @@ class PolicyFetcher:
             self.metrics.record_request("fetch", cached=cached is not None)
         if cached is not None:
             return FetchResult(url, host, cached, True, False)
-        if not self.rate_limiter.allow(host):
-            if self.metrics is not None:
-                self.metrics.record_failure("fetch", "PolicyViolation")
-            raise PolicyViolation(f"rate limit is active for host: {host}")
+        self.rate_limiter.wait(host, sleep_fn=self.sleep)
         raw_text: str | None = None
         for attempt in range(self.policy.max_attempts):
             try:
@@ -117,7 +114,7 @@ class PolicyFetcher:
             return FetchResult(url, host, cached, True, False)
         if self.metrics is not None:
             self.metrics.record_request("source_json", cached=False)
-        self.rate_limiter.wait(host)
+        self.rate_limiter.wait(host, sleep_fn=self.sleep)
         try:
             raw = self.transport.get(
                 url,

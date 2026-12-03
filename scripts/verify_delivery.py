@@ -102,7 +102,9 @@ def verify_delivery(
         ),
         "jenkins_deploys_commit_sha_images": (
             "kubectl -n idea-validator set image deployment/${service}" in jenkinsfile
-            and "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
+            and "${REGISTRY}/${image_service}:${IMAGE_TAG}" in jenkinsfile
+            and "DEPLOYMENTS" in jenkinsfile
+            and "tool-gateway" in jenkinsfile
         ),
         "jenkins_network_policy_live_probe": (
             "python scripts/verify_network_policy.py --live" in jenkinsfile
@@ -149,11 +151,19 @@ def verify_delivery(
             and "rollout undo deployment/${service}" in jenkinsfile
         ),
         "jenkins_nightly_contract": (
-            "python -m scripts.evaluate_retrieval --report ci-artifacts/nightly-retrieval.json"
-            in jenkinsfile
+            (
+                "python -m scripts.evaluate_retrieval --input "
+                '\"${CORPUS_SNAPSHOT}\" --report ci-artifacts/nightly-retrieval.json'
+            ) in jenkinsfile
             and "python scripts/verify_scheduled_evaluation.py > "
             "ci-artifacts/nightly-schedule-contract.json"
             in jenkinsfile
+        ),
+        "jenkins_rollback_is_deployment_scoped": (
+            "DEPLOYMENT_STARTED = 'false'" in jenkinsfile
+            and "env.DEPLOYMENT_STARTED = 'true'" in jenkinsfile
+            and "previous-revisions.tsv" in jenkinsfile
+            and "env.DEPLOYMENT_STARTED == 'true'" in jenkinsfile
         ),
     }
     missing = sorted(name for name, passed in checks.items() if not passed)

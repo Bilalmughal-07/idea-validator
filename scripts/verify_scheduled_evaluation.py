@@ -14,6 +14,7 @@ import yaml  # type: ignore[import-untyped]
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = ROOT / "k8s" / "jobs.yaml"
 DEFAULT_BASELINE = ROOT / "eval" / "retrieval" / "baseline.json"
+DEFAULT_CORPUS_INPUT = ROOT / "data" / "local" / "corpus" / "cards.jsonl"
 
 
 def verify_scheduled_evaluation(
@@ -51,7 +52,11 @@ def verify_scheduled_evaluation(
             collection, "scripts.collect_corpus", "--target", "1500"
         ),
         "retrieval_command_compares_baseline": _command_contains(
-            retrieval, "scripts.evaluate_retrieval", "--report"
+            retrieval,
+            "scripts.evaluate_retrieval",
+            "--input",
+            "/var/lib/idea-validator/corpus/cards.jsonl",
+            "--report",
         )
         and baseline_path.is_file(),
         "retrieval_report_is_pvc_backed": _uses_pvc_report_path(retrieval),
@@ -78,16 +83,29 @@ def verify_scheduled_evaluation(
     }
 
 
-def run_local_evaluation() -> dict[str, Any]:
-    """Run the real retrieval gate using a temporary report path."""
+def run_local_evaluation(input_path: Path = DEFAULT_CORPUS_INPUT) -> dict[str, Any]:
+    """Run the real retrieval gate against a persisted corpus snapshot."""
 
     with tempfile.TemporaryDirectory(prefix="idea-validator-nightly-") as directory:
         report_path = Path(directory) / "retrieval.json"
+        if not input_path.is_file():
+            return {
+                "command": f"python -m scripts.evaluate_retrieval --input {input_path}",
+                "input": str(input_path),
+                "returncode": 2,
+                "quality_gate": False,
+                "dataset": None,
+                "stdout": "",
+                "stderr": f"corpus snapshot is missing: {input_path}",
+                "passed": False,
+            }
         result = subprocess.run(
             [
                 "python",
                 "-m",
                 "scripts.evaluate_retrieval",
+                "--input",
+                str(input_path),
                 "--report",
                 str(report_path),
             ],
@@ -101,9 +119,14 @@ def run_local_evaluation() -> dict[str, Any]:
             if isinstance(loaded, dict):
                 report = loaded
         return {
-            "command": "python -m scripts.evaluate_retrieval --report <temporary path>",
+            "command": (
+                "python -m scripts.evaluate_retrieval --input <corpus snapshot> "
+                "--report <temporary path>"
+            ),
+            "input": str(input_path),
             "returncode": result.returncode,
             "quality_gate": report.get("quality_gate", {}).get("passed") is True,
+            "dataset": report.get("dataset"),
             "stdout": result.stdout.strip(),
             "stderr": result.stderr.strip(),
             "passed": (

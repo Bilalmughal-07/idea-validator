@@ -73,7 +73,13 @@ spec:
             - name: retrieval-evaluation
               image: idea-validator-retrieval:ci
               command: ["python", "-m", "scripts.evaluate_retrieval"]
-              args: ["--report", "/var/lib/idea-validator/eval/retrieval-baseline.json"]
+              args:
+                [
+                  "--input",
+                  "/var/lib/idea-validator/corpus/cards.jsonl",
+                  "--report",
+                  "/var/lib/idea-validator/eval/retrieval-baseline.json",
+                ]
               volumeMounts:
                 - name: corpus-artifacts
                   mountPath: /var/lib/idea-validator
