@@ -10,7 +10,7 @@ import { showComparison, showResult } from "./verdict.js";
 /** @typedef {{status: RunStatus, spent_usd?: number, pending_cost_usd?: number, clarification_question?: string | null}} RunState */
 /** @typedef {import("./verdict.js").Verdict} Verdict */
 /** @typedef {import("./verdict.js").RunResult} RunResult */
-/** @typedef {StartedRun & RunState & {kind: RunKind, events: RunEvent[], verdict?: Verdict | null, result?: RunResult | null}} RunSnapshot */
+/** @typedef {StartedRun & RunState & {kind: RunKind, events: RunEvent[], verdict?: Verdict | null, result?: RunResult | null, challenge_reviews?: import("./verdict.js").ClaimReview[]}} RunSnapshot */
 /** @typedef {{skills: string[], hours_per_week: number, weeks_available: number, team_size: number, compute: string, goal: string, interests: string[]}} ProfileFields */
 /** @typedef {Omit<RequestInit, "headers"> & {headers?: Record<string, string>}} ApiOptions */
 
@@ -221,6 +221,37 @@ async function decideApproval(decision) {
 result.addEventListener("click", async (event) => {
   const target = event.target;
   if (!(target instanceof window.HTMLButtonElement)) return;
+  if (target.dataset.challengeIdeaId && target.dataset.challengeDimension) {
+    const item = target.closest("li");
+    const feedback = item?.querySelector(".challenge-feedback");
+    if (!(feedback instanceof window.HTMLElement)) return;
+    if (!accessToken || !activeRunId) {
+      feedback.textContent = "Log in to challenge a saved verdict.";
+      return;
+    }
+    target.disabled = true;
+    try {
+      const outcome = /** @type {{action: "keep" | "remove", reason: string, evidence_ids: string[], missing_terms: string[]}} */ (
+        await request(`/runs/${encodeURIComponent(activeRunId)}/challenge`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            idea_id: target.dataset.challengeIdeaId,
+            dimension: target.dataset.challengeDimension,
+          }),
+        })
+      );
+      const decision = outcome.action === "keep" ? "Claim defended" : "Claim removed from view";
+      feedback.textContent = `${decision}. ${outcome.reason}. Evidence: ${outcome.evidence_ids.join(", ") || "none"}. The current M11 verdict is unchanged.`;
+      const updated = /** @type {RunSnapshot} */ (await request(`/runs/${encodeURIComponent(activeRunId)}`));
+      showRun(updated);
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : String(error);
+    } finally {
+      target.disabled = false;
+    }
+    return;
+  }
   if (target.dataset.history === "versions" && activeRunId) {
     try {
       const snapshots = /** @type {RunSnapshot[]} */ (await request(`/runs/${encodeURIComponent(activeRunId)}/versions`));

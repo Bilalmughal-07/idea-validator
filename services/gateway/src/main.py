@@ -12,12 +12,16 @@ from typing import Any
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
     ApprovalRequest,
+    ChallengeRequest,
+    ChallengeResponse,
+    ClaimReview,
     ClarificationAnswer,
+    DimensionName,
     DiscoverRequest,
     HealthResponse,
     IdeaComparison,
@@ -37,7 +41,9 @@ from schemas import (
 from schemas.version import CONTRACT_VERSION
 from services.gateway.src.internal import (
     AgentOpsClient,
+    ChallengeConflict,
     ClarificationConflict,
+    GuardrailsClient,
     InternalServiceError,
     OrchestrationClient,
     RevisionConflict,
@@ -63,6 +69,8 @@ observability: RunLifecycle | AgentOpsClient = (
     AgentOpsClient(_agentops_url) if _agentops_url else _local_runs
 )
 profile_client: ProfileClient = default_profile_client()
+_guardrails_url = os.getenv("GUARDRAILS_URL", "").strip()
+guardrails: GuardrailsClient | None = GuardrailsClient(_guardrails_url) if _guardrails_url else None
 app = FastAPI(title="Idea Validator Gateway", version=SERVICE_VERSION)
 WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
 if WEB_ROOT.exists():
@@ -241,6 +249,78 @@ def compare(
         return IdeaComparison(left=left_run, right=right_run)
     except ValidationError as exc:
         raise HTTPException(status_code=409, detail="select two different scored ideas") from exc
+
+
+class RunChallengeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    idea_id: str = Field(min_length=1, max_length=128)
+    dimension: DimensionName
+
+
+@app.post("/runs/{run_id}/challenge", response_model=ChallengeResponse)
+def challenge_run(
+    run_id: str, request: RunChallengeRequest,
+    authorization: str | None = Header(default=None),
+) -> ChallengeResponse:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    run = get_run(run_id)
+    if run.owner_id is None or run.owner_id != owner.user_id:
+        raise HTTPException(status_code=403, detail="run does not belong to the user")
+    if run.status != RunStatus.COMPLETED or run.verdict is None or run.result is None:
+        raise HTTPException(status_code=409, detail="run has no completed verdict to challenge")
+    verdict = run.verdict if run.verdict.idea_id == request.idea_id else next(
+        (
+            candidate.verdict_details for candidate in run.result.candidates
+            if candidate.idea_id == request.idea_id
+        ),
+        None,
+    )
+    if verdict is None:
+        raise HTTPException(status_code=404, detail="scored idea not found in run")
+    score = next(item for item in verdict.scores if item.dimension == request.dimension)
+    cited = set(score.evidence_ids)
+    evidence = {
+        item.evidence_id: item.quote for item in run.result.evidence
+        if item.evidence_id in cited
+    }
+    payload = ChallengeRequest(
+        dimension=request.dimension,
+        claim=score.reason,
+        evidence=evidence,
+        evidence_ids=score.evidence_ids,
+    )
+    if guardrails is None:
+        from services.guardrails.src.api import challenge as local_challenge
+
+        outcome = local_challenge(payload)
+    else:
+        outcome = guardrails.challenge(payload)
+    if (
+        outcome.claim != score.reason or outcome.dimension != request.dimension
+        or list(outcome.evidence_ids) != score.evidence_ids
+    ):
+        raise HTTPException(
+            status_code=503, detail="claim review service returned inconsistent data"
+        )
+    review = ClaimReview(
+        idea_id=verdict.idea_id,
+        dimension=request.dimension,
+        claim=score.reason,
+        action=outcome.action,
+        reason=outcome.reason,
+        evidence_ids=list(outcome.evidence_ids),
+    )
+    try:
+        saved = runs.record_challenge(run_id, review)
+    except ChallengeConflict as exc:
+        raise HTTPException(status_code=409, detail="claim changed before review") from exc
+    if saved is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return outcome
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
