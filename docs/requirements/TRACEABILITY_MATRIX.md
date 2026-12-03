@@ -33,7 +33,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M11-001 | Project p4-6 | Deterministic six-dimension verdict engine; no LLM verdict | Core logic | Mandatory | Hanan | 3 | Schemas/config | Unit and reproducibility tests | Implemented but unverified |
 | M11-002 | Project p5 | Four hard gates and exact failure outcomes | Core logic | Mandatory | Hanan | 3 | M11-001 | Boundary tests for every gate | Implemented but unverified |
 | M11-003 | Project p5 | Weights, thresholds, floor, confidence, challenge, sensitivity, what-if | Core logic | Mandatory | Hanan | 3 | M11-001 | Threshold/sensitivity tests and worked example | Implemented but unverified |
-| M12-001 | Project p4 | Claim check, injection defence, input rail and approval above budget | Security | Mandatory | Bilal | 4,8 | M5,M3 | Poisoned-page and approval tests | Implemented but unverified |
+| M12-001 | Project p4 | Claim check, injection defence, input rail and approval above budget | Security | Mandatory | Bilal | 4,8 | M5,M3 | Claim/input/approval API and poisoned-page tests | Testing |
 | M13-001 | Project p4 | Traces, budgets, prompt/rubric registry, evaluation, drift, dashboard | AgenticOps | Mandatory | Hanan | 10 | M3,M9,M11 | Trace/replay/metrics/drift evidence | Pending |
 | M14-001 | Project p4 | Protected main, PR workflow, Actions PR checks, Jenkins delivery/nightly | DevOps | Mandatory | Bilal | 1,9 | GitHub access | Green/failing pipeline evidence | Implemented but unverified |
 | DATA-001 | Guide p4 | Official APIs first, terms/robots, limits, User-Agent, backoff, snapshots | Ethics | Mandatory | Bilal | 4 | M5 | Connector policy tests/docs | Testing |

@@ -66,6 +66,10 @@
   and index-status contracts, returns citations, and fails closed for missing or invalid snapshots.
   Verification passed: 60 pytest tests, Ruff, mypy, docs, manifest audit, Compose config, retrieval
   image build, and container-backed search over the 1,500-card snapshot.
+- Bilal issues #53 and #54 are open and assigned to Bilal; draft PR #55 is open from Bilal with
+  Hanan review requested. The guardrails service now exposes typed claim-check and approval APIs.
+  Verification passed: 65 pytest tests, Ruff, mypy, docs, manifest audit, Compose config, guardrails
+  image build, and container-backed claim/approval calls.
 
 ## In progress
 

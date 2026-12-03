@@ -5,6 +5,11 @@ terms absent from the cited text is unsupported. Input rails reject prompt-injec
 oversized input, and NUL bytes; source text is sanitized before it becomes evidence. Work above the
 configured budget returns an approval-required result and does not proceed without explicit approval.
 
+The guardrails service exposes `POST /check` for typed claim verification and `POST /approval` for
+the budget boundary. Claim checks require existing evidence IDs and return missing terms when the
+claim is not supported. Approval requests are bounded, default to not approved, and allow work
+above budget only when `approved: true` is supplied.
+
 M8 runs a bounded ideator/gap-analyst/skeptic sequence. The loop stops with
 `INSUFFICIENT_EVIDENCE` when fewer than three cited evidence items exist or the skeptic cannot
 support the candidate claim. Every substantive turn carries the candidate evidence IDs, and the
