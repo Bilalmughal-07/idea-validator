@@ -59,9 +59,9 @@ existence alone.
 
 These tasks cover the remaining Bilal-owned verification, remediation, platform, and evidence work. They do not duplicate implementation already merged into `dev`. Each task should use one issue, one focused branch, one linked PR, local verification, and recorded evidence before it is marked `Verified`.
 
-| Task | Requirement links | Focused branch | Depends on | Definition of done |
-|---|---|---|---|---|
-| BILAL-01 | BASE-002, DOC-001 | `docs/bilal/progress-reconciliation` | Current `dev` | Reconcile backlog, progress, verification matrix, state, handoff, and contribution records with the current merged repository; remove stale PR claims and leave unresolved items explicitly pending. |
+| Task | Requirement links | Focused branch | Depends on | Definition of done | Status |
+|---|---|---|---|---|---|
+| BILAL-01 | BASE-002, DOC-001 | `docs/bilal/progress-reconciliation` | Current `dev` | Reconcile backlog, progress, verification matrix, state, handoff, and contribution records with the current merged repository; remove stale PR claims and leave unresolved items explicitly pending. | Committed locally in this branch |
 | BILAL-02 | CI-001, PLATFORM-002 | `ci/bilal/actions-quota-recovery` | Actions billing/reset decision | Obtain an Actions run with all mandatory jobs; record the quota blocker or budget decision; rerun only failed jobs and preserve a genuine failure log. |
 | BILAL-03 | DATA-003, DATA-004, M6I-001 | `data/bilal/corpus-reproducibility` | M4/M5/M6 code in `dev` | Recollect permitted public data; verify 1,500 unique cards from at least three sources, provenance, dates, stable IDs, sanitization, and a reproducible snapshot manifest without secrets. |
 | BILAL-04 | M5-001, DATA-005, DATA-006, SEC-001 | `fix/bilal/source-policy-verification` | BILAL-03 | Verify allow-list, User-Agent, robots/terms decisions, cache, rate limits, retries, timeouts, backoff, metrics, and poisoned-text handling with recorded positive and negative cases. |

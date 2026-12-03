@@ -1,5 +1,14 @@
 # Progress
 
+## Current readback, 2026-12-03
+
+- The implementation stack is integrated into `dev` at `2b9e345`. The merged implementation PRs include Bilal's platform/data slices and Hanan's core/product slices; PR #106 is a closed red duplicate.
+- The only currently open PR is documentation PR #109, created from Hanan's authorized account on `docs/bilal/remaining-work-plan`, assigned to Bilal, and linked to issue #108. It documents BILAL-01 through BILAL-16.
+- Bilal's implemented areas include M4/M5 collection policy, M6/M6i ingestion and retrieval, M7 trends, M8 debate, M12 guardrails, and M14 delivery/Kubernetes foundations. Local and structural evidence exists; live Jenkins, registry, staging, Kubernetes CNI, metrics-server, rollout/rollback, and branch-protection evidence remain pending.
+- Hanan's implemented areas include M1/M2 core services, M3 orchestration, M9 scoring, M11 verdict logic, M13 observability, and the merged U2-U10 feature slices. M10/M10t fine-tuning, hand-checked labels, model comparison, and final evaluation evidence remain pending.
+- Quantitative evidence already recorded includes three public sources, 1,500 cards, 20 retrieval queries, deterministic retrieval/index artifacts, Docker/PR quality checks, and structural platform verifiers. These do not replace live runtime evidence where the requirements explicitly require it.
+- Current blockers are exhausted GitHub Actions minutes, unavailable private-repository branch protection, missing hosted Jenkins/registry/cluster access, and pending human roll-number/signature confirmation.
+
 ## M6 retrieval recovery
 
 - During browser verification of Hanan's verdict card, a query with no matching tokens received
@@ -40,7 +49,7 @@
   #61, #64, #67, #70 and #73 were restored to open draft state after the consolidation pass; their
   implementation commits remain reachable from the consolidated branch. No PR has been approved or merged.
 
-## Verified
+## Historical verified records
 
 - Source PDFs read: 6 + 8 pages.
 - Source PDFs rendered and visually inspected: all pages.
@@ -152,15 +161,20 @@
   unassigned baseline issue (#1). Superseded issue records were closed; no replacement issues were
   created.
 
-## In progress
+## Historical in-progress snapshot
 
 - Hanan's M3 orchestration, M9 parallel scoring, M13 AgenticOps and M10 starter dataset are now
   implemented in the phase branch but remain unverified against runtime acceptance gates. Bilal's
   collection, retrieval, guardrail and platform slices have structural/container evidence, but
   live Kubernetes/CNI, CI/Jenkins/registry and gateway integration evidence remains.
 
-## Not yet implemented
+## Current pending acceptance work
 
-- Full Discover/Validate experience, ranked evidence/verdict UI, PostgreSQL/Redis runtime evidence,
-  SSE/live streaming, human dataset labels, fine-tuning/model comparison, live deployment evidence,
-  cross-review/consolidation and final submission evidence remain.
+- Complete BILAL-02 through BILAL-16 in `docs/planning/TASK_BACKLOG.md`, with one issue, branch,
+  verification run, evidence record, and status update per task.
+- Complete M10/M10t dataset, fine-tuning, model comparison, human-labelled evaluation and confusion
+  matrices.
+- Capture live Jenkins, registry, staging, nightly, Kubernetes, NetworkPolicy, HPA, rollout and
+  rollback evidence.
+- Enable branch protection when the repository plan permits it and complete the final report,
+  screenshots, signed contribution table and submission audit.

@@ -5,7 +5,7 @@
   "status": "In progress",
   "last_integration_audit": {
     "date": "2026-12-03",
-    "open_pull_requests": 0,
+    "open_pull_requests": 1,
     "merged_this_session": 38,
     "review_requests_completed": 36,
     "review_requests_repeated_for_bilal_prs": 27,
@@ -31,11 +31,11 @@
     "default_branch": "main",
     "integration_branch": "dev",
     "intended_default_branch": "main",
-    "remote_state": "Dev is the integration branch at 2b9e345. PR #90 and the remaining dependency stack #92, #93, #95, #96, #97, #99, #101, #103 and #107 were merged into dev in dependency order after exact-head opposite-member approvals and successful required checks. GitHub reports no open PRs. The private-repository plan prevents ruleset enforcement on both dev and main.",
+    "remote_state": "Dev is the integration branch at 2b9e345. PR #90 and the remaining dependency stack #92, #93, #95, #96, #97, #99, #101, #103 and #107 were merged into dev in dependency order after exact-head opposite-member approvals and successful required checks. Documentation PR #109 is open from Hanan on docs/bilal/remaining-work-plan, assigned to Bilal, and linked to issue #108. The private-repository plan prevents ruleset enforcement on both dev and main.",
     "local_branch_at_baseline": "workflow-github-state",
     "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
-    "active_issue": null,
-    "active_pull_request": null
+    "active_issue": 108,
+    "active_pull_request": 109
   },
   "members": [
     {
@@ -83,7 +83,8 @@
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
     "GitHub returned HTTP 403 when the owner applied the dev/main ruleset. An eligible private-repository plan or an approved visibility change is required. Both branches are unprotected.",
-    "Genuine Hanan-account reviews remain pending for Bilal-authored PRs"
+    "GitHub Actions included minutes are exhausted until the billing-cycle reset or an approved budget change",
+    "Hosted Jenkins, registry, staging cluster, NetworkPolicy-capable CNI and metrics-server access are required for live platform evidence"
   ],
   "next_tasks": [
     "Collect fresh Kubernetes runtime evidence for the integrated dev branch",
