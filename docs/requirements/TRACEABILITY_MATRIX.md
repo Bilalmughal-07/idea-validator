@@ -25,7 +25,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M6-001 | Project p3 | Hybrid search, reranking, date/source/niche filters and citations | RAG | Mandatory | Bilal | 5 | M6i | API contract tests, 20-query evaluation and regression gate | Testing |
 | M6i-001 | Project p4 | Repeatable dedupe/chunk/embed/index; >=1,500 cards from >=3 sources | RAG/Data | Mandatory | Bilal | 5 | M4,M5 | Snapshot/count/ingestion evidence | Implemented but unverified |
 | M7-001 | Project p4 | Named niches, monthly series, rising/flat/saturated and gaps | Analytics | Mandatory | Bilal | 6 | M6 | Trend tests and UI evidence | Testing |
-| M8-001 | Project p4 | Ideator, gap analyst and skeptic with bounded evidence debate | Agents | Mandatory | Bilal | 7 | M6,M7,M12 | Replayable debate tests | Implemented but unverified |
+| M8-001 | Project p4 | Ideator, gap analyst and skeptic with bounded evidence debate | Agents | Mandatory | Bilal | 7 | M6,M7,M12 | Debate API, bounded-turn, and replay-determinism tests | Testing |
 | M9-001 | Project p4 | Four parallel scorers with rubrics, features, evidence IDs and abstention | Agents/AI | Mandatory | Hanan | 7 | M6,M10,M12 | Schema, parallelism and evidence tests | Pending |
 | M10-001 | Project p4 | Fine-tuned 1B-3B LoRA/QLoRA scorer in own container | ML | Mandatory | Hanan | 7 | M9,M10t | Training and serving evidence | Pending |
 | M10-002 | Guide p4 | >=300 examples, all dims/levels; >=60 hand-checked; split by idea | ML/Evaluation | Mandatory | Hanan | 7 | M6 | Dataset audit and labels | Pending |

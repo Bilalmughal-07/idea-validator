@@ -70,6 +70,10 @@
   Hanan review requested. The guardrails service now exposes typed claim-check and approval APIs.
   Verification passed: 65 pytest tests, Ruff, mypy, docs, manifest audit, Compose config, guardrails
   image build, and container-backed claim/approval calls.
+- Bilal issues #56 and #57 are open and assigned to Bilal; draft PR #58 is open from Bilal with
+  Hanan review requested. The agents service now exposes bounded debate and replay APIs with stable
+  digests. Verification passed: 68 pytest tests, Ruff, mypy, docs, manifest audit, Compose config,
+  agents image build, and container-backed debate/replay calls.
 
 ## In progress
 
