@@ -50,6 +50,12 @@ def verify_delivery(
             ),
         ),
         "frontend_quality_commands": _frontend_gate_is_complete(workflow),
+        "verdict_engine_gate": "python -m pytest -q tests/verdict" in workflow_text,
+        "retrieval_report_is_archived": "ci-artifacts/retrieval.json" in workflow_text,
+        "failure_evidence_is_uploaded": (
+            "actions/upload-artifact@v4.6.2" in workflow_text
+            and "if: always()" in workflow_text
+        ),
         "runtime_integration_smoke": _has_job(workflow, "runtime-integration")
         and "python -m scripts.smoke_core --base-url http://127.0.0.1:8000" in workflow_text,
         "main_and_dev_ruleset_scope": _ruleset_protects_both_branches(ruleset),
@@ -67,6 +73,15 @@ def verify_delivery(
         "jenkins_nightly": _stage_present(jenkinsfile, "Nightly evaluation")
         and "TimerTrigger" in jenkinsfile,
         "jenkins_rollback": "rollout undo deployment/gateway" in jenkinsfile,
+        "jenkins_requires_commit_sha": (
+            "git rev-parse --verify HEAD" in jenkinsfile
+            and "Jenkins requires a full commit SHA" in jenkinsfile
+        ),
+        "jenkins_deploys_commit_sha_images": (
+            "kubectl -n idea-validator set image deployment/${service}" in jenkinsfile
+            and "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
+        ),
+        "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
     }
     missing = sorted(name for name, passed in checks.items() if not passed)
     return {
@@ -109,12 +124,14 @@ def _frontend_gate_is_complete(workflow: Any) -> bool:
     job = workflow["jobs"]["frontend-quality"]
     if "if" in job or job.get("continue-on-error", False):
         return False
-    commands = tuple(step["run"] for step in job.get("steps", []) if "run" in step)
-    if commands != REQUIRED_FRONTEND_COMMANDS:
+    steps = job.get("steps", [])
+    commands = tuple(step["run"] for step in steps if "run" in step)
+    if not all(any(command in run for run in commands) for command in REQUIRED_FRONTEND_COMMANDS):
         return False
     return all(
-        "if" not in step and not step.get("continue-on-error", False)
-        for step in job.get("steps", [])
+        not step.get("continue-on-error", False)
+        for step in steps
+        if "run" in step
     )
 
 

@@ -75,6 +75,11 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "cron('H 2 * * *')" in jenkinsfile
     assert "kubectl -n idea-validator rollout undo deployment/gateway" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
+    assert "python -m pytest -q tests/verdict" in workflow
+    assert "actions/upload-artifact@v4.6.2" in workflow
+    assert "git rev-parse --verify HEAD" in jenkinsfile
+    assert "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
+    assert "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
 
 
 def test_cluster_evidence_script_manifest_mode() -> None:
@@ -117,6 +122,22 @@ def test_delivery_contract_verifier_rejects_skippable_frontend_gate(tmp_path: Pa
 
     assert report["passed"] is False
     assert "frontend_quality_commands" in report["missing_checks"]
+
+
+def test_delivery_contract_requires_verdict_and_failure_evidence(tmp_path: Path) -> None:
+    import scripts.verify_delivery as delivery
+
+    workflow = delivery.DEFAULT_WORKFLOW.read_text(encoding="utf-8")
+    altered = tmp_path / "quality.yml"
+    altered.write_text(
+        workflow.replace("python -m pytest -q tests/verdict", "python -m pytest -q tests/all"),
+        encoding="utf-8",
+    )
+
+    report = delivery.verify_delivery(workflow_path=altered)
+
+    assert report["passed"] is False
+    assert "verdict_engine_gate" in report["missing_checks"]
 
 
 def test_delivery_contract_requires_dev_ci_and_protection_scope(tmp_path: Path) -> None:

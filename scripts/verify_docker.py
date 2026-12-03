@@ -36,7 +36,7 @@ def verify_docker(
             "--tag idea-validator-${{ matrix.service }}:${{ github.sha }} ." in workflow
             and "image-ref: idea-validator-${{ matrix.service }}:${{ github.sha }}" in workflow
         ),
-        "jenkins_uses_commit_sha_tags": '${env.GIT_COMMIT ?: \'local\'}' in jenkinsfile,
+        "jenkins_uses_commit_sha_tags": _jenkins_uses_commit_sha_tags(jenkinsfile),
         "workflow_scan_fails_closed": 'exit-code: "1"' in workflow,
         "jenkins_scan_fails_closed": "--exit-code 1" in jenkinsfile,
         "compose_configurable_gateway_bind": (
@@ -72,6 +72,15 @@ def _requirements_are_pinned(path: Path) -> bool:
         if line.strip() and not line.lstrip().startswith("#")
     ]
     return bool(requirements) and all("==" in line for line in requirements)
+
+
+def _jenkins_uses_commit_sha_tags(jenkinsfile: str) -> bool:
+    return (
+        "git rev-parse --verify HEAD" in jenkinsfile
+        and "Jenkins requires a full commit SHA" in jenkinsfile
+        and "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
+        and "IMAGE_TAG = ''" in jenkinsfile
+    )
 
 
 def _compose_healthchecks(compose: Any) -> bool:

@@ -28,6 +28,8 @@ The workflow now tags images as `idea-validator-${service}:${{ github.sha }}` ra
 
 ## Verification boundary
 
-The local Docker daemon was unavailable (`docker_engine` named pipe not found), so no live image
-build, container smoke test, or Trivy result is claimed. Hosted image execution remains pending
-Actions quota recovery or an available Jenkins/Docker environment.
+Docker Desktop was later verified through host access as Docker Engine 29.9.3. The command
+`docker compose build --parallel` completed successfully and built gateway, profile, collection,
+retrieval, guardrails, and agents. Trivy is not installed in the local environment, so no critical
+vulnerability scan result is claimed; the fail-closed GitHub Actions/Jenkins scan contracts remain
+configured for hosted execution.

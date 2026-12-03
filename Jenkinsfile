@@ -19,20 +19,37 @@ pipeline {
 
     environment {
         SERVICES = 'gateway profile collection retrieval guardrails agents'
-        IMAGE_TAG = "${env.GIT_COMMIT ?: 'local'}"
+        IMAGE_TAG = ''
     }
 
     stages {
+        stage('Prepare') {
+            steps {
+                script {
+                    sh 'mkdir -p ci-artifacts'
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --verify HEAD',
+                        returnStdout: true
+                    ).trim()
+                    if (!(env.IMAGE_TAG ==~ /[0-9a-f]{40}/)) {
+                        error('Jenkins requires a full commit SHA for image tags')
+                    }
+                    writeFile file: 'ci-artifacts/commit-sha.txt', text: "${env.IMAGE_TAG}\n"
+                }
+            }
+        }
+
         stage('Validate') {
             steps {
                 sh 'python -m ruff check .'
                 sh 'python -m mypy schemas services scripts'
-                sh 'python -m pytest -q'
-                sh 'python -m scripts.evaluate_retrieval'
-                sh 'python scripts/verify_docker.py'
-                sh 'python scripts/verify_delivery.py'
-                sh 'python scripts/verify_network_policy.py'
-                sh 'python scripts/verify_rollout_policy.py'
+                sh 'python -m pytest -q --junitxml=ci-artifacts/python-tests.xml'
+                sh 'python -m pytest -q tests/verdict --junitxml=ci-artifacts/verdict-tests.xml'
+                sh 'python -m scripts.evaluate_retrieval --report ci-artifacts/retrieval.json'
+                sh 'python scripts/verify_docker.py > ci-artifacts/docker-contract.json'
+                sh 'python scripts/verify_delivery.py > ci-artifacts/delivery-contract.json'
+                sh 'python scripts/verify_network_policy.py > ci-artifacts/network-policy.json'
+                sh 'python scripts/verify_rollout_policy.py > ci-artifacts/rollout-policy.json'
             }
         }
 
@@ -83,7 +100,18 @@ pipeline {
                 expression { return params.DEPLOY_ENV == 'staging' }
             }
             steps {
-                sh 'kubectl apply -f k8s/'
+                sh '''
+                    set -eu
+                    kubectl apply -f k8s/
+                    for service in ${SERVICES}; do
+                      kubectl -n idea-validator set image deployment/${service} \
+                        ${service}=${REGISTRY}/${service}:${IMAGE_TAG}
+                    done
+                    kubectl -n idea-validator set image cronjob/collection-refresh \
+                      collection-refresh=${REGISTRY}/collection:${IMAGE_TAG}
+                    kubectl -n idea-validator set image cronjob/retrieval-evaluation \
+                      retrieval-evaluation=${REGISTRY}/retrieval:${IMAGE_TAG}
+                '''
                 sh 'kubectl -n idea-validator rollout status deployment/gateway --timeout=120s'
             }
         }
@@ -117,6 +145,7 @@ pipeline {
             }
         }
         always {
+            archiveArtifacts artifacts: 'ci-artifacts/**', allowEmptyArchive: true, fingerprint: true
             sh 'docker image prune --force || true'
         }
     }
