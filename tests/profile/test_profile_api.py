@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -10,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from services.profile.src.api import create_app
 from services.profile.src.cache import InMemoryCache, VersionedCache
 from services.profile.src.config import Settings
-from services.profile.src.db import build_session_factory, init_database
+from services.profile.src.db import build_engine, build_session_factory, init_database
 
 
 def app_client() -> Iterator[TestClient]:
@@ -82,3 +83,13 @@ def test_profile_requires_authentication_and_ready_checks_dependencies() -> None
         assert client.get("/health").status_code == 200
         assert client.get("/ready").status_code == 200
         assert client.get("/metrics").json()["cache_hits"] == 0
+
+
+def test_file_database_can_initialize_on_a_clean_checkout(tmp_path: Path) -> None:
+    path = tmp_path / "new" / "directory" / "profile.db"
+    engine = build_engine(f"sqlite:///{path.as_posix()}")
+    try:
+        init_database(engine)
+        assert path.is_file()
+    finally:
+        engine.dispose()
