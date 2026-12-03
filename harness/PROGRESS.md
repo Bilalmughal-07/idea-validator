@@ -56,6 +56,11 @@
 - Bilal issues #44 and #45 are open and assigned to Bilal; draft PR #46 is open from Bilal with
   Hanan review requested. The corpus-backed M7 report rebuilt 1,500 cards with deterministic tags
   and monthly classifications; its November timestamp concentration is recorded as a limitation.
+- Bilal issues #47 and #48 are open and assigned to Bilal; draft PR #49 is open from Bilal with
+  Hanan review requested. The collection service now has an explicitly approved, bounded on-demand
+  run endpoint, secret-free run metrics, and corpus PVC wiring in Compose and Kubernetes.
+  Verification passed: 57 pytest tests, Ruff, mypy, docs, manifest audit, and the collection image
+  smoke test. Live Kubernetes and production source-run evidence remain unverified.
 
 ## In progress
 

@@ -20,7 +20,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M2-001 | Project p3 | Postgres users/profiles/ideas/runs; migrations; layered backend | Data | Mandatory | Hanan | 2 | DB | Migration and repository tests | Implemented but unverified |
 | M2-002 | Project p3 | Redis cache with profile/rubric-aware versioned keys and visible hits | Performance | Mandatory | Hanan | 2,8 | M2 | Cache hit/invalidation test | Implemented but unverified |
 | M3-001 | Project p3 | Discover/Validate testable state machines with retries/timeouts/budget stop | Orchestration | Mandatory | Hanan | 8 | M1,M12,M13 | State-machine tests and traces | Pending |
-| M4-001 | Project p3 | Scheduled/on-demand collection from at least 3 public sources | Data collection | Mandatory | Bilal | 4 | M5 | Connector tests and CronJob evidence | Testing |
+| M4-001 | Project p3 | Scheduled/on-demand collection from at least 3 public sources | Data collection | Mandatory | Bilal | 4 | M5 | Connector/API approval tests, source metrics, and CronJob evidence | Testing |
 | M5-001 | Project p3 | Controlled internet exit with allow-list, rate limit, robots, cache, sanitizer | Security | Mandatory | Bilal | 4 | NetworkPolicy | Unit/security tests and cluster denial proof | Implemented but unverified |
 | M6-001 | Project p3 | Hybrid search, reranking, date/source/niche filters and citations | RAG | Mandatory | Bilal | 5 | M6i | 20-query evaluation and regression gate | Implemented but unverified |
 | M6i-001 | Project p4 | Repeatable dedupe/chunk/embed/index; >=1,500 cards from >=3 sources | RAG/Data | Mandatory | Bilal | 5 | M4,M5 | Snapshot/count/ingestion evidence | Implemented but unverified |
