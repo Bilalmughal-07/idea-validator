@@ -1,0 +1,70 @@
+name: core-quality
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core-python:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_DB: idea_validator_test
+          POSTGRES_USER: idea_validator
+          POSTGRES_PASSWORD: test-container-only
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U idea_validator -d idea_validator_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_RUN_DATABASE_URL: postgresql://idea_validator:test-container-only@localhost:5432/idea_validator_test
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check schemas services scripts tests
+      - run: python -m mypy --explicit-package-bases schemas services scripts
+      - name: Core unit, API, verdict, and agent behavior tests
+        run: python -m pytest -q
+      - name: Check exported contracts and documentation
+        run: |
+          python -m scripts.export_schemas
+          git diff --exit-code -- schemas/json
+          python scripts/verify_docs.py
+
+  core-image:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [gateway, profile, verdict, scoring, orchestration, agentops]
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - name: Build image
+        run: docker build -f services/${{ matrix.service }}/Dockerfile -t idea-validator-${{ matrix.service }}:ci .
+      - name: Verify container health and readiness
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -eu
+          docker run --detach --name core-smoke --publish 127.0.0.1:18000:8000 "idea-validator-${SERVICE}:ci"
+          trap 'docker logs core-smoke; docker rm -f core-smoke' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 http://127.0.0.1:18000/health
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 http://127.0.0.1:18000/ready
+          if [ "$SERVICE" = gateway ]; then
+            curl --fail --silent --show-error http://127.0.0.1:18000/ui/ | grep 'Idea Validator'
+          fi
+      - name: Scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: idea-validator-${{ matrix.service }}:ci
+          format: table
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          exit-code: "1"

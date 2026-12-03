@@ -15,4 +15,4 @@
 | CI/CD | Structural contract verifier plus PR checks and Jenkins green/failing runs | `.github/`, `Jenkinsfile`, `scripts/verify_delivery.py`, `docs/evidence/DELIVERY_CONTRACT_2026-12-01.json`, screenshots | Testing; live runs unverified |
 | Kubernetes | Apply, probes, resources, NetworkPolicy scope/denial/allow, HPA, rollout/rollback | `k8s/`, `scripts/verify_network_policy.py`, `scripts/verify_rollout_policy.py`, `docs/evidence/NETWORK_POLICY_2026-12-01.json`, `docs/evidence/ROLLOUT_POLICY_2026-12-01.json`, `docs/screenshots/` | Testing; live CNI/metrics-server/rollout unverified |
 | Scheduled operations | Collection/evaluation CronJobs and PVC artifact paths | `k8s/jobs.yaml`, `k8s/data.yaml`, `docs/data/SCHEDULED_OPERATIONS.md` | Implemented but unverified |
-| Submission | Report, screenshots, decisions, AI log, contribution table | `docs/submission/` | Pending |
+| Submission | Report, screenshots, decisions, AI log, contribution table | `docs/submission/` | Pending; protected-main administration readback required |
