@@ -22,6 +22,7 @@ from services.collection.src.connectors import (
 from services.collection.src.ingestion import canonicalize_url, stable_id
 from services.collection.src.metrics import CollectionMetrics
 from services.collection.src.policy import PolicyViolation, SourcePolicy
+from services.collection.src.tagging import infer_niche_tags
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "data" / "local" / "corpus" / "cards.jsonl"
@@ -176,7 +177,10 @@ def write_snapshot(items: Iterable[SourceItem], output: Path) -> int:
                 "url": canonical_url,
                 "text": item.text.strip(),
                 "published_at": item.published_at.isoformat() if item.published_at else None,
-                "niche_tags": list(item.niche_tags),
+                "niche_tags": list(
+                    item.niche_tags
+                    or infer_niche_tags(f"{item.title} {item.summary} {item.text}")
+                ),
                 "fetched_at": fetched_at,
             }
             handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")

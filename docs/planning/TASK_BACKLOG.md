@@ -49,6 +49,8 @@ existence alone.
 | PLATFORM-009 | Persist corpus and evaluation artifacts on Kubernetes storage | Bilal | Hanan | devops/bilal/scheduled-jobs | PLATFORM-008 | PVC-backed artifact evidence | Implemented but unverified |
 | DATA-005 | Document public API terms and robots decisions | Bilal | Hanan | data/bilal/source-policy | M5 | Policy record and tests | Implemented but unverified |
 | DATA-006 | Add machine-readable collection run metrics | Bilal | Hanan | data/bilal/source-policy | DATA-003 | Run metrics artifact | Implemented but unverified |
+| RAG-005 | Add deterministic niche tagging | Bilal | Hanan | rag/bilal/trend-report | M6-001 | Tag coverage and fallback tests | Implemented but unverified |
+| RAG-006 | Build corpus-backed M7 trend report | Bilal | Hanan | rag/bilal/trend-report | RAG-005 | Monthly trend evidence | Implemented but unverified |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |

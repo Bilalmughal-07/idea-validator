@@ -1,0 +1,50 @@
+{
+  "captured_at": "2026-12-01",
+  "snapshot": "data/local/corpus/cards.jsonl",
+  "card_count": 1500,
+  "tagged_card_count": 1500,
+  "window": {
+    "start_month": "2026-01",
+    "months": 12
+  },
+  "source_counts": {
+    "dev_to": 715,
+    "github": 298,
+    "hacker_news": 487
+  },
+  "niche_counts": {
+    "accessibility": 14,
+    "ai": 74,
+    "career": 1,
+    "climate": 24,
+    "commerce": 3,
+    "data": 38,
+    "developer_tools": 114,
+    "devops": 67,
+    "education": 171,
+    "fintech": 38,
+    "general": 509,
+    "health": 31,
+    "healthcare": 99,
+    "opensource": 81,
+    "productivity": 129,
+    "security": 12,
+    "startup": 100,
+    "webdev": 68
+  },
+  "classifications": {
+    "accessibility": "gap",
+    "climate": "flat",
+    "commerce": "flat",
+    "data": "saturated",
+    "developer_tools": "saturated",
+    "education": "saturated",
+    "fintech": "saturated",
+    "general": "saturated",
+    "health": "flat",
+    "productivity": "saturated",
+    "security": "flat"
+  },
+  "tagging": "source-provided tags are preserved; missing tags use deterministic inferred metadata",
+  "caveat": "Available publication timestamps are concentrated in November 2026; this is a snapshot report, not longitudinal market evidence."
+}

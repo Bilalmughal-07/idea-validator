@@ -24,7 +24,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M5-001 | Project p3 | Controlled internet exit with allow-list, rate limit, robots, cache, sanitizer | Security | Mandatory | Bilal | 4 | NetworkPolicy | Unit/security tests and cluster denial proof | Implemented but unverified |
 | M6-001 | Project p3 | Hybrid search, reranking, date/source/niche filters and citations | RAG | Mandatory | Bilal | 5 | M6i | 20-query evaluation and regression gate | Implemented but unverified |
 | M6i-001 | Project p4 | Repeatable dedupe/chunk/embed/index; >=1,500 cards from >=3 sources | RAG/Data | Mandatory | Bilal | 5 | M4,M5 | Snapshot/count/ingestion evidence | Implemented but unverified |
-| M7-001 | Project p4 | Named niches, monthly series, rising/flat/saturated and gaps | Analytics | Mandatory | Bilal | 6 | M6 | Trend tests and UI evidence | Implemented but unverified |
+| M7-001 | Project p4 | Named niches, monthly series, rising/flat/saturated and gaps | Analytics | Mandatory | Bilal | 6 | M6 | Trend tests and UI evidence | Testing |
 | M8-001 | Project p4 | Ideator, gap analyst and skeptic with bounded evidence debate | Agents | Mandatory | Bilal | 7 | M6,M7,M12 | Replayable debate tests | Implemented but unverified |
 | M9-001 | Project p4 | Four parallel scorers with rubrics, features, evidence IDs and abstention | Agents/AI | Mandatory | Hanan | 7 | M6,M10,M12 | Schema, parallelism and evidence tests | Pending |
 | M10-001 | Project p4 | Fine-tuned 1B-3B LoRA/QLoRA scorer in own container | ML | Mandatory | Hanan | 7 | M9,M10t | Training and serving evidence | Pending |
