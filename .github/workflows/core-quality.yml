@@ -9,6 +9,19 @@ permissions:
 jobs:
   core-python:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_DB: idea_validator_test
+          POSTGRES_USER: idea_validator
+          POSTGRES_PASSWORD: test-container-only
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U idea_validator -d idea_validator_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_RUN_DATABASE_URL: postgresql://idea_validator:test-container-only@localhost:5432/idea_validator_test
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-python@v5.6.0

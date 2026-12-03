@@ -11,4 +11,13 @@ base/fine-tuned/hosted comparison. Those gates remain pending.
 
 The scoring service now has an explicit model-router boundary: an unavailable or schema-invalid
 primary backend falls back to the deterministic baseline and reports `fallback_used` and the reason.
-This fallback is tested, but no fine-tuned primary backend is configured yet.
+This fallback is tested. An optional remote M10 adapter uses `M10_SCORER_URL` and
+`M10_SCORER_TIMEOUT_SECONDS` to call a separately served `/score` endpoint. It validates the
+response against the existing contract and requires all six dimensions to be scored or explicitly
+abstained before accepting it. `GET /model-status` distinguishes a configured remote primary from
+the supported baseline-only service mode; `GET /ready` means the scoring service can serve its
+baseline, not that a fine-tuned model is available.
+
+The repository still has no human-checked dataset, trained 1B–3B LoRA/QLoRA artifact, or
+base/fine-tuned/hosted comparison evidence. The adapter is a deployment boundary, not proof that
+those requirements are complete.
