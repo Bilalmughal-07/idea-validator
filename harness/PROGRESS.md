@@ -16,6 +16,7 @@
 - BILAL-14 adds fail-closed live NetworkPolicy probes and Jenkins staging integration. The current kindnet cluster passed internal retrieval access and collection public HTTPS, but non-collection public HTTPS also succeeded; CNI enforcement therefore remains unverified and a NetworkPolicy-capable CNI is required.
 - BILAL-13 live local Kubernetes evidence now passes: namespace, seven deployments, PostgreSQL StatefulSet, services/endpoints, PVCs, HPA, NetworkPolicies, CronJobs, Jobs, ConfigMap/Secret metadata, gateway logs and rollout status were read back successfully. Jenkins-hosted evidence remains pending.
 - BILAL-15 live local evidence now confirms metrics-server HPA status, a rejected absent-image rollout, successful `kubectl rollout undo`, recovered rollout and post-rollback gateway smoke. The run did not produce a scale-out event under low load, and hosted Jenkins/screenshots remain pending.
+- BILAL-16 now provides a Markdown/JSON final audit package linking the repository evidence, local commands, contribution integrity records, known failures and every remaining release blocker. It deliberately keeps the release status not submission-ready.
 - Current blockers are exhausted GitHub Actions minutes, unavailable private-repository branch protection, missing hosted Jenkins/registry/cluster access, and pending human roll-number/signature confirmation.
 
 ## M6 retrieval recovery

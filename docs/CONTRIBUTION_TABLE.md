@@ -1,6 +1,6 @@
 # Contribution Table
 
-This table is a factual GitHub readback as of 2026-12-03. It must be completed and signed by both
+This table is a factual GitHub readback as of 2026-12-03, included in the 2026-12-04 final audit package. It must be completed and signed by both
 students at submission. AI-assisted reviews are recorded as AI-assisted activity, not as personal
 human inspection.
 

@@ -83,6 +83,7 @@
     "PLATFORM-004/K8S-002/BILAL-14: fail-closed live NetworkPolicy probes and Jenkins staging integration implemented; kindnet allowed non-collection public HTTPS, so capable-CNI enforcement remains pending",
     "M14/K8S-002: Bilal NetworkPolicy egress-scope verifier and evidence",
     "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
+    "FINAL-001/DOC-001/SCREEN-001/BILAL-16: final audit package assembled; hosted, screenshot, training, NetworkPolicy, branch-protection and human-signoff evidence remain pending",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
     "M3/M9/M13: Hanan orchestration, scoring, approval and AgenticOps integration",
     "M10: synthetic dataset starter and remote contract adapter. Human checks and trained artifacts remain pending."
@@ -113,6 +114,7 @@
     "BILAL-12/BILAL-14 readback: real local retrieval evaluation passed 20/20; live NetworkPolicy probe passed internal retrieval and collection HTTPS but failed non-collection public denial on the kindnet cluster; CNI enforcement remains unverified",
     "BILAL-13 readback: live local Kubernetes verification passed namespace, seven deployments, PostgreSQL StatefulSet, services/endpoints, PVCs, HPA, NetworkPolicies, CronJobs, Jobs, ConfigMap/Secret metadata, gateway logs and rollout status; hosted Jenkins evidence remains pending",
     "BILAL-15 readback: live metrics-server HPA status, controlled bad-rollout rejection, kubectl rollout undo, recovered rollout and post-rollback health smoke passed locally; no low-load HPA scale-out event, hosted Jenkins run or screenshot is claimed",
+    "BILAL-16 final audit: docs/evidence/FINAL_AUDIT_2026-12-04.md and .json index all verified local evidence, failed gates, pending requirements and release blockers; release is not submission-ready",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",
