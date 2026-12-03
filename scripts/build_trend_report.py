@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from datetime import date, datetime
@@ -66,8 +67,16 @@ def records_to_cards(records: list[dict[str, Any]]) -> list[CardRecord]:
 
 
 def build_report(
-    records: list[dict[str, Any]], *, start_month: date, months: int, niches: tuple[str, ...]
+    records: list[dict[str, Any]],
+    *,
+    start_month: date,
+    months: int,
+    niches: tuple[str, ...],
+    snapshot: str | None = None,
+    snapshot_sha256: str | None = None,
 ) -> dict[str, Any]:
+    if not niches:
+        raise ValueError("at least one niche is required")
     cards = records_to_cards(records)
     summaries = TrendAnalyzer().analyze(
         cards,
@@ -76,9 +85,19 @@ def build_report(
         months=months,
     )
     tags = Counter(tag for card in cards for tag in card.niche_tags)
+    dated_card_count = sum(isinstance(card.published_at, datetime) for card in cards)
     return {
+        "schema": "idea-validator.trend-report/v2",
+        "snapshot": snapshot,
+        "snapshot_sha256": snapshot_sha256,
         "card_count": len(cards),
+        "dated_card_count": dated_card_count,
         "tagged_card_count": sum(bool(card.niche_tags) for card in cards),
+        "quality": {
+            "all_cards_tagged": all(bool(card.niche_tags) for card in cards),
+            "publication_date_coverage": dated_card_count / len(cards) if cards else 0.0,
+            "requested_niches_nonempty": bool(niches),
+        },
         "source_counts": dict(sorted(Counter(card.source for card in cards).items())),
         "niche_counts": dict(sorted(tags.items())),
         "start_month": start_month.isoformat()[:7],
@@ -113,7 +132,12 @@ def main() -> int:
     start_month = date.fromisoformat(f"{args.start_month}-01")
     niches = tuple(args.niches or DEFAULT_NICHES)
     report = build_report(
-        load_records(args.input), start_month=start_month, months=args.months, niches=niches
+        load_records(args.input),
+        start_month=start_month,
+        months=args.months,
+        niches=niches,
+        snapshot=str(args.input),
+        snapshot_sha256=hashlib.sha256(args.input.read_bytes()).hexdigest(),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")

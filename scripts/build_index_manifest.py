@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from services.collection.src.connectors import SourceItem
-from services.collection.src.ingestion import CardIngestionService
+from services.collection.src.ingestion import CardIngestionService, canonicalize_url, stable_id
 from services.retrieval.src.hybrid import HybridRetriever
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +32,9 @@ def load_records(path: Path) -> list[dict[str, Any]]:
     return records
 
 
-def build_manifest(records: list[dict[str, Any]], *, snapshot: str) -> dict[str, Any]:
+def build_manifest(
+    records: list[dict[str, Any]], *, snapshot: str, snapshot_path: Path | None = None
+) -> dict[str, Any]:
     service = CardIngestionService(chunk_size=800)
     items = [
         SourceItem(
@@ -48,9 +52,43 @@ def build_manifest(records: list[dict[str, Any]], *, snapshot: str) -> dict[str,
     ingestion = service.ingest(items)
     retriever = HybridRetriever(service.store)
     stats = retriever.index_stats
+    canonical_urls = [canonicalize_url(str(record.get("url", ""))) for record in records]
+    card_ids = [str(record.get("card_id", "")) for record in records]
+    stable_id_mismatches = [
+        index
+        for index, record in enumerate(records, start=1)
+        if record.get("card_id")
+        != stable_id(str(record.get("source", "")), canonicalize_url(str(record.get("url", ""))))
+    ]
+    quality_checks = {
+        "stable_ids": not stable_id_mismatches,
+        "unique_card_ids": len(card_ids) == len(set(card_ids)),
+        "unique_canonical_urls": len(canonical_urls) == len(set(canonical_urls)),
+        "citation_metadata": all(
+            all(
+                record.get(field) is not None and str(record.get(field)).strip()
+                for field in ("source", "url", "published_at")
+            )
+            for record in records
+        ),
+        "index_card_count_matches": stats.card_count == len(set(card_ids)),
+    }
+    snapshot_sha256 = None
+    if snapshot_path is not None:
+        snapshot_sha256 = hashlib.sha256(snapshot_path.read_bytes()).hexdigest()
     return {
+        "schema": "idea-validator.retrieval-index-manifest/v2",
         "snapshot": snapshot,
+        "snapshot_sha256": snapshot_sha256,
         "cards_in_snapshot": len(records),
+        "source_counts": dict(
+            sorted(Counter(str(record.get("source", "")) for record in records).items())
+        ),
+        "quality": {
+            "checks": quality_checks,
+            "passed": all(quality_checks.values()),
+            "stable_id_mismatch_lines": stable_id_mismatches,
+        },
         "ingestion": {
             "new_cards": ingestion.new_cards,
             "duplicate_cards": ingestion.duplicate_cards,
@@ -79,7 +117,9 @@ def main() -> int:
     parser.add_argument("input", type=Path, nargs="?", default=DEFAULT_INPUT)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
-    manifest = build_manifest(load_records(args.input), snapshot=str(args.input))
+    manifest = build_manifest(
+        load_records(args.input), snapshot=str(args.input), snapshot_path=args.input
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(manifest, sort_keys=True))

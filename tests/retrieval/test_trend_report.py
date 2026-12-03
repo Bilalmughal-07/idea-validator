@@ -32,5 +32,7 @@ def test_trend_report_rebuilds_cards_and_emits_monthly_summaries() -> None:
 
     trends = {item["niche"]: item for item in report["trends"]}
     assert report["tagged_card_count"] == 6
+    assert report["quality"]["all_cards_tagged"] is True
+    assert report["quality"]["publication_date_coverage"] == 1.0
     assert trends["education"]["classification"] == "rising"
     assert trends["missing"]["classification"] == "gap"
