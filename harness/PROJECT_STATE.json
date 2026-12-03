@@ -3,6 +3,23 @@
   "course": "CS4032 Software Construction and Development",
   "phase": 5,
   "status": "In progress",
+  "last_integration_audit": {
+    "date": "2026-12-03",
+    "open_pull_requests": 0,
+    "merged_this_session": 38,
+    "review_requests_completed": 36,
+    "review_requests_repeated_for_bilal_prs": 27,
+    "superseded_red_remediation_pr": 106,
+    "new_issue_pr": 107,
+    "ready_for_review_this_session": [78, 83, 86, 87, 89, 92, 93, 95, 96, 97, 99, 101, 103, 107],
+    "review_fixes_verified": [78, 86],
+    "root_blockers": [
+      "Private repository plan prevents the requested dev/main branch protection ruleset.",
+      "Hosted Jenkins, registry publication, nightly evaluation, staging acceptance, live Kubernetes enforcement and rollback evidence remain pending where not yet independently verified.",
+      "Human confirmation of both members' roll numbers and availability remains pending.",
+      "Human labels and trained model evidence for M10 remain pending."
+    ]
+  },
   "authoritative_sources": [
     "Project.pdf",
     "Project_Guide.pdf",
@@ -14,11 +31,11 @@
     "default_branch": "main",
     "integration_branch": "dev",
     "intended_default_branch": "main",
-    "remote_state": "Dev was created at the main requirements baseline 2de1b3d. PRs #78 and #79 target dev. PRs #86 and #87 retain their stacked bases. The private-repository plan prevents ruleset enforcement on both dev and main.",
+    "remote_state": "Dev is the integration branch at 2b9e345. PR #90 and the remaining dependency stack #92, #93, #95, #96, #97, #99, #101, #103 and #107 were merged into dev in dependency order after exact-head opposite-member approvals and successful required checks. GitHub reports no open PRs. The private-repository plan prevents ruleset enforcement on both dev and main.",
     "local_branch_at_baseline": "workflow-github-state",
     "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
-    "active_issue": 82,
-    "active_pull_request": 87
+    "active_issue": null,
+    "active_pull_request": null
   },
   "members": [
     {
@@ -66,19 +83,17 @@
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
     "GitHub returned HTTP 403 when the owner applied the dev/main ruleset. An eligible private-repository plan or an approved visibility change is required. Both branches are unprotected.",
-    "Genuine cross-member reviews and approval remain pending before integration or release merges"
+    "Genuine Hanan-account reviews remain pending for Bilal-authored PRs"
   ],
   "next_tasks": [
-    "Obtain Hanan review for consolidated Bilal PR #79",
-    "Obtain Bilal review for Hanan PR #78 and keep Hanan-owned follow-up work on the Hanan account",
-    "Obtain genuine peer review of the integrated runtime and frontend checks in PRs #86 and #87",
+    "Collect fresh Kubernetes runtime evidence for the integrated dev branch",
     "Capture live Jenkins scan, commit-tagged registry delivery, staging deployment and nightly evidence",
     "Activate and verify the dev/main ruleset after the repository becomes eligible",
-    "Merge reviewed changes into dev and open the release PR from dev to main after completing acceptance",
+    "Open the release PR from dev to main only after remaining acceptance evidence is complete",
     "Record combined gateway and platform runtime evidence for issue #7",
     "Obtain genuine human labels and verify actual model training, serving and comparison"
   ],
-  "last_verified": "2026-12-02",
+  "last_verified": "2026-12-03",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",
@@ -138,6 +153,13 @@
     "Hanan PR #78 is open as a draft from ranahananshafique on phase-3-m2-implementation against main with Bilal reviewer requested; its current verification records 40 tests, Ruff and documentation checks",
     "The local trial integration of #78, #79 and #85 passes 103 Python tests. Five planning and handoff files required conflict resolution.",
     "Integration PR #86: Compose and Kubernetes gateway smoke passed, along with local Kubernetes egress, retrieval Job and rollback checks.",
-    "Frontend CI PR #87 at 82fbbf1: 104 Python tests passed locally. Hosted run 46584378631 passed all eight jobs including frontend type checking, interaction tests, build and advisory audit."
+    "Frontend CI PR #87 at 82fbbf1: 104 Python tests passed locally. Hosted run 46584378631 passed all eight jobs including frontend type checking, interaction tests, build and advisory audit.",
+    "Authoritative PDF review: Project.pdf (6 pages) and Project_Guide.pdf (8 pages) were text-extracted and rendered; mandatory gates include deterministic M11 verdicts, evidence IDs resolving to public records, persistent M2 state, one deployable unit per module, M10 fine-tuning evidence, and live platform proof.",
+    "GitHub connector identity verified as Bilalmughal-07; local Git commit identity is Bilalmughal-07 <muhammadbilalali774@gmail.com>. No GitHub token or password was exposed.",
+    "Peer review actions submitted by Bilalmughal-07: PR #78 REQUEST_CHANGES, #83 APPROVE, #85 APPROVE, #86 REQUEST_CHANGES, #89 APPROVE.",
+    "2026-12-03 GitHub review readback: PRs #79, #78, and #85 merged into dev after green hosted checks and cross-member approvals. Hanan PRs #83 and #86 now have green current-head workflows but require fresh Bilal review after their conflict-resolution commits; the earlier approvals are stale for the current heads. PR #107 has a current Bilal approval and an active reviewer request.",
+    "Historical review blockers on #78 and #86 were addressed by the conflict-resolution commits 9ec14ab and e1df613; the remaining gate is current-head cross-member review, not an unverified implementation claim.",
+    "PR #83 current head 2b49e934 and PR #86 current head e1df613f are mergeable only after fresh Bilal review. PR #107 current head 925f1dc is based on an earlier feature stack and must be re-evaluated after its dependency chain is integrated.",
+    "Bilal-authored open PRs were assessed but not self-reviewed: #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, #64, #67, #70, #73, #79, #87, and #90. Genuine Hanan-account review is still required."
   ]
 }

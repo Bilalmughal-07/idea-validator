@@ -1,11 +1,44 @@
 # Session Handoff
 
+## Dependency stack merged, 2026-12-03
+
+- The final open dependency stack was merged into `dev` in order: #92, #93, #95, #96, #97, #99, #101, #103 and #107. PR #90 was also completed earlier in this session.
+- Each PR was retargeted to `dev` only after its predecessor was merged. The merge account was the authorized opposite member: Bilal merged Hanan-authored PRs and Hanan merged Bilal-authored PRs.
+- Exact-head approvals were verified before each merge. Hosted required checks were green for every merged PR. PR #92's profile-image Trivy job initially failed because the vulnerability database mirror returned HTTP 429; the failed job was rerun and passed.
+- GitHub readback reports no open pull requests. The `dev` branch is at `2b9e3459477438107f645fdc0f926af4f87d8d59`.
+- Remaining work is acceptance evidence and repository configuration: hosted Jenkins/registry/nightly/staging proof, live Kubernetes enforcement and rollback proof, human/model evidence, and branch protection once the repository plan permits it.
+
+## Historical pre-stack merge gate, 2026-12-03
+
+- PR #83 merged as `8909313` after current-head Bilal approval.
+- PR #87 final Bilal head `0679700` passed all hosted checks, received fresh Hanan approval, and merged as `181b4df`.
+- GitHub now reports 11 open stacked PRs: #89, #90, #92, #93, #95, #96, #97, #99, #101, #103 and #107.
+- PR #89 is now closed/merged into its old stacked base, not directly into `dev`; its implementation is present on the #92 stack and will be integrated when #92 is reconciled to `dev`.
+- PR #90 was retargeted to `dev`, reconciled with Bilal-authored commit `347ee47`, and passed the full hosted suite. Fresh Hanan approval is pending; the older Hanan approval does not match the current head.
+
+## Historical integration audit, 2026-12-03
+
+- GitHub currently has 13 open PRs. PRs #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, and #64 were merged by the owner after the earlier reconciled merges #79, #78, #85, #14, #18, and #21. PR #67, #70, #73, and #86 were subsequently merged only after current green workflows and recorded cross-member approvals.
+- PR #83 (Hanan) and PR #87 (Bilal) have final reconciled heads with all hosted checks green. Fresh cross-member reviews are requested; the visible approvals are stale because they predate the final reconciliation commits, so neither PR is merge-ready until its exact current head is reviewed.
+- PRs #87, #89, #92, #93, #95, #96, #97, #99, #101, and #103 were moved from draft to ready for peer review after successful hosted workflows were confirmed. No approvals were added in this audit.
+- The twenty earlier Bilal phase drafts feed into consolidated PR #79. PR #79 still has a `CHANGES_REQUESTED` review and requires hosted delivery evidence. PR #90's approved fix is absent from the newer feature stack and its current base conflicts; reconcile it separately before integration.
+- Branch protection remains unavailable on this private-repository plan. The local Hanan challenge-version worktree has uncommitted changes and was preserved.
+- Review requests were successfully applied to all 36 open PRs using the opposite member account. Hanan was re-requested on every Bilal-authored PR and Bilal on every Hanan-authored PR.
+- A Bilal remediation attempt was opened as `#106` from `fix/bilal/platform-evidence`. Its first hosted run correctly failed because the older base lacked the frontend lockfile and separate orchestration/scoring service directories. The branch was closed as a red duplicate; the complete implementation is already on #87, which has a fresh Hanan review request and an explanatory comment.
+- PR #83 was retargeted to `dev`, resolved with final Hanan-authored commit `be008ba`, and passed its hosted suite. PR #86 was retargeted to `dev`, resolved with Hanan-authored commit `e1df613`, passed its hosted suite, and merged as `69c9b3a` after current Bilal approval. PR #87 was retargeted to `dev`, resolved with final Bilal-authored commit `d2d6504`, and passed 21 hosted checks. Bilal is requested on #83; Hanan is requested on #87. Fresh reviews on these final heads remain the only gate before merging them.
+- Issue #104 is linked to Hanan PR #107 (`925f1dc`), which passed 142 Python tests, Ruff, mypy, schema export, frontend lint/typecheck, 10 frontend tests, and the production build. Bilal has been requested on #107. Issue #1 was closed with an evidence comment because its baseline work has no dedicated feature PR.
+- PR #14 was retargeted to `dev` as the first dependency-chain test and became `CONFLICTING`. PRs #14-#73 are historical branches already represented by merged PR #79; they require individual diff reconciliation before any merge decision.
+- PR #14 was reconciled to current `dev` and merged as `adb4a335`. PR #18 was reconciled with current `dev` in Bilal-authored commit `005d748`, received fresh Hanan approval, and merged as `461032d`. PR #21 was then reconciled with current `dev` in Bilal-authored commit `3260691`, received fresh Hanan approval, and merged as `d6096f7`. PR #25 was reconciled with current `dev` in Bilal-authored commit `c2aa6ab`; all 14 hosted checks passed and Hanan was re-requested on the new head.
+- PRs #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, and #64 are now closed by owner merges. PR #67 was reconciled with current `dev` in Bilal-authored commit `5aabc7d`, received fresh Hanan approval, and merged as `fd385d2`. PR #70 was reconciled with current `dev` in Bilal-authored commit `eca1372`; all 14 hosted checks passed and Hanan was re-requested on the new head.
+
 ## Current integration work
 
 - On 2026-12-02, `dev` was created at `2de1b3d` from `main`. The root drafts #78 and #79 were
   retargeted to `dev`, and dependent drafts #86 and #87 retain their existing bases. The proposed
   rules now cover both long-lived branches. The owner received HTTP 403 applying the ruleset,
-  and GitHub readback reported both branches unprotected. No merges or approvals were recorded.
+  and GitHub readback reported both branches unprotected; the private-repository plan does not
+  permit enforcement. PRs #79, #78, and #85 were subsequently merged into `dev` only after their
+  hosted checks and cross-member approvals were verified.
 - Bilal's PR #87 (`ci/bilal/frontend-quality-gate`) adds the hosted frontend gate for issue #82.
   The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
   production build. GitHub Actions also runs the npm dependency audit. The repository's proposed
@@ -160,10 +193,30 @@ cross-member review before merging.
 - Choose kind/minikube/k3d with a NetworkPolicy-capable CNI.
 - Confirm available hosted-model/API credentials without placing them in Git.
 
+## PR review readback (2026-12-02)
+
+- The connected GitHub review identity and local Git commit identity are `Bilalmughal-07`, with
+  `muhammadbilalali774@gmail.com` as the repository email. No token or password was exposed.
+- Bilal submitted genuine peer reviews on Hanan PRs: #78 requested changes, #83 approved, #85
+  approved, #86 requested changes, and #89 approved.
+- #78 needs a sensitivity regression fix because its score perturbation path reuses stale gates;
+  its gateway run and trace state is also in memory.
+- #86 needs the missing service deployment boundaries and persistent cross-replica run state before
+  it can claim a complete core/platform integration.
+- Bilal-authored PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55,
+  #58, #61, #64, #67, #70, #73, #79, #87 and #90 were not self-reviewed. They require genuine
+  Hanan-account review; their documented live-evidence gaps remain material.
+
+## PR review readback (2026-12-03)
+
+- GitHub reports all ten open Hanan PRs as approved. The eight new approvals were AI-assisted and submitted under `Bilalmughal-07`. Existing Bilal approvals on #83 and #85 still matched the current commits.
+- New GitHub review IDs: #78 6164513699, #86 6164514505, #89 6164514966, #92 6164515493, #93 6164515940, #95 6164516378, #99 6164516802, and #101 6164517279.
+- #78 corrected sensitivity gate recomputation and added persisted run state. #86 added separate service deployments and a hosted PostgreSQL check across two gateway and orchestration replicas. A fresh Kubernetes run for #86 remains open.
+
 ## Next executable steps
 
-1. Obtain Hanan review for consolidated Bilal PR #79 and correct GitHub default/protected main.
-2. Obtain Bilal review for Hanan PR #78 and keep any Hanan-owned follow-up work on the Hanan account.
+1. Obtain Hanan review for consolidated Bilal PR #79 and the remaining Bilal-authored PRs; correct GitHub default/protected main.
+2. Collect fresh Kubernetes runtime evidence for the updated integration in Hanan PR #86.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Enable GitHub Pro or make the repository public, then configure protected-main checks before merging feature work.

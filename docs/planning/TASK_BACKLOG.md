@@ -54,3 +54,33 @@ existence alone.
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |
+
+## Bilal remaining-work plan
+
+These tasks cover the remaining Bilal-owned verification, remediation, platform, and evidence work. They do not duplicate implementation already merged into `dev`. Each task should use one issue, one focused branch, one linked PR, local verification, and recorded evidence before it is marked `Verified`.
+
+| Task | Requirement links | Focused branch | Depends on | Definition of done |
+|---|---|---|---|---|
+| BILAL-01 | BASE-002, DOC-001 | `docs/bilal/progress-reconciliation` | Current `dev` | Reconcile backlog, progress, verification matrix, state, handoff, and contribution records with the current merged repository; remove stale PR claims and leave unresolved items explicitly pending. |
+| BILAL-02 | CI-001, PLATFORM-002 | `ci/bilal/actions-quota-recovery` | Actions billing/reset decision | Obtain an Actions run with all mandatory jobs; record the quota blocker or budget decision; rerun only failed jobs and preserve a genuine failure log. |
+| BILAL-03 | DATA-003, DATA-004, M6I-001 | `data/bilal/corpus-reproducibility` | M4/M5/M6 code in `dev` | Recollect permitted public data; verify 1,500 unique cards from at least three sources, provenance, dates, stable IDs, sanitization, and a reproducible snapshot manifest without secrets. |
+| BILAL-04 | M5-001, DATA-005, DATA-006, SEC-001 | `fix/bilal/source-policy-verification` | BILAL-03 | Verify allow-list, User-Agent, robots/terms decisions, cache, rate limits, retries, timeouts, backoff, metrics, and poisoned-text handling with recorded positive and negative cases. |
+| BILAL-05 | M6-001, M6-002, RAG-003, RAG-004 | `test/bilal/retrieval-quality-evidence` | BILAL-03 | Rebuild indexes, preserve card/evidence IDs, run all 20 handwritten queries, verify filters/reranking/citations, preserve a failing regression case, and confirm the hash-collision guard. |
+| BILAL-06 | M7-001, RAG-005, RAG-006 | `test/bilal/trend-report-evidence` | BILAL-05 | Rebuild deterministic niche tags and monthly trend classifications, verify rising/flat/saturated/gap outputs, and document the snapshot-data limitation. |
+| BILAL-07 | M8-001, M12-001, SECURITY-001 | `test/bilal/guardrail-runtime-evidence` | BILAL-04, BILAL-05 | Exercise bounded ideation/debate replay, unsupported claims, prompt injection, budget approvals, claim removal, and evidence-backed adjustments; record server-side enforcement. |
+| BILAL-08 | PLATFORM-001, DOCKER-001 | `build/bilal/image-verification` | Current `dev` | Build every deployable image; verify pinned dependencies, multi-stage/non-root images, health/readiness, configurable addresses, commit-SHA tags, and critical-scan failure behavior. |
+| BILAL-09 | PLATFORM-002, CICD-001 | `ci/bilal/github-actions-verification` | BILAL-02, BILAL-08 | Verify PR-triggered lint, type, unit, Verdict Engine, frontend, retrieval, Docker scan, and manifest jobs; preserve one complete green run and one meaningful failing run. |
+| BILAL-10 | PLATFORM-005, CD-001 | `ci/bilal/jenkins-happy-path` | BILAL-08, live registry/cluster access | Run Jenkins checkout, SHA-tagged build, scan, registry push, staging deploy, smoke test, and artifact archive with credentials kept in Jenkins configuration. |
+| BILAL-11 | PLATFORM-005, CD-002 | `test/bilal/jenkins-failure-gates` | BILAL-10 | Force a controlled scan and deployment/smoke failure; prove Jenkins stops promotion and does not leave a failed release active. |
+| BILAL-12 | PLATFORM-008, PLATFORM-009, EVAL-002 | `devops/bilal/nightly-evaluation` | BILAL-10 | Run scheduled retrieval/evaluation jobs, compare against the stored baseline, persist results on PVC-backed storage, and record successful and failing scheduled behavior. |
+| BILAL-13 | PLATFORM-003, PLATFORM-007, PLATFORM-009 | `devops/bilal/kubernetes-runtime-evidence` | BILAL-08, live cluster | Deploy from a clean checkout; verify namespace, workloads, services, stateful storage, probes, resources, ConfigMaps, Secrets, CronJobs, Jobs, logs, and rollout status. |
+| BILAL-14 | PLATFORM-004, K8S-002 | `devops/bilal/networkpolicy-live-proof` | BILAL-13, NetworkPolicy-capable CNI | Prove default-deny egress, DNS/internal access, denied public access from non-M5 workloads, and allowed public HTTPS from M5 only. |
+| BILAL-15 | PLATFORM-006, PLATFORM-007, K8S-003 | `devops/bilal/rollout-rollback-evidence` | BILAL-13, metrics-server | Observe HPA scaling, perform a controlled bad rollout, execute `kubectl rollout undo`, and prove service recovery with logs and screenshots. |
+| BILAL-16 | FINAL-001, DOC-001, SCREEN-001 | `docs/bilal/platform-evidence-package` | BILAL-03 through BILAL-15 | Assemble corpus, retrieval, security, CI, Jenkins, registry, Kubernetes, NetworkPolicy, HPA, rollout, rollback, screenshots, known limitations, and contribution evidence for final review. |
+
+### Bilal execution blockers
+
+- GitHub Actions minutes are exhausted; additional hosted verification requires a billing/reset decision.
+- Branch protection for private `dev` and `main` is blocked by the current GitHub plan.
+- Jenkins, registry, and a NetworkPolicy-capable Kubernetes cluster with metrics-server are required for live evidence.
+- No task may be marked verified from static manifests or source code alone when the requirement asks for live runtime proof.
