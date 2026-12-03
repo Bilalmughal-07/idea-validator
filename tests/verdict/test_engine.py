@@ -122,6 +122,35 @@ def test_risk_and_duplicate_gates_return_no_go() -> None:
     assert duplicate_result.gates.duplicate.value == "fail"
 
 
+@pytest.mark.parametrize(
+    ("differentiation", "base_verdict", "flip"),
+    [(3.0, VerdictLabel.GO, "-1"), (2.5, VerdictLabel.NO_GO, "+1")],
+)
+def test_sensitivity_recomputes_duplicate_gate_at_the_threshold(
+    differentiation: float, base_verdict: VerdictLabel, flip: str
+) -> None:
+    scores = make_scores(
+        differentiation=differentiation, demand=5, competition=5, feasibility=5, risk=5, learning=5
+    )
+    for score in scores:
+        if score.dimension == DimensionName.DIFFERENTIATION:
+            score.confidence = 0.6
+
+    request = make_request(scores=scores, same_user_duplicate=True)
+    verdict = VerdictEngine().evaluate(request)
+
+    assert verdict.verdict == base_verdict
+    assert verdict.stability == "BORDERLINE"
+    assert verdict.sensitivity.runs == 14
+    assert verdict.sensitivity.flips == [f"score:differentiation:{flip}"]
+
+    without_duplicate = VerdictEngine().evaluate(
+        request.model_copy(update={"same_user_duplicate": False})
+    )
+    assert without_duplicate.verdict == VerdictLabel.GO
+    assert without_duplicate.stability == "STABLE"
+
+
 def test_confidence_below_half_abstains() -> None:
     result = VerdictEngine().evaluate(make_request(scores=make_scores(confidence=0.2)))
     assert result.verdict == VerdictLabel.INSUFFICIENT_EVIDENCE

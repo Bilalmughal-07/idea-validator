@@ -18,7 +18,7 @@ pipeline {
     }
 
     environment {
-        SERVICES = 'gateway profile collection retrieval guardrails agents'
+        SERVICES = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops'
         IMAGE_TAG = "${env.GIT_COMMIT ?: 'local'}"
     }
 

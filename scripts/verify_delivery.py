@@ -14,9 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKFLOW = ROOT / ".github" / "workflows" / "quality.yml"
 DEFAULT_JENKINSFILE = ROOT / "Jenkinsfile"
 DEFAULT_RULESET = ROOT / ".github" / "rulesets" / "main.json"
-REQUIRED_SERVICES = {"gateway", "profile", "collection", "retrieval", "guardrails", "agents"}
 REQUIRED_FRONTEND_COMMANDS = ("npm ci", "npm run check:web", "npm audit --audit-level=low")
 INTEGRATION_AND_RELEASE_BRANCHES = {"dev", "main"}
+REQUIRED_SERVICES = {
+    "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+    "orchestration", "scoring", "verdict", "agentops",
+}
 
 
 def verify_delivery(
@@ -51,9 +54,11 @@ def verify_delivery(
         "frontend_quality_commands": _frontend_gate_is_complete(workflow),
         "runtime_integration_smoke": _has_job(workflow, "runtime-integration")
         and "python -m scripts.smoke_core --base-url http://127.0.0.1:8000" in workflow_text,
+        "runtime_replica_smoke": _has_job(workflow, "runtime-replicas")
+        and "--replica-url http://127.0.0.1:8001" in workflow_text,
         "main_and_dev_ruleset_scope": _ruleset_protects_both_branches(ruleset),
         "main_and_dev_require_quality_checks": _required_status_checks_are_complete(ruleset),
-        "six_service_matrix": _service_matrix_is_complete(workflow),
+        "application_image_matrix": _service_matrix_is_complete(workflow),
         "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
         "trivy_fails_closed": 'exit-code: "1"' in workflow_text,
         "jenkins_validate": _stage_present(jenkinsfile, "Validate"),
@@ -118,7 +123,7 @@ def _frontend_gate_is_complete(workflow: Any) -> bool:
 
 
 def _required_status_checks_are_complete(ruleset: dict[str, Any]) -> bool:
-    expected = {"python-quality", "frontend-quality", "runtime-integration"} | {
+    expected = {"python-quality", "frontend-quality", "runtime-integration", "runtime-replicas"} | {
         f"container-build-and-scan ({service})" for service in REQUIRED_SERVICES
     }
     for rule in ruleset.get("rules", []):

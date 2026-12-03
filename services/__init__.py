@@ -1,1 +1,1 @@
-"""Service packages for the Idea Validator application."""
+"""Idea Validator deployable services."""

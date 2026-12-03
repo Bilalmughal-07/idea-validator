@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import httpx
@@ -98,8 +99,67 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", required=True, help="URL of an isolated test gateway")
     parser.add_argument("--niche", default="education")
+    parser.add_argument("--replica-url", help="URL of a second gateway and orchestration client")
     args = parser.parse_args()
     print(json.dumps(smoke(args.base_url, args.niche), sort_keys=True))
+    if args.replica_url:
+        print(json.dumps(verify_replica_consistency(args.base_url, args.replica_url)))
+
+
+def verify_replica_consistency(first: str, second: str) -> dict[str, int | str]:
+    """Run two independent HTTP clients against the same approval checkpoint."""
+
+    profile = {
+        "user_id": "replica-smoke-test",
+        "skills": ["python"],
+        "hours_per_week": 10,
+        "weeks_available": 12,
+        "team_size": 1,
+        "compute": "laptop",
+        "goal": "portfolio",
+    }
+    with (
+        httpx.Client(base_url=first, timeout=45) as left,
+        httpx.Client(base_url=second, timeout=45) as right,
+    ):
+        right.get("/ready").raise_for_status()
+        started = left.post(
+            "/discover", json={"profile": profile, "niche": "education", "deep_search": True}
+        ).raise_for_status().json()
+        path = f"/runs/{started['run_id']}"
+        original = left.get(path).raise_for_status().json()
+        require(original["status"] == "waiting_for_approval", "First replica did not pause")
+        require(
+            right.get(path).raise_for_status().json() == original,
+            "Replicas disagree before approval",
+        )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            approval_a = executor.submit(left.post, path + "/approve", json={"decision": "approve"})
+            approval_b = executor.submit(
+                right.post, path + "/approve", json={"decision": "approve"}
+            )
+            approvals = sorted(
+                [approval_a.result(), approval_b.result()],
+                key=lambda response: response.status_code,
+            )
+        require([r.status_code for r in approvals] == [200, 409], "Exactly one approval must win")
+        final = approvals[0].json()
+        require(final["status"] == "completed" and final["result"], "Approved run did not complete")
+        require(left.get(path).raise_for_status().json() == final, "First replica lost the result")
+        require(
+            right.get(path).raise_for_status().json() == final, "Second replica lost the result"
+        )
+
+        trace_a = left.get(path + "/trace").raise_for_status().json()
+        trace_b = right.get(path + "/trace").raise_for_status().json()
+        require(bool(trace_a) and trace_a == trace_b, "Replicas disagree on the stored trace")
+        return {
+            "replicas": 2,
+            "approval_rejected": 1,
+            "trace_steps": len(trace_a),
+            "status": final["status"],
+        }
 
 
 if __name__ == "__main__":
