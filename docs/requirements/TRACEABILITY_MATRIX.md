@@ -36,7 +36,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M12-001 | Project p4 | Claim check, injection defence, input rail and approval above budget | Security | Mandatory | Bilal | 4,8 | M5,M3 | Poisoned-page and approval tests | Implemented but unverified |
 | M13-001 | Project p4 | Traces, budgets, prompt/rubric registry, evaluation, drift, dashboard | AgenticOps | Mandatory | Hanan | 10 | M3,M9,M11 | Trace/replay/metrics/drift evidence | Pending |
 | M14-001 | Project p4 | Protected main, PR workflow, Actions PR checks, Jenkins delivery/nightly | DevOps | Mandatory | Bilal | 1,9 | GitHub access | Green/failing pipeline evidence | Implemented but unverified |
-| DATA-001 | Guide p4 | Official APIs first, terms/robots, limits, User-Agent, backoff, snapshots | Ethics | Mandatory | Bilal | 4 | M5 | Connector policy tests/docs | Implemented but unverified |
+| DATA-001 | Guide p4 | Official APIs first, terms/robots, limits, User-Agent, backoff, snapshots | Ethics | Mandatory | Bilal | 4 | M5 | Connector policy tests/docs | Testing |
 | API-001 | Guide p2 | Public/internal endpoints and /health,/ready on every service | API | Mandatory | Hanan | 1,2 | Contracts | OpenAPI/schema tests | Implemented but unverified |
 | DATA-002 | Guide p1-2 | Shared JSON schemas validate all inter-module inputs/outputs | Contracts | Mandatory | Hanan | 1 | Architecture | Contract test suite | Implemented but unverified |
 | CI-001 | Guide p5 | PR lint/type/unit/UI/retrieval/Docker/scan/manifest checks are required | CI | Mandatory | Bilal | 1,9 | Tests/images | GitHub Actions evidence | Implemented but unverified |

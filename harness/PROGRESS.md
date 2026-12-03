@@ -49,6 +49,10 @@
   Hanan review requested. The branch adds collection/evaluation CronJobs and a PVC; 26-manifest
   evidence and scheduled-command container smoke checks pass, while live CronJob/PVC/cluster evidence
   remains unverified.
+- Bilal issues #41 and #42 are open and assigned to Bilal; draft PR #43 is open from Bilal with
+  Hanan review requested. The branch adds the public API terms/robots record and secret-free run
+  metrics; a live bounded three-source probe passed, while scheduled metrics and live NetworkPolicy
+  evidence remain unverified.
 
 ## In progress
 
