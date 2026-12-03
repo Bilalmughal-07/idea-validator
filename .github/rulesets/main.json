@@ -1,10 +1,10 @@
 {
-  "name": "protected-main",
+  "name": "protected-main-and-dev",
   "target": "branch",
   "enforcement": "active",
   "conditions": {
     "ref_name": {
-      "include": ["refs/heads/main"],
+      "include": ["refs/heads/main", "refs/heads/dev"],
       "exclude": []
     }
   },
@@ -25,7 +25,20 @@
       "type": "required_status_checks",
       "parameters": {
         "required_status_checks": [
-          {"context": "python-quality", "integration_id": 15368}
+          {"context": "python-quality", "integration_id": 15368},
+          {"context": "frontend-quality", "integration_id": 15368},
+          {"context": "runtime-integration", "integration_id": 15368},
+          {"context": "runtime-replicas", "integration_id": 15368},
+          {"context": "container-build-and-scan (gateway)", "integration_id": 15368},
+          {"context": "container-build-and-scan (profile)", "integration_id": 15368},
+          {"context": "container-build-and-scan (collection)", "integration_id": 15368},
+          {"context": "container-build-and-scan (retrieval)", "integration_id": 15368},
+          {"context": "container-build-and-scan (guardrails)", "integration_id": 15368},
+          {"context": "container-build-and-scan (agents)", "integration_id": 15368},
+          {"context": "container-build-and-scan (orchestration)", "integration_id": 15368},
+          {"context": "container-build-and-scan (scoring)", "integration_id": 15368},
+          {"context": "container-build-and-scan (verdict)", "integration_id": 15368},
+          {"context": "container-build-and-scan (agentops)", "integration_id": 15368}
         ],
         "strict_required_status_checks_policy": true
       }
