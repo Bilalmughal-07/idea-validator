@@ -2,27 +2,34 @@
 
 from __future__ import annotations
 
-from _thread import LockType
-from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass, field
+import asyncio
+import os
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
-from threading import Lock
+from time import monotonic
 from typing import Any
-from uuid import uuid4
 
-from fastapi import FastAPI, Header, HTTPException, Request, status
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, status
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import (
     ApprovalRequest,
+    ChallengeRequest,
+    ChallengeResponse,
+    ClaimReview,
+    ClarificationAnswer,
+    DimensionName,
     DiscoverRequest,
     HealthResponse,
+    IdeaComparison,
     LoginRequest,
+    ObjectionApplication,
     ProfileUpdateRequest,
     RegisterRequest,
     RunEvent,
-    RunEventKind,
     RunKind,
     RunStartedResponse,
     RunStatus,
@@ -30,102 +37,41 @@ from schemas import (
     StudentProfile,
     TokenResponse,
     ValidateRequest,
+    WhatIfApplication,
 )
 from schemas.version import CONTRACT_VERSION
-from services.agentops.src.tracing import TraceMetrics, TraceRecorder
-from services.gateway.src.pipeline import GatewayPipeline
+from services.gateway.src.internal import (
+    AgentOpsClient,
+    ChallengeConflict,
+    ClarificationConflict,
+    GuardrailsClient,
+    InternalServiceError,
+    OrchestrationClient,
+    RevisionConflict,
+    RunRequest,
+)
 from services.gateway.src.profile import (
     ProfileClient,
     ProfileGatewayError,
     default_profile_client,
 )
-from services.orchestration.src.workflow import (
-    StepDefinition,
-    StepOutput,
-    WorkflowOrchestrator,
-    WorkflowRun,
-)
+from services.gateway.src.runs import ApprovalConflict, RunLifecycle, default_run_lifecycle
 
 SERVICE_VERSION = "0.1.0"
 
 
-@dataclass
-class StoredRun:
-    started: RunStartedResponse
-    workflow: WorkflowRun
-    trace: TraceRecorder
-    result: Any | None = None
-    decision_lock: LockType = field(default_factory=Lock, repr=False, compare=False)
-
-    def status(self) -> RunStatus:
-        return self.workflow.status
-
-
-class InMemoryRunStore:
-    """Replaceable boundary for M2 persistence; useful for contract/component tests."""
-
-    def __init__(self, pipeline: GatewayPipeline | None = None) -> None:
-        self._runs: dict[str, StoredRun] = {}
-        self._orchestrator = WorkflowOrchestrator()
-        self._pipeline = pipeline or GatewayPipeline()
-
-    def create(self, kind: RunKind, request: Any) -> StoredRun:
-        started = RunStartedResponse(run_id=f"run_{uuid4().hex[:12]}", kind=kind)
-        trace = TraceRecorder(started.run_id)
-
-        def run_pipeline(context: Mapping[str, Any]) -> StepOutput:
-            del context
-            result = self._pipeline.execute(kind, request, run_id=started.run_id, trace=trace)
-            return StepOutput(result)
-
-        workflow = self._orchestrator.start(
-            kind,
-            {"request": request, "kind": kind.value},
-            (
-                StepDefinition(
-                    "accept_request",
-                    _accept_request,
-                    input_keys=("request",),
-                    estimated_cost_usd=0.0,
-                    max_retries=0,
-                ),
-                StepDefinition(
-                    "run_pipeline",
-                    run_pipeline,
-                    input_keys=("request", "kind"),
-                    depends_on=("accept_request",),
-                    estimated_cost_usd=0.05 if getattr(request, "deep_search", False) else 0.0,
-                    max_retries=0,
-                ),
-            ),
-            budget_usd=0.0,
-            run_id=started.run_id,
-        )
-        workflow = self._orchestrator.execute(workflow.run_id)
-        pipeline_record = workflow.records["run_pipeline"]
-        result = pipeline_record.output if pipeline_record.status.value == "completed" else None
-        run = StoredRun(started=started, workflow=workflow, trace=trace, result=result)
-        self._runs[started.run_id] = run
-        return run
-
-    def get(self, run_id: str) -> StoredRun | None:
-        return self._runs.get(run_id)
-
-    def snapshot(self, run: StoredRun) -> RunStatusResponse:
-        return RunStatusResponse(
-            run_id=run.started.run_id,
-            kind=run.started.kind,
-            status=run.status(),
-            events=run.workflow.events,
-            verdict=run.result.verdict if run.result is not None else None,
-            result=run.result,
-            spent_usd=run.workflow.spent_usd,
-            pending_cost_usd=run.workflow.pending_cost_usd,
-        )
-
-
-store = InMemoryRunStore()
+_local_runs = default_run_lifecycle()
+_orchestration_url = os.getenv("ORCHESTRATION_URL", "").strip()
+_agentops_url = os.getenv("AGENTOPS_URL", "").strip()
+runs: RunLifecycle | OrchestrationClient = (
+    OrchestrationClient(_orchestration_url) if _orchestration_url else _local_runs
+)
+observability: RunLifecycle | AgentOpsClient = (
+    AgentOpsClient(_agentops_url) if _agentops_url else _local_runs
+)
 profile_client: ProfileClient = default_profile_client()
+_guardrails_url = os.getenv("GUARDRAILS_URL", "").strip()
+guardrails: GuardrailsClient | None = GuardrailsClient(_guardrails_url) if _guardrails_url else None
 app = FastAPI(title="Idea Validator Gateway", version=SERVICE_VERSION)
 WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
 if WEB_ROOT.exists():
@@ -144,7 +90,17 @@ def health() -> HealthResponse:
 
 @app.get("/ready", response_model=HealthResponse)
 def ready() -> HealthResponse:
+    runs.check()
+    if observability is not runs:
+        observability.check()
     return HealthResponse(service="gateway", status="ready", version=SERVICE_VERSION)
+
+
+@app.exception_handler(SQLAlchemyError)
+@app.exception_handler(InternalServiceError)
+@app.exception_handler(ValidationError)
+def run_dependency_unavailable(_: Request, __: Exception) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "run service is unavailable"})
 
 
 def _profile_error(exc: ProfileGatewayError) -> HTTPException:
@@ -201,113 +157,327 @@ def update_profile(
         raise _profile_error(exc) from exc
 
 
-def _accept_request(context: Mapping[str, Any]) -> StepOutput:
-    """Keep the first gateway step deterministic until downstream agents are wired."""
-
-    return StepOutput({"accepted": True, "kind": context["kind"]})
-
-
-def _start_run(kind: RunKind, request: Any) -> RunStartedResponse:
-    # Model validation occurs before this function; the orchestrator retains the validated input.
-    run = store.create(kind, request)
-    return run.started.model_copy(update={"status": run.workflow.status})
-
-
 @app.post("/discover", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
-def discover(request: DiscoverRequest) -> RunStartedResponse:
-    return _start_run(RunKind.DISCOVER, request)
+def discover(
+    request: DiscoverRequest, tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+) -> RunStartedResponse:
+    owner_id = _authenticated_owner(authorization, request.profile.user_id)
+    request = request.model_copy(update={"owner_id": owner_id})
+    return _start(RunKind.DISCOVER, request, tasks)
 
 
 @app.post("/validate", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
-def validate(request: ValidateRequest) -> RunStartedResponse:
-    return _start_run(RunKind.VALIDATE, request)
+def validate(
+    request: ValidateRequest, tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+) -> RunStartedResponse:
+    owner_id = _authenticated_owner(authorization, request.profile.user_id)
+    request = request.model_copy(
+        update={"owner_id": owner_id, "version": 1, "idea_card_id": None}
+    )
+    return _start(RunKind.VALIDATE, request, tasks)
+
+
+def _authenticated_owner(authorization: str | None, profile_user_id: str) -> str | None:
+    if not authorization:
+        return None
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    if owner.user_id != profile_user_id:
+        raise HTTPException(status_code=403, detail="profile does not belong to the user")
+    return owner.user_id
+
+
+def _start(kind: RunKind, request: RunRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    if request.live_events and isinstance(runs, RunLifecycle):
+        started = runs.enqueue(kind, request)
+        tasks.add_task(runs.execute_queued, started.run_id)
+        return started
+    return runs.start(kind, request)
 
 
 @app.get("/runs/{run_id}", response_model=RunStatusResponse)
 def get_run(run_id: str) -> RunStatusResponse:
-    run = store.get(run_id)
+    run = runs.status(run_id)
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    return store.snapshot(run)
+    return run
+
+
+@app.get("/runs/{run_id}/versions", response_model=list[RunStatusResponse])
+def get_versions(
+    run_id: str, authorization: str | None = Header(default=None)
+) -> list[RunStatusResponse]:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    current = get_run(run_id)
+    if current.owner_id is None or current.owner_id != owner.user_id:
+        raise HTTPException(status_code=403, detail="run does not belong to the user")
+    versions = runs.versions(run_id)
+    if versions is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return versions
+
+
+@app.get("/history", response_model=list[RunStatusResponse])
+def history(authorization: str | None = Header(default=None)) -> list[RunStatusResponse]:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    return runs.history(owner.user_id)
+
+
+@app.get("/compare", response_model=IdeaComparison)
+def compare(
+    left: str, right: str, authorization: str | None = Header(default=None)
+) -> IdeaComparison:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    left_run, right_run = get_run(left), get_run(right)
+    if (
+        left_run.owner_id != owner.user_id or right_run.owner_id != owner.user_id
+    ):
+        raise HTTPException(status_code=403, detail="ideas do not belong to the user")
+    try:
+        return IdeaComparison(left=left_run, right=right_run)
+    except ValidationError as exc:
+        raise HTTPException(status_code=409, detail="select two different scored ideas") from exc
+
+
+class RunChallengeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    idea_id: str = Field(min_length=1, max_length=128)
+    dimension: DimensionName
+    objection: str | None = Field(default=None, min_length=3, max_length=5_000)
+
+    @field_validator("objection")
+    @classmethod
+    def objection_must_not_be_blank(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("objection must not be blank")
+        return value
+
+
+class RunChallengeResponse(ChallengeResponse):
+    revised_run_id: str | None = None
+
+
+@app.post("/runs/{run_id}/challenge", response_model=RunChallengeResponse)
+def challenge_run(
+    run_id: str, request: RunChallengeRequest,
+    authorization: str | None = Header(default=None),
+) -> RunChallengeResponse:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    run = get_run(run_id)
+    if run.owner_id is None or run.owner_id != owner.user_id:
+        raise HTTPException(status_code=403, detail="run does not belong to the user")
+    if run.status != RunStatus.COMPLETED or run.verdict is None or run.result is None:
+        raise HTTPException(status_code=409, detail="run has no completed verdict to challenge")
+    verdict = run.verdict if run.verdict.idea_id == request.idea_id else next(
+        (
+            candidate.verdict_details for candidate in run.result.candidates
+            if candidate.idea_id == request.idea_id
+        ),
+        None,
+    )
+    if verdict is None:
+        raise HTTPException(status_code=404, detail="scored idea not found in run")
+    score = next(item for item in verdict.scores if item.dimension == request.dimension)
+    cited = set(score.evidence_ids)
+    evidence = {
+        item.evidence_id: item.quote for item in run.result.evidence
+        if item.evidence_id in cited
+    }
+    payload = ChallengeRequest(
+        dimension=request.dimension,
+        claim=request.objection or score.reason,
+        evidence=evidence,
+        evidence_ids=score.evidence_ids,
+    )
+    if guardrails is None:
+        from services.guardrails.src.api import challenge as local_challenge
+
+        outcome = local_challenge(payload)
+    else:
+        outcome = guardrails.challenge(payload)
+    if (
+        outcome.claim != payload.claim or outcome.dimension != request.dimension
+        or list(outcome.evidence_ids) != score.evidence_ids
+    ):
+        raise HTTPException(
+            status_code=503, detail="claim review service returned inconsistent data"
+        )
+    action = ("remove" if outcome.accepted else "keep") if request.objection else outcome.action
+    review = ClaimReview(
+        idea_id=verdict.idea_id,
+        dimension=request.dimension,
+        claim=score.reason,
+        action=action,
+        reason=outcome.reason,
+        evidence_ids=list(outcome.evidence_ids),
+    )
+    try:
+        if request.objection and outcome.accepted:
+            if outcome.adjustment is None:
+                raise HTTPException(status_code=503, detail="accepted objection has no adjustment")
+            saved = runs.apply_objection(
+                run_id, ObjectionApplication(review=review, adjustment=outcome.adjustment)
+            )
+        else:
+            saved = runs.record_challenge(run_id, review)
+    except ChallengeConflict as exc:
+        raise HTTPException(status_code=409, detail="claim changed before review") from exc
+    if saved is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return RunChallengeResponse(
+        **outcome.model_dump(exclude={"action"}),
+        action=action,
+        revised_run_id=saved.run_id if saved.run_id != run_id else None,
+    )
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
-def get_run_events(run_id: str, request: Request) -> list[RunEvent] | StreamingResponse:
-    run = store.get(run_id)
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+def get_run_events(
+    run_id: str, request: Request, follow: bool = False
+) -> list[RunEvent] | StreamingResponse:
+    run = get_run(run_id)
     if "text/event-stream" in request.headers.get("accept", ""):
+        last_id = request.headers.get("last-event-id", "0")
+        cursor = (
+            int(last_id) if last_id.isascii() and last_id.isdigit() and len(last_id) < 12 else 0
+        )
         return StreamingResponse(
-            _event_stream(run.workflow.events),
+            _live_events(run, cursor) if follow else _event_stream(run.events, cursor),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
-    return run.workflow.events
+    return run.events
 
 
-def _event_stream(events: list[RunEvent]) -> Iterator[str]:
+def _event_stream(events: list[RunEvent], cursor: int) -> Iterator[str]:
     for event in events:
-        payload = event.model_dump_json()
-        yield f"event: run_event\ndata: {payload}\n\n"
+        if event.sequence > cursor:
+            yield _event_frame(event)
     yield "event: end\ndata: {}\n\n"
+
+
+def _event_frame(event: RunEvent) -> str:
+    return f"id: {event.sequence}\nevent: run_event\ndata: {event.model_dump_json()}\n\n"
+
+
+async def _live_events(initial: RunStatusResponse, cursor: int) -> AsyncIterator[str]:
+    current: RunStatusResponse | None = initial
+    previous_state: str | None = None
+    started = heartbeat = monotonic()
+    yield "retry: 1000\n\n"
+    while current is not None:
+        for event in current.events:
+            if event.sequence > cursor:
+                yield _event_frame(event)
+                cursor = event.sequence
+        state = current.model_dump_json(
+            include={"status", "spent_usd", "pending_cost_usd", "clarification_question"}
+        )
+        if state != previous_state:
+            yield f"event: run_state\ndata: {state}\n\n"
+            previous_state = state
+        if current.status in {RunStatus.COMPLETED, RunStatus.CANCELLED, RunStatus.FAILED}:
+            yield "event: end\ndata: {}\n\n"
+            return
+        now = monotonic()
+        if now - started >= 25:
+            return  # EventSource reconnects using the last event ID.
+        if now - heartbeat >= 10:
+            yield ": keep-alive\n\n"
+            heartbeat = now
+        waiting = current.status in {RunStatus.WAITING_FOR_APPROVAL, RunStatus.WAITING_FOR_ANSWER}
+        await asyncio.sleep(1 if waiting else 0.25)
+        try:
+            current = await asyncio.to_thread(runs.status, initial.run_id)
+        except (InternalServiceError, SQLAlchemyError, ValidationError):
+            return  # Retry with a fresh snapshot on reconnection.
 
 
 @app.get("/runs/{run_id}/trace")
 def get_run_trace(run_id: str) -> list[dict[str, Any]]:
-    run = store.get(run_id)
-    if run is None:
+    trace = observability.trace(run_id)
+    if trace is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    return [record.model_dump(mode="json") for record in run.trace.records]
+    return [record.model_dump(mode="json") for record in trace]
 
 
 @app.post("/runs/{run_id}/approve", response_model=RunStatusResponse)
 def approve_run(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
     """Resume a budget-paused deep search only after an explicit user decision."""
 
-    run = store.get(run_id)
-    if run is None:
+    try:
+        snapshot = runs.approve(run_id, request)
+    except ApprovalConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for approval"
+        ) from exc
+    if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
-    with run.decision_lock:
-        if run.status() != RunStatus.WAITING_FOR_APPROVAL:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for approval"
-            )
-        if request.decision.value == "decline":
-            run.workflow.pending_cost_usd = 0.0
-            run.workflow.status = RunStatus.CANCELLED
-            run.workflow.emit(
-                RunEventKind.RUN_CANCELLED,
-                "deep-search approval was declined; no chargeable step was run",
-                agent="gateway",
-            )
-        else:
-            run.workflow = store._orchestrator.execute(run_id, approved=True)
-            if run.workflow.records["run_pipeline"].status.value == "completed":
-                run.result = run.workflow.records["run_pipeline"].output
-        return store.snapshot(run)
+    return snapshot
+
+
+@app.post("/runs/{run_id}/answer", response_model=RunStatusResponse)
+def answer_run(run_id: str, request: ClarificationAnswer) -> RunStatusResponse:
+    try:
+        snapshot = runs.answer(run_id, request)
+    except ClarificationConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="run is not waiting for an answer"
+        ) from exc
+    if snapshot is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
+    return snapshot
+
+
+@app.post("/runs/{run_id}/what-if", response_model=RunStartedResponse, status_code=202)
+def apply_what_if(
+    run_id: str, application: WhatIfApplication, tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+) -> RunStartedResponse:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    current = get_run(run_id)
+    if current.owner_id is None or current.owner_id != owner.user_id:
+        raise HTTPException(status_code=403, detail="run does not belong to the user")
+    try:
+        started = runs.apply_what_if(run_id, application)
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail="version cannot be revised") from exc
+    if started is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    if isinstance(runs, RunLifecycle):
+        tasks.add_task(runs.execute_queued, started.run_id)
+    return started
 
 
 @app.get("/metrics")
 def metrics() -> dict[str, int | float | str]:
-    trace_metrics = _aggregate_trace_metrics(store._runs.values())
+    totals = observability.totals()
     return {
         "service": "gateway",
         "contract_version": CONTRACT_VERSION,
-        "runs_created": len(store._runs),
-        "trace_steps": trace_metrics.steps,
-        "trace_cost_usd": trace_metrics.cost_usd,
-        "trace_cache_hits": trace_metrics.cache_hits,
-        "trace_errors": trace_metrics.errors,
+        "runs_created": totals.runs_created,
+        "trace_steps": totals.trace_steps,
+        "trace_cost_usd": round(totals.trace_cost_usd, 8),
+        "trace_cache_hits": totals.trace_cache_hits,
+        "trace_errors": totals.trace_errors,
     }
-
-
-def _aggregate_trace_metrics(runs: Iterable[StoredRun]) -> TraceMetrics:
-    records = [record for run in runs for record in run.trace.records]
-    return TraceMetrics(
-        steps=len(records),
-        tokens=sum(record.tokens_in + record.tokens_out for record in records),
-        cost_usd=round(sum(record.cost_usd for record in records), 8),
-        cache_hits=sum(record.cache_hit for record in records),
-        errors=sum(record.error is not None for record in records),
-        retries=sum(record.retries for record in records),
-    )

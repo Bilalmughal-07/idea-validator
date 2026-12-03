@@ -10,11 +10,17 @@ from pydantic import BaseModel
 from schemas import (
     ApprovalRequest,
     ChallengeAdjustment,
+    ChallengeRequest,
+    ChallengeResponse,
+    ClaimReview,
+    ClarificationAnswer,
     DimensionScore,
     DiscoverRequest,
     EvidenceItem,
     IdeaCard,
+    IdeaComparison,
     LoginRequest,
+    ObjectionApplication,
     ProfileUpdateRequest,
     RegisterRequest,
     RunEvent,
@@ -27,6 +33,7 @@ from schemas import (
     Verdict,
     VerdictRequest,
     VerdictThresholds,
+    WhatIfApplication,
 )
 from schemas.version import CONTRACT_VERSION
 
@@ -35,11 +42,17 @@ TARGET = ROOT / "schemas" / "json"
 MODELS: dict[str, type[BaseModel]] = {
     "approval-request": ApprovalRequest,
     "challenge-adjustment": ChallengeAdjustment,
+    "challenge-request": ChallengeRequest,
+    "challenge-response": ChallengeResponse,
+    "claim-review": ClaimReview,
+    "clarification-answer": ClarificationAnswer,
     "dimension-score": DimensionScore,
     "discover-request": DiscoverRequest,
     "evidence-item": EvidenceItem,
     "idea-card": IdeaCard,
+    "idea-comparison": IdeaComparison,
     "login-request": LoginRequest,
+    "objection-application": ObjectionApplication,
     "profile-update-request": ProfileUpdateRequest,
     "register-request": RegisterRequest,
     "run-event": RunEvent,
@@ -52,6 +65,7 @@ MODELS: dict[str, type[BaseModel]] = {
     "user-response": UserResponse,
     "verdict-request": VerdictRequest,
     "verdict-thresholds": VerdictThresholds,
+    "what-if-application": WhatIfApplication,
 }
 
 

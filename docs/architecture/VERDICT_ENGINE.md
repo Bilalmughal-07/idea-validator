@@ -1,5 +1,11 @@
 # M11 Verdict Engine
 
+The gateway chooses the Project's Startup, Portfolio, or Course Project weight preset from the
+student profile before calling M11. It counts distinct cited document URLs separately from their
+source platforms. Multiple passages and fragment links to the same stored document count once.
+When coverage fails, the public run response gives the required minimum and the observed counts.
+M11 still determines the final verdict and confidence.
+
 ## Contract
 
 M11 accepts a `VerdictRequest` containing an idea/run identifier, profile, six validated dimension
@@ -29,6 +35,13 @@ proportionally across the other weights, plus +/-1 on the least-confident dimens
 marks the result `BORDERLINE` and records the variant labels. A what-if search tests deterministic
 half-point score increases and gate-remediation proposals; its reported verdict is recomputed rather
 than asserted.
+
+The Validate result lets a signed-in student revise an idea using one proposal. M3 persists the
+new run as a child of version 1 and allocates it with a revision-checked write, so simultaneous
+submissions produce one child. Retrieval and scoring run again for the revised text. M11 receives
+the stable idea ID and incremented version, and alone determines the new verdict. Both versions
+remain available through `GET /runs/{run_id}/versions` after owner verification at the gateway.
+The proposed result is a scenario until fresh public evidence supports the revised run.
 
 ## Verification
 

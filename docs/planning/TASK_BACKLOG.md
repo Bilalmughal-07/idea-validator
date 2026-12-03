@@ -25,13 +25,13 @@ existence alone.
 | M6-002 | Build 20-query retrieval evaluation/gate | Bilal | Hanan | test/bilal/rag-evaluation | M6-001 | Baseline and failing regression case | Implemented but unverified |
 | M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Implemented but unverified |
 | M8-001 | Implement ideator/gap analyst/skeptic loop | Bilal | Hanan | feat/bilal/m8-ideation-agents | M6-001,M7-001,M5-001 | Bounded evidence-backed debate replay | Implemented but unverified |
-| M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | phase-3-m2-implementation | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Implemented but unverified |
-| M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | phase-3-m2-implementation | M6-001,M9-001 | Split by idea and audit report | In progress |
+| M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | feat/hanan/m9-validation-scorers | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Pending |
+| M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Pending |
 | M10-002 | Train/serve LoRA or QLoRA 1B-3B scorer | Hanan | Bilal | feat/hanan/m10-lora-scorer | M10-001 | Container /score, /health, /ready | Pending |
 | M10-003 | Compare base/fine-tuned/hosted models | Hanan | Bilal | eval/hanan/model-comparison | M10-002 | Required metrics and non-help example | Pending |
 | M12-001 | Implement claim checking and input rails | Bilal | Hanan | feat/bilal/m12-guardrails | M5-001,M6-001 | Injection and unsupported-claim tests | Implemented but unverified |
-| M3-001 | Implement Discover/Validate state machines | Hanan | Bilal | phase-3-m2-implementation | M1M2-002,M11-002,M12-001 | Retries/timeouts/budget stop traced | Implemented but unverified |
-| M13-001 | Implement trace, budget, replay and metrics | Hanan | Bilal | phase-3-m2-implementation | M3-001 | JSONL traces/replay/metrics tests | Implemented but unverified |
+| M3-001 | Implement Discover/Validate state machines | Hanan | Bilal | feat/hanan/m3-orchestrator | M1M2-002,M11-002,M12-001 | Retries/timeouts/budget stop traced | Pending |
+| M13-001 | Implement trace, budget, replay and metrics | Hanan | Bilal | feat/hanan/m13-agentops | M3-001 | JSONL traces/replay/metrics tests | Pending |
 | E2E-001 | Wire Discover workflow and live UI | Hanan | Bilal | feat/hanan/discover-workflow | M3-001,M8-001 | U2/U3/U4/U9 evidence | Pending |
 | E2E-002 | Wire Validate/challenge/what-if workflow | Hanan | Bilal | feat/hanan/validate-workflow | M3-001,M9-001,M11-003,M12-001 | U5-U10 evidence | Pending |
 | PLATFORM-001 | Add Dockerfiles/Compose and image scanning | Bilal | Hanan | build/bilal/container-foundation | CONTRACT-002 | Pinned, non-root, SHA tags | Implemented but unverified |

@@ -15,25 +15,30 @@ from the typed models; internal modules will adopt the same schemas before they 
 | PUT | `/profile` | Bearer token + `ProfileUpdateRequest` | `StudentProfile` | Gateway proxy to configured profile service |
 | POST | `/discover` | `DiscoverRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
 | POST | `/validate` | `ValidateRequest` | `RunStartedResponse` (202) | Gateway starts the M3 bounded workflow |
-| GET | `/runs/{id}` | path ID | `RunStatusResponse` with typed `result` | Implemented with in-memory store |
+| GET | `/runs/{id}` | path ID | `RunStatusResponse` with typed `result` | Reads M2's stored checkpoint in deployed mode |
 | POST | `/runs/{id}/approve` | `ApprovalRequest` | `RunStatusResponse` | Approval/decline boundary implemented |
-| GET | `/runs/{id}/events` | path ID | `RunEvent[]` or SSE stream | M3 lifecycle events are available as JSON or when `Accept: text/event-stream` is requested |
+| POST | `/runs/{id}/answer` | `ClarificationAnswer` | `RunStatusResponse` | Accepts one audience and problem answer for a waiting Validate run |
+| GET | `/runs/{id}/events` | path ID, `follow`, `Last-Event-ID` | `RunEvent[]` or SSE stream | JSON and SSE replay. Use `?follow=1` for live events and status changes |
 | GET | `/metrics` | none | JSON metrics | Implemented baseline |
 
 The gateway also serves the dependency-free UI shell at `/ui/` (and `/`), which submits the two
 public run contracts and renders lifecycle events plus the typed run result. The pipeline calls a
 configured retrieval provider, four parallel scoring rubrics and the deterministic verdict engine.
+Discover sets `rank` from the M11 decision, score, and confidence and includes optional
+`verdict_details` on each scored candidate. The top-level verdict belongs to the leading candidate.
 When retrieval is not configured, it returns `INSUFFICIENT_EVIDENCE` without inventing ideas or
 scores. Deep-search requests pause before their costed step, show the estimated cost in the UI, and
-continue only after an explicit approval; a decline records a cancellation. Persistent runtime
-storage, a browser-side live SSE subscription, and WebSocket delivery remain pending.
+continue only after an explicit approval. A decline records a cancellation. Set `live_events: true`
+on Discover or Validate to receive a queued run ID. The browser follows the run's events until the
+terminal state and then fetches its full result. A vague Validate request enters `waiting_for_answer`
+before retrieval. `clarification_question` appears in status and live state. The same run uses the
+answer in the evidence query and still waits for explicit approval if deep search was requested.
 
 ## Planned public endpoints
 
 These are required by the Guide and remain service-owned behind the gateway proxy:
 
 - profile service persistence and cache health remain separate runtime dependencies
-- `POST /runs/{id}/answer`
 - `POST /ideas/{id}/challenge`, `POST /ideas/{id}/whatif`
 - `GET /ideas`, `GET /ideas/{id}/versions`, `GET /compare`
 

@@ -32,13 +32,17 @@ services:
       dockerfile: services/gateway/Dockerfile
     environment:
       PROFILE_URL: http://profile:8000
-      RETRIEVAL_URL: http://retrieval:8000
+      ORCHESTRATION_URL: http://orchestration:8000
+      AGENTOPS_URL: http://agentops:8000
+      GUARDRAILS_URL: http://guardrails:8000
     ports:
       - "${GATEWAY_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8000}:8000"
     depends_on:
       profile:
         condition: service_healthy
-      retrieval:
+      orchestration:
+        condition: service_healthy
+      agentops:
         condition: service_healthy
     healthcheck: &app-health
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -70,8 +74,18 @@ services:
       dockerfile: services/collection/Dockerfile
     environment:
       CORPUS_OUTPUT_PATH: /var/lib/idea-validator/corpus/cards.jsonl
+      M5_SERVICE_URL: http://tool-gateway:8000
+    depends_on:
+      tool-gateway: {condition: service_healthy}
     volumes:
       - corpus-artifacts:/var/lib/idea-validator
+    healthcheck: *app-health
+
+  tool-gateway:
+    build:
+      context: .
+      dockerfile: services/collection/Dockerfile
+    command: ["uvicorn", "services.collection.src.api:tool_app", "--host", "0.0.0.0", "--port", "8000"]
     healthcheck: *app-health
 
   retrieval:
@@ -94,6 +108,44 @@ services:
     build:
       context: .
       dockerfile: services/agents/Dockerfile
+    healthcheck: *app-health
+
+  orchestration:
+    build:
+      context: .
+      dockerfile: services/orchestration/Dockerfile
+    environment:
+      RUN_DATABASE_URL: &run-database postgresql://idea_validator:compose-development-only@postgres:5432/idea_validator
+      RETRIEVAL_URL: http://retrieval:8000
+      SCORING_SERVICE_URL: http://scoring:8000
+      VERDICT_SERVICE_URL: http://verdict:8000
+    depends_on:
+      profile: {condition: service_healthy}
+      retrieval: {condition: service_healthy}
+      scoring: {condition: service_healthy}
+      verdict: {condition: service_healthy}
+    healthcheck: *app-health
+
+  scoring:
+    build:
+      context: .
+      dockerfile: services/scoring/Dockerfile
+    healthcheck: *app-health
+
+  verdict:
+    build:
+      context: .
+      dockerfile: services/verdict/Dockerfile
+    healthcheck: *app-health
+
+  agentops:
+    build:
+      context: .
+      dockerfile: services/agentops/Dockerfile
+    environment:
+      RUN_DATABASE_URL: *run-database
+    depends_on:
+      profile: {condition: service_healthy}
     healthcheck: *app-health
 
 volumes:

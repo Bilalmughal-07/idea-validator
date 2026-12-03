@@ -62,13 +62,34 @@
 
       <section class="card" aria-live="polite">
         <div class="section-heading"><h2>Run activity</h2><span id="status" class="pill">Idle</span></div>
+        <p id="run-spend" hidden></p>
         <ol id="events" class="events"><li>Start a run to see lifecycle events.</li></ol>
-        <pre id="result" class="result">No result yet.</pre>
+        <form id="clarification-form" hidden>
+          <h3 id="clarification-question"></h3>
+          <div class="grid">
+            <label>Target users <input id="answer-audience" required minlength="3" maxlength="100" /></label>
+            <label>Problem to solve <input id="answer-problem" required minlength="5" maxlength="250" /></label>
+          </div>
+          <div class="actions"><button type="submit">Continue validation</button></div>
+        </form>
         <div id="approval-controls" class="actions" hidden>
           <span id="approval-cost" class="pill"></span>
           <button type="button" data-approval="approve">Approve deep search</button>
           <button type="button" data-approval="decline" class="secondary">Decline</button>
         </div>
+        <div id="result" class="result">No result yet.</div>
+      </section>
+
+      <section class="card" aria-label="Idea history">
+        <div class="section-heading"><h2>Saved ideas and versions</h2><button id="refresh-history" type="button" class="secondary">Refresh history</button></div>
+        <p id="history-status">Log in to view your saved runs.</p>
+        <ol id="history-list" class="result-list"></ol>
+        <div class="grid comparison-controls">
+          <label>First idea <select id="compare-left"></select></label>
+          <label>Second idea <select id="compare-right"></select></label>
+        </div>
+        <div class="actions"><button id="compare-ideas" type="button">Compare ideas</button></div>
+        <div id="comparison" class="result" aria-live="polite" hidden></div>
       </section>
     </main>
     <script src="app.js" type="module"></script>

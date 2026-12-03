@@ -33,7 +33,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      app: collection
+      app: tool-gateway
   policyTypes: [Egress]
   egress:
     - to:

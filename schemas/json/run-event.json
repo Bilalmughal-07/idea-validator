@@ -6,6 +6,8 @@
         "run_started",
         "agent_started",
         "tool_call",
+        "clarification_required",
+        "clarification_received",
         "approval_required",
         "agent_completed",
         "run_completed",
@@ -61,6 +63,19 @@
       "minimum": 1,
       "title": "Sequence",
       "type": "integer"
+    },
+    "tool": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool"
     }
   },
   "required": [

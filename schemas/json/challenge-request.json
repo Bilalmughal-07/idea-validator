@@ -1,0 +1,51 @@
+{
+  "$comment": "Generated from ChallengeRequest; contract version contracts-v1.",
+  "$defs": {
+    "DimensionName": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "DimensionName",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim": {
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Claim",
+      "type": "string"
+    },
+    "dimension": {
+      "$ref": "#/$defs/DimensionName"
+    },
+    "evidence": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "maxProperties": 100,
+      "title": "Evidence",
+      "type": "object"
+    },
+    "evidence_ids": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 100,
+      "title": "Evidence Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "dimension",
+    "claim"
+  ],
+  "title": "ChallengeRequest",
+  "type": "object"
+}

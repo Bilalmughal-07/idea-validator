@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from threading import Lock
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urlparse
 
 
@@ -57,6 +57,17 @@ class HostRateLimiter:
                 return False
             self._last_request[host] = current
             return True
+
+    def wait(self, host: str) -> None:
+        """Reserve the next request slot without discarding a partly collected source batch."""
+
+        with self._lock:
+            now = monotonic()
+            previous = self._last_request.get(host, now - self.min_interval_seconds)
+            scheduled = max(now, previous + self.min_interval_seconds)
+            self._last_request[host] = scheduled
+        if scheduled > now:
+            sleep(scheduled - now)
 
 
 @dataclass

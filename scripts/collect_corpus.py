@@ -19,6 +19,7 @@ from services.collection.src.connectors import (
     DevToConnector,
     GitHubConnector,
     HackerNewsConnector,
+    M5Transport,
     SourceItem,
 )
 from services.collection.src.ingestion import canonicalize_url, stable_id
@@ -97,9 +98,10 @@ def collect_items(
         min_interval_seconds=min_interval,
         timeout_seconds=timeout,
     )
-    hacker_news = HackerNewsConnector(policy=policy, metrics=metrics)
-    github = GitHubConnector(policy=policy, metrics=metrics)
-    dev_to = DevToConnector(policy=policy, metrics=metrics)
+    transport = M5Transport.configured()
+    hacker_news = HackerNewsConnector(policy=policy, transport=transport, metrics=metrics)
+    github = GitHubConnector(policy=policy, transport=transport, metrics=metrics)
+    dev_to = DevToConnector(policy=policy, transport=transport, metrics=metrics)
     items: list[SourceItem] = []
     deadline = (
         time.monotonic() + max_runtime_seconds

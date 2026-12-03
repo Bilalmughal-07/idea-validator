@@ -8,12 +8,14 @@ changed-input invalidation so those rules are consistent across Discover and Val
 from __future__ import annotations
 
 import json
+from _thread import LockType
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass, field
 from enum import StrEnum
 from hashlib import sha256
+from threading import Lock
 from time import monotonic
 from typing import Any
 from uuid import uuid4
@@ -103,6 +105,8 @@ class WorkflowRun:
     status: RunStatus = RunStatus.QUEUED
     spent_usd: float = 0.0
     pending_cost_usd: float = 0.0
+    on_event: Callable[[RunEvent], None] | None = field(default=None, repr=False, compare=False)
+    _event_lock: LockType = field(default_factory=Lock, repr=False, compare=False)
 
     def emit(
         self,
@@ -111,17 +115,23 @@ class WorkflowRun:
         *,
         agent: str | None = None,
         cost_usd: float = 0.0,
+        tool: str | None = None,
     ) -> None:
-        self.events.append(
-            RunEvent(
+        with self._event_lock:
+            if kind == RunEventKind.TOOL_CALL and self.status != RunStatus.RUNNING:
+                return
+            event = RunEvent(
                 sequence=len(self.events) + 1,
                 run_id=self.run_id,
                 kind=kind,
                 message=message,
                 agent=agent,
                 cost_usd=cost_usd,
+                tool=tool,
             )
-        )
+            self.events.append(event)
+            if self.on_event is not None:
+                self.on_event(event)
 
 
 class WorkflowOrchestrator:

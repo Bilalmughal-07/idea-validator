@@ -21,7 +21,7 @@ pipeline {
     }
 
     environment {
-        SERVICES = 'gateway profile collection retrieval guardrails agents'
+        SERVICES = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops'
         IMAGE_TAG = ''
     }
 
@@ -38,6 +38,9 @@ pipeline {
                         error('Jenkins requires a full commit SHA for image tags')
                     }
                     writeFile file: 'ci-artifacts/commit-sha.txt', text: "${env.IMAGE_TAG}\n"
+                    if (params.DEPLOY_ENV == 'staging' && !params.PUSH_IMAGES) {
+                        error('Staging requires publication of the scanned commit images.')
+                    }
                 }
             }
         }
@@ -54,6 +57,9 @@ pipeline {
                 sh 'python scripts/verify_scheduled_evaluation.py > ci-artifacts/scheduled-evaluation-contract.json'
                 sh 'python scripts/verify_network_policy.py > ci-artifacts/network-policy.json'
                 sh 'python scripts/verify_rollout_policy.py > ci-artifacts/rollout-policy.json'
+                sh 'npm ci'
+                sh 'npm run check:web'
+                sh 'npm audit --audit-level=low'
             }
         }
 
@@ -94,8 +100,11 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'idea-validator-registry', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
                     sh '''
+                        set +x
                         set -eu
-                        echo "${REGISTRY_PASSWORD}" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
+                        export DOCKER_CONFIG=$(mktemp -d)
+                        trap 'docker logout "${REGISTRY%%/*}" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
+                        printf '%s' "$REGISTRY_PASSWORD" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
                         for service in ${SERVICES}; do
                           docker push "${REGISTRY}/${service}:${IMAGE_TAG}"
                         done
@@ -104,22 +113,28 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy and smoke') {
             when {
                 expression { return params.DEPLOY_ENV == 'staging' }
             }
             steps {
                 sh '''
                     set -eu
-                    kubectl apply -f k8s/
-                    for service in ${SERVICES}; do
-                      kubectl -n idea-validator set image deployment/${service} \
-                        ${service}=${REGISTRY}/${service}:${IMAGE_TAG}
-                    done
-                    kubectl -n idea-validator set image cronjob/collection-refresh \
-                      collection-refresh=${REGISTRY}/collection:${IMAGE_TAG}
-                    kubectl -n idea-validator set image cronjob/retrieval-evaluation \
-                      retrieval-evaluation=${REGISTRY}/retrieval:${IMAGE_TAG}
+                    if [ -n "${IV_STAGING_CONTEXT:-}" ]; then
+                      : "${IV_STAGING_SMOKE_NICHE:?Configure a niche covered by the staging corpus}"
+                      python -m scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG" --output staging-release
+                      python -m scripts.deploy_staging_release --context "$IV_STAGING_CONTEXT" --release staging-release --niche "$IV_STAGING_SMOKE_NICHE"
+                    else
+                      kubectl apply -f k8s/
+                      for service in ${SERVICES}; do
+                        kubectl -n idea-validator set image deployment/${service} \
+                          ${service}=${REGISTRY}/${service}:${IMAGE_TAG}
+                      done
+                      kubectl -n idea-validator set image cronjob/collection-refresh \
+                        collection-refresh=${REGISTRY}/collection:${IMAGE_TAG}
+                      kubectl -n idea-validator set image cronjob/retrieval-evaluation \
+                        retrieval-evaluation=${REGISTRY}/retrieval:${IMAGE_TAG}
+                    fi
                 '''
                 script {
                     if (params.FAILURE_MODE == 'deploy') {
@@ -192,7 +207,13 @@ pipeline {
             steps {
                 sh 'python -m scripts.evaluate_retrieval --report ci-artifacts/nightly-retrieval.json'
                 sh 'python scripts/verify_scheduled_evaluation.py > ci-artifacts/nightly-schedule-contract.json'
-                sh 'python -m pytest -q'
+                sh 'python -m scripts.evaluate_retrieval --report "nightly-results/$BUILD_NUMBER/retrieval.json"'
+                sh 'python -m pytest -q --junitxml="nightly-results/$BUILD_NUMBER/pytest.xml"'
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: "nightly-results/${env.BUILD_NUMBER}/*", allowEmptyArchive: true
+                }
             }
         }
     }

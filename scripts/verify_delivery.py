@@ -14,20 +14,26 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKFLOW = ROOT / ".github" / "workflows" / "quality.yml"
 DEFAULT_JENKINSFILE = ROOT / "Jenkinsfile"
 DEFAULT_RULESET = ROOT / ".github" / "rulesets" / "main.json"
-REQUIRED_SERVICES = {"gateway", "profile", "collection", "retrieval", "guardrails", "agents"}
+DEFAULT_STAGING_SCRIPT = ROOT / "scripts" / "deploy_staging_release.py"
 REQUIRED_FRONTEND_COMMANDS = ("npm ci", "npm run check:web", "npm audit --audit-level=low")
 INTEGRATION_AND_RELEASE_BRANCHES = {"dev", "main"}
+REQUIRED_SERVICES = {
+    "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+    "orchestration", "scoring", "verdict", "agentops",
+}
 
 
 def verify_delivery(
     workflow_path: Path = DEFAULT_WORKFLOW,
     jenkinsfile_path: Path = DEFAULT_JENKINSFILE,
     ruleset_path: Path = DEFAULT_RULESET,
+    staging_path: Path = DEFAULT_STAGING_SCRIPT,
 ) -> dict[str, Any]:
     workflow_text = workflow_path.read_text(encoding="utf-8")
     workflow = yaml.safe_load(workflow_text)
     jenkinsfile = jenkinsfile_path.read_text(encoding="utf-8")
     ruleset = json.loads(ruleset_path.read_text(encoding="utf-8"))
+    staging = staging_path.read_text(encoding="utf-8")
     # PyYAML interprets the unquoted GitHub Actions key `on` as a YAML 1.1 boolean.
     triggers = workflow.get("on", workflow.get(True, {}))
     pr_events = (triggers.get("pull_request") or {}).get("types", [])
@@ -62,20 +68,33 @@ def verify_delivery(
         ),
         "runtime_integration_smoke": _has_job(workflow, "runtime-integration")
         and "python -m scripts.smoke_core --base-url http://127.0.0.1:8000" in workflow_text,
+        "runtime_replica_smoke": _has_job(workflow, "runtime-replicas")
+        and "--replica-url http://127.0.0.1:8001" in workflow_text,
         "main_and_dev_ruleset_scope": _ruleset_protects_both_branches(ruleset),
         "main_and_dev_require_quality_checks": _required_status_checks_are_complete(ruleset),
-        "six_service_matrix": _service_matrix_is_complete(workflow),
+        "application_image_matrix": _service_matrix_is_complete(workflow),
         "trivy_action_present": "aquasecurity/trivy-action@v0.36.0" in workflow_text,
         "trivy_fails_closed": 'exit-code: "1"' in workflow_text,
         "jenkins_validate": _stage_present(jenkinsfile, "Validate"),
         "jenkins_build": _stage_present(jenkinsfile, "Build"),
         "jenkins_scan": _stage_present(jenkinsfile, "Scan") and "trivy image" in jenkinsfile,
         "jenkins_push_is_gated": "PUSH_IMAGES" in jenkinsfile and "withCredentials" in jenkinsfile,
-        "jenkins_deploy": _stage_present(jenkinsfile, "Deploy")
-        and "kubectl apply -f k8s/" in jenkinsfile,
-        "jenkins_smoke": _stage_present(jenkinsfile, "Smoke") and "curl --fail" in jenkinsfile,
+        "jenkins_deploy": _stage_present(jenkinsfile, "Deploy and smoke")
+        and _contains_all(jenkinsfile, (
+            "!params.PUSH_IMAGES", "scripts.render_staging_release",
+            "scripts.deploy_staging_release", '"$IV_STAGING_CONTEXT"',
+        ))
+        and (
+            "git rev-parse HEAD" in jenkinsfile
+            or "git rev-parse --verify HEAD" in jenkinsfile
+        )
+        and _contains_all(staging, ('"deployments.yaml"', '"schedules.yaml"')),
+        "jenkins_smoke": _contains_all(staging, (
+            'with_name("smoke_core.py")', '"deployment/gateway"',
+        )),
         "jenkins_nightly": _stage_present(jenkinsfile, "Nightly evaluation")
-        and "TimerTrigger" in jenkinsfile,
+        and "TimerTrigger" in jenkinsfile
+        and "archiveArtifacts" in jenkinsfile,
         "jenkins_rollback": "rollout undo deployment/${service}" in jenkinsfile,
         "jenkins_requires_commit_sha": (
             "git rev-parse --verify HEAD" in jenkinsfile
@@ -190,7 +209,7 @@ def _frontend_gate_is_complete(workflow: Any) -> bool:
 
 
 def _required_status_checks_are_complete(ruleset: dict[str, Any]) -> bool:
-    expected = {"python-quality", "frontend-quality", "runtime-integration"} | {
+    expected = {"python-quality", "frontend-quality", "runtime-integration", "runtime-replicas"} | {
         f"container-build-and-scan ({service})" for service in REQUIRED_SERVICES
     }
     for rule in ruleset.get("rules", []):

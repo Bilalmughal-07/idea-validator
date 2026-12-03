@@ -66,6 +66,17 @@
             }
           ],
           "default": null
+        },
+        "verdict_details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -76,6 +87,57 @@
         "reason"
       ],
       "title": "CandidateResult",
+      "type": "object"
+    },
+    "ClaimReview": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "keep",
+            "remove"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "claim": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Claim",
+          "type": "string"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionName"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "idea_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idea_id",
+        "dimension",
+        "claim",
+        "action",
+        "reason"
+      ],
+      "title": "ClaimReview",
       "type": "object"
     },
     "DimensionName": {
@@ -273,6 +335,19 @@
           "minimum": 1,
           "title": "Sequence",
           "type": "integer"
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool"
         }
       },
       "required": [
@@ -289,6 +364,8 @@
         "run_started",
         "agent_started",
         "tool_call",
+        "clarification_required",
+        "clarification_received",
         "approval_required",
         "agent_completed",
         "run_completed",
@@ -391,6 +468,7 @@
       "enum": [
         "queued",
         "running",
+        "waiting_for_answer",
         "waiting_for_approval",
         "completed",
         "failed",
@@ -686,6 +764,38 @@
   },
   "additionalProperties": false,
   "properties": {
+    "applied_change": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Applied Change"
+    },
+    "challenge_reviews": {
+      "items": {
+        "$ref": "#/$defs/ClaimReview"
+      },
+      "maxItems": 200,
+      "title": "Challenge Reviews",
+      "type": "array"
+    },
+    "clarification_question": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarification Question"
+    },
     "events": {
       "items": {
         "$ref": "#/$defs/RunEvent"
@@ -695,6 +805,30 @@
     },
     "kind": {
       "$ref": "#/$defs/RunKind"
+    },
+    "owner_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner Id"
+    },
+    "parent_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Run Id"
     },
     "pending_cost_usd": {
       "default": 0,
