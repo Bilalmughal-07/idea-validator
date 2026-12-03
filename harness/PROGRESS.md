@@ -61,6 +61,11 @@
   run endpoint, secret-free run metrics, and corpus PVC wiring in Compose and Kubernetes.
   Verification passed: 57 pytest tests, Ruff, mypy, docs, manifest audit, and the collection image
   smoke test. Live Kubernetes and production source-run evidence remain unverified.
+- Bilal issues #50 and #51 are open and assigned to Bilal; draft PR #52 is open from Bilal with
+  Hanan review requested. The retrieval service now loads the shared corpus, exposes bounded search
+  and index-status contracts, returns citations, and fails closed for missing or invalid snapshots.
+  Verification passed: 60 pytest tests, Ruff, mypy, docs, manifest audit, Compose config, retrieval
+  image build, and container-backed search over the 1,500-card snapshot.
 
 ## In progress
 

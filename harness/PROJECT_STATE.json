@@ -13,11 +13,11 @@
     "visibility": "private",
     "default_branch": "codex/phase-0-requirements-harness",
     "intended_default_branch": "main",
-    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46 and #49 open as drafts; mismatched PR #8 closed",
-    "local_branch_at_baseline": "codex/bilal-collection-api",
-    "current_head": "99037f9",
-    "active_issue": 47,
-    "active_pull_request": 49
+    "remote_state": "Hanan M11 branch pushed; Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49 and #52 open as drafts; mismatched PR #8 closed",
+    "local_branch_at_baseline": "codex/bilal-retrieval-api",
+    "current_head": "c9e5cf9",
+    "active_issue": 50,
+    "active_pull_request": 52
   },
   "members": [
     {
@@ -48,14 +48,15 @@
     "M4/M14: Bilal scheduled collection, evaluation, and artifact persistence",
     "M5: Bilal source governance and collection run metrics",
     "M7: Bilal deterministic niche tagging and corpus trend report",
-    "M4: Bilal approved on-demand collection endpoint and safe run metrics"
+    "M4: Bilal approved on-demand collection endpoint and safe run metrics",
+    "M6: Bilal retrieval search API, corpus snapshot loader and index status"
   ],
   "blocked": [
     "Human confirmation of Hanan username spelling, roll numbers and member availability",
     "Set GitHub default branch to main, then apply branch protection and required-check configuration"
   ],
   "next_tasks": [
-    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46 and #49",
+    "Obtain Hanan review for Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49 and #52",
     "Open one Hanan-authored PR for issues #7, #9 and #10 after Hanan authentication",
     "Run PostgreSQL/Redis integration and frontend evidence for M2",
     "Choose and document local Kubernetes provider with NetworkPolicy support",
@@ -97,6 +98,8 @@
     "Live trend evidence: 1,500-card corpus report rebuilt with deterministic niche tags and monthly classifications; publication timestamps concentrated in November 2026, so the report is snapshot analytics rather than longitudinal market evidence",
     "Bilal issues #47 and #48 are open and assigned to Bilalmughal-07; draft PR #49 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/49",
     "On-demand collection verification: approval refusal and safe metrics API tests pass; collection image smoke test exposes /collect and /collect/metrics; live Kubernetes and production source-run evidence remain unverified",
+    "Bilal issues #50 and #51 are open and assigned to Bilalmughal-07; draft PR #52 is open from Bilal with Hanan reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/52",
+    "Retrieval API verification: 60 tests, Ruff, mypy, docs, manifest, Compose config, retrieval image build, and container-backed 1,500-card indexed search passed; live Kubernetes evidence remains unverified",
     "PR #8 closed because it was opened by Bilal for Hanan-owned commits"
   ]
 }
