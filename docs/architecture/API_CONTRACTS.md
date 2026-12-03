@@ -23,6 +23,8 @@ from the typed models; internal modules will adopt the same schemas before they 
 The gateway also serves the dependency-free UI shell at `/ui/` (and `/`), which submits the two
 public run contracts and renders lifecycle events plus the typed run result. The pipeline calls a
 configured retrieval provider, four parallel scoring rubrics and the deterministic verdict engine.
+Discover sets `rank` from the M11 decision, score, and confidence and includes optional
+`verdict_details` on each scored candidate. The top-level verdict belongs to the leading candidate.
 When retrieval is not configured, it returns `INSUFFICIENT_EVIDENCE` without inventing ideas or
 scores. Deep-search requests pause before their costed step, show the estimated cost in the UI, and
 continue only after an explicit approval; a decline records a cancellation. Persistent runtime

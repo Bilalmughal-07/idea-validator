@@ -14,11 +14,11 @@
     "default_branch": "main",
     "integration_branch": "dev",
     "intended_default_branch": "main",
-    "remote_state": "Dev was created at the main requirements baseline 2de1b3d. PRs #78 and #79 target dev. PRs #86 and #87 retain their stacked bases. The private-repository plan prevents ruleset enforcement on both dev and main.",
+    "remote_state": "Dev was created at the main requirements baseline 2de1b3d. PRs #78 and #79 target dev. PRs #86, #87 and #89 retain their stacked bases. The private-repository plan prevents ruleset enforcement on both dev and main.",
     "local_branch_at_baseline": "workflow-github-state",
-    "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
-    "active_issue": 82,
-    "active_pull_request": 87
+    "current_head": "refs/heads/fix/hanan/verdict-inputs",
+    "active_issue": 88,
+    "active_pull_request": 89
   },
   "members": [
     {
@@ -61,6 +61,7 @@
     "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
     "M3/M9/M13: Hanan orchestration, scoring, approval and AgenticOps integration",
+    "U6/U10: goal weights, evidence coverage, verdict card and abstention explanation; integrated browser acceptance pending",
     "M10: synthetic dataset starter and remote contract adapter. Human checks and trained artifacts remain pending."
   ],
   "blocked": [
@@ -139,6 +140,7 @@
     "The local trial integration of #78, #79 and #85 passes 103 Python tests. Five planning and handoff files required conflict resolution.",
     "Integration PR #86: Compose and Kubernetes gateway smoke passed, along with local Kubernetes egress, retrieval Job and rollback checks.",
     "Frontend CI PR #87 at 82fbbf1: 104 Python tests passed locally. Hosted run 46584378631 passed all eight jobs including frontend type checking, interaction tests, build and advisory audit.",
+    "PR #89 at 417852b: all nine hosted jobs passed in run 46727291091. The follow-up verdict UI passed 115 Python tests, Ruff, mypy, frontend lint and types, four frontend tests and Vite production build with the native config loader locally.",
     "Draft PR #78 authored by Hanan with Bilal reviewer requested: https://github.com/Bilalmughal-07/idea-validator/pull/78",
     "M3/M13/M9/M10 dataset verification: 44 pytest tests, Ruff and documentation verification passed; live runtime, persistence, human labels and fine-tuned model evidence remain unverified",
     "M10 starter audit: 300 examples, 50 idea groups, six dimensions, score levels 0-5, zero human checks, ready_for_training=false",

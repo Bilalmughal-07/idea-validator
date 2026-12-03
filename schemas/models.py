@@ -363,6 +363,7 @@ class CandidateResult(StrictModel):
     rank: int = Field(ge=1)
     score: float | None = Field(default=None, ge=0, le=100)
     verdict: VerdictLabel | None = None
+    verdict_details: Verdict | None = None
     reason: str = Field(min_length=1, max_length=2_000)
 
 

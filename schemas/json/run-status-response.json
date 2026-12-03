@@ -66,6 +66,17 @@
             }
           ],
           "default": null
+        },
+        "verdict_details": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
