@@ -91,3 +91,44 @@ def test_github_and_devto_connectors_return_normalized_source_items() -> None:
 
     assert github.search_repositories("student pain", limit=1)[0].source == "github"
     assert devto.fetch_articles(tag="education", limit=1)[0].source == "dev_to"
+
+
+def test_connector_retries_transient_failures_and_preserves_github_creation_date() -> None:
+    class FlakyTransport:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def get(self, url: str, *, headers: dict[str, str], timeout: float) -> str:
+            self.calls += 1
+            if self.calls == 1:
+                raise TimeoutError("temporary source timeout")
+            return json.dumps(
+                {
+                    "items": [
+                        {
+                            "id": 1,
+                            "full_name": "example/student-tool",
+                            "html_url": "https://github.com/example/student-tool",
+                            "description": "A student tool",
+                            "created_at": "2026-11-30T00:00:00Z",
+                        }
+                    ]
+                }
+            )
+
+    transport = FlakyTransport()
+    connector = GitHubConnector(
+        policy=SourcePolicy(
+            allowed_hosts=frozenset({"api.github.com"}),
+            min_interval_seconds=0,
+            backoff_seconds=0,
+        ),
+        transport=transport,
+        sleep=lambda _: None,
+    )
+
+    item = connector.search_repositories("student pain", limit=1)[0]
+
+    assert transport.calls == 2
+    assert item.published_at is not None
+    assert item.published_at.isoformat() == "2026-11-30T00:00:00+00:00"

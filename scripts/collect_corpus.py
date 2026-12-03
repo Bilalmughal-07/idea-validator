@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -154,21 +156,28 @@ def _deduplicate(items: Iterable[SourceItem]) -> list[SourceItem]:
     result: list[SourceItem] = []
     for item in items:
         canonical_url = canonicalize_url(item.url)
-        if canonical_url in seen or not item.text.strip():
+        if canonical_url in seen or not item.text.strip() or item.published_at is None:
             continue
         seen.add(canonical_url)
         result.append(item)
     return result
 
 
-def write_snapshot(items: Iterable[SourceItem], output: Path) -> int:
+def write_snapshot(
+    items: Iterable[SourceItem],
+    output: Path,
+    *,
+    manifest_output: Path | None = None,
+    manifest_metadata: dict[str, Any] | None = None,
+) -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     fetched_at = datetime.now(UTC).isoformat()
-    count = 0
-    with output.open("w", encoding="utf-8", newline="\n") as handle:
-        for item in items:
-            canonical_url = canonicalize_url(item.url)
-            record = {
+    records: list[dict[str, Any]] = []
+    ordered_items = sorted(items, key=lambda item: (item.source, canonicalize_url(item.url)))
+    for item in ordered_items:
+        canonical_url = canonicalize_url(item.url)
+        records.append(
+            {
                 "card_id": stable_id(item.source, canonical_url),
                 "source": item.source,
                 "external_id": item.external_id,
@@ -183,8 +192,31 @@ def write_snapshot(items: Iterable[SourceItem], output: Path) -> int:
                 ),
                 "fetched_at": fetched_at,
             }
-            handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
-            count += 1
+        )
+    serialized = "".join(
+        json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n" for record in records
+    )
+    output.write_text(serialized, encoding="utf-8", newline="\n")
+    count = len(records)
+    if manifest_output is not None:
+        manifest_output.parent.mkdir(parents=True, exist_ok=True)
+        manifest = {
+            "schema": "idea-validator.corpus-manifest/v1",
+            "snapshot": str(output),
+            "snapshot_sha256": hashlib.sha256(serialized.encode("utf-8")).hexdigest(),
+            "record_count": count,
+            "source_counts": {
+                source: sum(record["source"] == source for record in records)
+                for source in sorted({str(record["source"]) for record in records})
+            },
+            "fields": sorted(records[0]) if records else [],
+            "secret_free": True,
+            "collection": manifest_metadata or {},
+        }
+        manifest_output.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
     return count
 
 
@@ -196,6 +228,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=10.0)
     parser.add_argument("--allow-partial", action="store_true")
     parser.add_argument("--metrics-output", type=Path)
+    parser.add_argument("--manifest-output", type=Path)
     args = parser.parse_args()
     metrics = CollectionMetrics()
     items = collect_items(
@@ -204,7 +237,21 @@ def main() -> int:
         timeout=args.timeout,
         metrics=metrics,
     )
-    count = write_snapshot(items, args.output)
+    manifest_output = args.manifest_output or args.output.with_name(
+        f"{args.output.stem}.manifest.json"
+    )
+    count = write_snapshot(
+        items,
+        args.output,
+        manifest_output=manifest_output,
+        manifest_metadata={
+            "target": args.target,
+            "min_interval_seconds": args.min_interval,
+            "timeout_seconds": args.timeout,
+            "allowed_hosts": sorted(ALLOWED_HOSTS),
+            "connectors": ["hacker_news", "github", "dev_to"],
+        },
+    )
     sources = sorted({item.source for item in items})
     metrics_report = metrics.as_dict(sources=sources)
     if args.metrics_output:
@@ -218,6 +265,7 @@ def main() -> int:
                 "cards": count,
                 "sources": sources,
                 "output": str(args.output),
+                "manifest": str(manifest_output),
                 "metrics": metrics_report,
             },
             sort_keys=True,

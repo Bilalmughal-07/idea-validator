@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
+
+import httpx
 
 from .connectors import HttpxTransport, Transport
 from .metrics import CollectionMetrics
@@ -35,6 +39,7 @@ class PolicyFetcher:
         cache: ResponseCache | None = None,
         metrics: CollectionMetrics | None = None,
         max_content_chars: int = 100_000,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         if max_content_chars < 1:
             raise ValueError("max_content_chars must be positive")
@@ -44,6 +49,7 @@ class PolicyFetcher:
         self.metrics = metrics
         self.rate_limiter = HostRateLimiter(policy.min_interval_seconds)
         self.max_content_chars = max_content_chars
+        self.sleep = sleep
 
     def fetch(self, url: str) -> FetchResult:
         host = self.policy.validate_url(url)
@@ -56,16 +62,23 @@ class PolicyFetcher:
             if self.metrics is not None:
                 self.metrics.record_failure("fetch", "PolicyViolation")
             raise PolicyViolation(f"rate limit is active for host: {host}")
-        try:
-            raw_text = self.transport.get(
-                url,
-                headers={"User-Agent": self.policy.user_agent, "Accept": "text/plain, */*"},
-                timeout=self.policy.timeout_seconds,
-            )
-        except Exception as exc:
-            if self.metrics is not None:
-                self.metrics.record_failure("fetch", type(exc).__name__)
-            raise
+        raw_text: str | None = None
+        for attempt in range(self.policy.max_attempts):
+            try:
+                raw_text = self.transport.get(
+                    url,
+                    headers={"User-Agent": self.policy.user_agent, "Accept": "text/plain, */*"},
+                    timeout=self.policy.timeout_seconds,
+                )
+                break
+            except (httpx.HTTPError, OSError, TimeoutError) as exc:
+                if self.metrics is not None:
+                    self.metrics.record_failure("fetch", type(exc).__name__)
+                if attempt + 1 == self.policy.max_attempts:
+                    raise
+                self.sleep(self.policy.backoff_seconds * (2**attempt))
+        if raw_text is None:
+            raise RuntimeError("source transport returned no response")
         safe_text = sanitize_untrusted_text(raw_text)
         truncated = len(safe_text) > self.max_content_chars
         safe_text = safe_text[: self.max_content_chars]

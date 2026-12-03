@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -57,12 +59,14 @@ class BaseConnector:
         transport: Transport | None = None,
         cache: ResponseCache | None = None,
         metrics: CollectionMetrics | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.policy = policy
         self.transport = transport or HttpxTransport()
         self.cache = cache or ResponseCache()
         self.metrics = metrics
         self.rate_limiter = HostRateLimiter(policy.min_interval_seconds)
+        self.sleep = sleep
 
     def _get_json(self, url: str) -> object:
         host = self.policy.validate_url(url)
@@ -74,16 +78,26 @@ class BaseConnector:
                 if self.metrics is not None:
                     self.metrics.record_failure(self.source_name, "PolicyViolation")
                 raise PolicyViolation(f"rate limit is active for host: {host}")
-            try:
-                text = self.transport.get(
-                    url,
-                    headers={"User-Agent": self.policy.user_agent, "Accept": "application/json"},
-                    timeout=self.policy.timeout_seconds,
-                )
-            except Exception as exc:
-                if self.metrics is not None:
-                    self.metrics.record_failure(self.source_name, type(exc).__name__)
-                raise
+            text: str | None = None
+            for attempt in range(self.policy.max_attempts):
+                try:
+                    text = self.transport.get(
+                        url,
+                        headers={
+                            "User-Agent": self.policy.user_agent,
+                            "Accept": "application/json",
+                        },
+                        timeout=self.policy.timeout_seconds,
+                    )
+                    break
+                except (httpx.HTTPError, OSError, TimeoutError) as exc:
+                    if self.metrics is not None:
+                        self.metrics.record_failure(self.source_name, type(exc).__name__)
+                    if attempt + 1 == self.policy.max_attempts:
+                        raise
+                    self.sleep(self.policy.backoff_seconds * (2**attempt))
+            if text is None:
+                raise ConnectorError(f"source transport returned no response: {url}")
             self.cache.put(url, text)
             if self.metrics is not None:
                 self.metrics.record_success(self.source_name)
@@ -145,6 +159,7 @@ class GitHubConnector(BaseConnector):
                     summary=text[:500],
                     url=str(item["html_url"]),
                     text=text,
+                    published_at=_iso_timestamp(item.get("created_at")),
                 )
             )
         return items

@@ -8,6 +8,7 @@
 - Hanan's implemented areas include M1/M2 core services, M3 orchestration, M9 scoring, M11 verdict logic, M13 observability, and the merged U2-U10 feature slices. M10/M10t fine-tuning, hand-checked labels, model comparison, and final evaluation evidence remain pending.
 - Quantitative evidence already recorded includes three public sources, 1,500 cards, 20 retrieval queries, deterministic retrieval/index artifacts, Docker/PR quality checks, and structural platform verifiers. These do not replace live runtime evidence where the requirements explicitly require it.
 - BILAL-02 now has local Actions safeguards: superseded PR/ref runs are cancelled, a manual recovery trigger is available after quota reset, and Python dependency downloads are cached. No hosted verification is claimed while the account remains at 2,000/2,000 included minutes.
+- BILAL-03/BILAL-04 now enforce publication and fetch dates, deterministic snapshot manifests, stable inventory/hash checks, secret-free schema checks, sanitizer checks, and bounded retry/backoff. A live seven-card probe covered Hacker News, GitHub, and Dev.to successfully; the 1,500-card refresh remains pending because the long run was terminated before writing an artifact.
 - Current blockers are exhausted GitHub Actions minutes, unavailable private-repository branch protection, missing hosted Jenkins/registry/cluster access, and pending human roll-number/signature confirmation.
 
 ## M6 retrieval recovery

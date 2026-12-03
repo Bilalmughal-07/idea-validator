@@ -8,6 +8,7 @@
 - The implementation stack has no open PRs; documentation PR #109 is open from Hanan on `docs/bilal/remaining-work-plan`, assigned to Bilal, and linked to issue #108. The `dev` branch is at `2b9e3459477438107f645fdc0f926af4f87d8d59`.
 - Remaining work is acceptance evidence and repository configuration: hosted Jenkins/registry/nightly/staging proof, live Kubernetes enforcement and rollback proof, human/model evidence, and branch protection once the repository plan permits it.
 - BILAL-02 local remediation is committed on the current work branch: `.github/workflows/quality.yml` cancels superseded runs, supports manual recovery dispatch, and caches pip dependencies. Hosted verification remains blocked by the exhausted Actions allocation; do not record a green run until one executes after reset or budget approval.
+- BILAL-03/BILAL-04 local remediation is complete in code: corpus snapshots now sort deterministically and emit a hash-bound manifest; audits validate dates, stable IDs, sanitization, secret-free fields, and manifest inventory; connectors and M5 fetch retry transient failures with bounded backoff; GitHub records `created_at` as publication time. The seven-card live probe passed, but a new 1,500-card snapshot still needs to complete.
 
 ## Historical pre-stack merge gate, 2026-12-03
 

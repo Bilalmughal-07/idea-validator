@@ -18,6 +18,20 @@ class SourcePolicy:
     user_agent: str = "idea-validator/0.1 (+https://github.com/Bilalmughal-07/idea-validator)"
     min_interval_seconds: float = 0.25
     timeout_seconds: float = 10.0
+    max_attempts: int = 3
+    backoff_seconds: float = 0.5
+
+    def __post_init__(self) -> None:
+        if not self.allowed_hosts:
+            raise ValueError("allowed_hosts must not be empty")
+        if self.min_interval_seconds < 0:
+            raise ValueError("min_interval_seconds must not be negative")
+        if self.timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive")
+        if self.max_attempts < 1:
+            raise ValueError("max_attempts must be at least one")
+        if self.backoff_seconds < 0:
+            raise ValueError("backoff_seconds must not be negative")
 
     def validate_url(self, url: str) -> str:
         parsed = urlparse(url)

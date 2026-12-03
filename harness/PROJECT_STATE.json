@@ -75,6 +75,7 @@
     "M12: Bilal evidence-backed challenge API and adjustments",
     "M14: Bilal structural CI/CD delivery verifier and evidence",
     "PLATFORM-002/BILAL-02: local GitHub Actions quota-conserving controls; hosted run remains pending quota reset or budget approval",
+    "DATA-003/DATA-004/M6I-001/BILAL-03 and M5/DATA-005/DATA-006/BILAL-04: local corpus manifest, date, sanitization, secret-field and retry controls implemented; full 1,500-card refresh remains pending",
     "M14/K8S-002: Bilal NetworkPolicy egress-scope verifier and evidence",
     "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
@@ -99,6 +100,7 @@
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "BILAL-02 local Actions remediation: workflow cancellation for superseded runs, manual recovery dispatch, and pip dependency caching; hosted verification remains blocked by exhausted included minutes",
+    "BILAL-03/BILAL-04 live bounded probe: 7 cards from Hacker News (5), GitHub (1), and Dev.to (1); date, stable-ID, sanitization, secret-free, and manifest checks passed; full 1,500-card refresh not verified",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",

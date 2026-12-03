@@ -46,7 +46,12 @@ def collect_items(
 
 def write_snapshot(items: Iterable[SourceItem], output: Path) -> int:
     collector = import_module("scripts.collect_corpus")
-    return collector.write_snapshot(items, output)  # type: ignore[no-any-return]
+    return collector.write_snapshot(  # type: ignore[no-any-return]
+        items,
+        output,
+        manifest_output=output.with_name(f"{output.stem}.manifest.json"),
+        manifest_metadata={"trigger": "approved_on_demand_collection"},
+    )
 
 
 @app.get("/health")

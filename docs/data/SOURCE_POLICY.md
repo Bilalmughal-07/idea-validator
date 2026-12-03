@@ -10,9 +10,9 @@ collect login/private data, or retain credentials. The policy decision for each 
 | Dev.to | REST `/api/articles` | `dev.to` | Public API is used; no HTML crawl or page scraping | article ID/title/public URL/description/publication time |
 
 Every request sends the declared `idea-validator/0.1` User-Agent, is checked against the host
-allow-list, rate-limited per host, cached, retried with bounded backoff, and subject to a timeout.
-Untrusted text is sanitized before it becomes evidence. Source, external ID, canonical public URL,
-publication time when present, and fetch time are retained for replay/audit. Raw local snapshots are
+allow-list, rate-limited per host, cached, retried with bounded exponential backoff, and subject to
+a timeout. Untrusted text is sanitized before it becomes evidence. Source, external ID, canonical
+public URL, publication time, and fetch time are retained for replay/audit. Raw local snapshots are
 ignored by Git and must be handled under the course's submission/retention rules.
 
 Collection runs can write a secret-free JSON metrics report with `--metrics-output`; it records
