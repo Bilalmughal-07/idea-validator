@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from services.collection.src.connectors import SourceItem
+from services.collection.src.ingestion import CardIngestionService
+from services.retrieval.src.hybrid import HybridRetriever, RetrievalFilters
+
+
+def build_store() -> CardIngestionService:
+    service = CardIngestionService(chunk_size=1_000)
+    service.ingest(
+        [
+            SourceItem(
+                source="fixture",
+                external_id="1",
+                title="Student education tool",
+                summary="Student education planning",
+                url="https://example.com/education",
+                text="student education planning for a portfolio",
+                published_at=datetime(2026, 1, 10, tzinfo=UTC),
+                niche_tags=("education",),
+            ),
+            SourceItem(
+                source="other",
+                external_id="2",
+                title="Health appointment tool",
+                summary="Health access",
+                url="https://other.example/health",
+                text="health appointment access",
+                published_at=datetime(2026, 2, 10, tzinfo=UTC),
+                niche_tags=("health",),
+            ),
+        ]
+    )
+    return service
+
+
+def test_hybrid_retrieval_returns_citations_and_applies_filters() -> None:
+    service = build_store()
+    retriever = HybridRetriever(service.store)
+
+    hits = retriever.search(
+        "student education",
+        top_k=3,
+        filters=RetrievalFilters(sources=frozenset({"fixture"}), niches=frozenset({"education"})),
+    )
+
+    assert len(hits) == 1
+    assert hits[0].evidence_id.endswith(":c0")
+    assert hits[0].url == "https://example.com/education"
+    assert hits[0].score > 0
+
+
+def test_retrieval_version_and_date_filters_change_the_cache_key_and_results() -> None:
+    service = build_store()
+    retriever = HybridRetriever(service.store)
+    first = retriever.search("health appointment", retrieval_version="v1")
+    second = retriever.search("health appointment", retrieval_version="v2")
+    filtered = retriever.search(
+        "health appointment",
+        filters=RetrievalFilters(start_date=datetime(2025, 1, 1).date()),
+    )
+
+    assert first == second
+    assert filtered[0].source == "other"
+    assert len(retriever.cache._values) == 3
+
+
+def test_retrieval_builds_keyword_and_sparse_embedding_indexes() -> None:
+    service = build_store()
+    retriever = HybridRetriever(service.store)
+
+    assert retriever.index_stats.card_count == 2
+    assert retriever.index_stats.chunk_count == 2
+    assert retriever.index_stats.keyword_count > 0
+    assert retriever.index_stats.vector_count == 2
+    assert retriever.index_stats.vector_dimension == 256
+
+    service.ingest(
+        [
+            SourceItem(
+                source="new",
+                external_id="3",
+                title="Climate planning",
+                summary="Climate planning",
+                url="https://new.example/climate",
+                text="climate planning evidence",
+            )
+        ]
+    )
+    retriever.refresh_indexes()
+    assert retriever.index_stats.card_count == 3
+    assert retriever.index_stats.vector_count == 3
+    assert retriever.search("climate planning")[0].source == "new"

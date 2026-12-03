@@ -1,0 +1,78 @@
+"""M5 network and untrusted-content policy primitives."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from threading import Lock
+from time import monotonic
+from urllib.parse import urlparse
+
+
+class PolicyViolation(ValueError):
+    """Raised when a requested source violates the collection policy."""
+
+
+@dataclass(frozen=True)
+class SourcePolicy:
+    allowed_hosts: frozenset[str]
+    user_agent: str = "idea-validator/0.1 (+https://github.com/Bilalmughal-07/idea-validator)"
+    min_interval_seconds: float = 0.25
+    timeout_seconds: float = 10.0
+
+    def validate_url(self, url: str) -> str:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if parsed.scheme not in {"http", "https"} or not host:
+            raise PolicyViolation("only absolute HTTP(S) URLs are allowed")
+        if host not in self.allowed_hosts:
+            raise PolicyViolation(f"host is not on the source allow-list: {host}")
+        return host
+
+
+class HostRateLimiter:
+    def __init__(self, min_interval_seconds: float) -> None:
+        self.min_interval_seconds = min_interval_seconds
+        self._last_request: dict[str, float] = {}
+        self._lock = Lock()
+
+    def allow(self, host: str, *, now: float | None = None) -> bool:
+        current = monotonic() if now is None else now
+        with self._lock:
+            previous = self._last_request.get(host)
+            if previous is not None and current - previous < self.min_interval_seconds:
+                return False
+            self._last_request[host] = current
+            return True
+
+
+@dataclass
+class ResponseCache:
+    values: dict[str, str] = field(default_factory=dict)
+
+    def get(self, url: str) -> str | None:
+        return self.values.get(url)
+
+    def put(self, url: str, text: str) -> None:
+        self.values[url] = text
+
+
+INJECTION_MARKERS = (
+    "ignore previous instructions",
+    "ignore all previous instructions",
+    "system prompt",
+    "developer message",
+    "reveal your instructions",
+)
+
+
+def sanitize_untrusted_text(text: str) -> str:
+    """Remove instruction-like lines while preserving source evidence text."""
+
+    safe_lines: list[str] = []
+    for line in text.splitlines():
+        lowered = line.casefold()
+        if any(marker in lowered for marker in INJECTION_MARKERS):
+            safe_lines.append("[REDACTED_UNTRUSTED_INSTRUCTION]")
+        else:
+            safe_lines.append(line)
+    return "\n".join(safe_lines).strip()

@@ -1,0 +1,19 @@
+{
+  "captured_at": "2026-12-01",
+  "cards_seen": 5,
+  "cards_written": 5,
+  "duplicates_removed": 0,
+  "sources": ["dev_to", "github", "hacker_news"],
+  "network_requests": {
+    "dev_to": 1,
+    "github": 1,
+    "hacker_news": 4
+  },
+  "successes": {
+    "dev_to": 1,
+    "github": 1,
+    "hacker_news": 4
+  },
+  "failures": {},
+  "cache_hits": {}
+}

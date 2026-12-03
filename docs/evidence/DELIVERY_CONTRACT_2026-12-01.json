@@ -1,0 +1,25 @@
+{
+  "checks": {
+    "jenkins_build": true,
+    "jenkins_deploy": true,
+    "jenkins_nightly": true,
+    "jenkins_push_is_gated": true,
+    "jenkins_rollback": true,
+    "jenkins_scan": true,
+    "jenkins_smoke": true,
+    "jenkins_validate": true,
+    "main_push_trigger": true,
+    "pull_request_trigger": true,
+    "python_quality_commands": true,
+    "python_quality_job": true,
+    "six_service_matrix": true,
+    "trivy_action_present": true,
+    "trivy_fails_closed": true
+  },
+  "jenkinsfile": "Jenkinsfile",
+  "live_runs_verified": false,
+  "missing_checks": [],
+  "mode": "structural",
+  "passed": true,
+  "workflow": ".github/workflows/quality.yml"
+}

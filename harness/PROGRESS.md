@@ -1,13 +1,23 @@
 # Progress
 
+## Current GitHub readback
+
+- `main` is the repository default branch. The private-repository branch-protection request is
+  blocked by GitHub's Pro-plan requirement; no protected-main claim is made.
+- The consolidated open issue set is 19 Bilal phase issues, Hanan core issue #7, and baseline issue
+  #1. Superseded issue records are closed.
+- Hanan PR #78 is open as a draft from `ranahananshafique` on `phase-3-m2-implementation`, with
+  Bilal requested as reviewer. Bilal PR #79 is open as a draft from `Bilalmughal-07` on
+  `workflow-github-state`, with Hanan requested as reviewer.
+- Earlier Bilal PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58,
+  #61, #64, #67, #70 and #73 were restored to open draft state after the consolidation pass; their
+  implementation commits remain reachable from the consolidated branch. No PR has been approved or merged.
+
 ## Verified
 
 - Source PDFs read: 6 + 8 pages.
 - Source PDFs rendered and visually inspected: all pages.
-- GitHub repository access verified; `main` is the default branch. Branch protection is blocked by
-  GitHub's private-repository Pro-plan requirement.
-- Hanan core issue #7 is tracked by draft PR #78 against `main`, authored by Hanan with Bilal review
-  requested; Bilal's consolidated draft PR #79 against `main` requests Hanan review.
+- GitHub repository access and empty state verified.
 - Requirement categories, user capabilities, module boundaries, quantitative minimums and verdict
   rules captured in the analysis and traceability matrix.
 - Phase 1 branch implements strict Pydantic contracts, JSON Schema snapshots, a FastAPI gateway
@@ -16,34 +26,114 @@
   versioned cache keys, metrics, and a pinned non-root profile image.
 - Verification passed: 15 pytest tests, Ruff, mypy, schema export, documentation verification, profile
   image build and container smoke test for auth/profile/health/readiness/metrics.
-- Hanan's phase implementation is on draft PR #78, authored by Hanan with Bilal review requested;
-  the earlier mismatched PRs remain historical and are not used for new work.
+- Hanan core issue #7 is open and assigned to Hanan; superseded issues #9 and #10 and the mismatched
+  PR #8 were closed. Hanan PR #78 is authored by `ranahananshafique`.
+- Bilal issues #11, #12 and #13 are open and assigned to Bilal; draft PR #14 is open from Bilal with
+  Hanan review requested.
+- Bilal issues #15, #16 and #17 are open and assigned to Bilal; draft PR #18 is open from Bilal with
+  Hanan review requested.
+- Bilal issues #19 and #20 are open and assigned to Bilal; draft PR #21 is open from Bilal with
+  Hanan review requested.
+- Bilal issues #22, #23 and #24 are open and assigned to Bilal; draft PR #25 is open from Bilal
+  with Hanan review requested.
+- Platform foundation verification passed: 45 pytest tests, Ruff, mypy, documentation verification,
+  Compose config parsing and Kubernetes client dry-run. Live CI, image scanning, Jenkins, CNI
+  enforcement and cluster evidence remain unverified.
+- Bilal issues #26 and #27 are open and assigned to Bilal; draft PR #28 is open from Bilal with
+  Hanan review requested. The delivery slice adds the Trivy CI gate and Jenkins delivery, nightly,
+  smoke and rollback pipeline.
+- Delivery verification passed: 46 pytest tests, Ruff, fresh non-incremental mypy, schema export and
+  documentation verification. Live Trivy, Jenkins, registry, cluster, nightly and rollback evidence
+  remain unverified.
+- Bilal issues #29 and #30 are open and assigned to Bilal; draft PR #31 is open from Bilal with
+  Hanan review requested. It adds the gateway HPA, rolling-update policy, and credential-free
+  Kubernetes evidence report.
+- Kubernetes operations verification passed: 47 pytest tests, Ruff, fresh non-incremental mypy,
+  documentation verification, and manifest-only cluster evidence. Local kubectl is blocked by the
+  protected kubeconfig; live metrics-server, CNI, rollout, and rollback evidence remain unverified.
+- Bilal issues #32 and #33 are open and assigned to Bilal; draft PR #34 is open from Bilal with
+  Hanan review requested. The live corpus run produced 1,500 cards from Hacker News, GitHub, and
+  Dev.to; the audit passed count, source coverage, uniqueness, provenance, stable IDs, and text checks.
+  The raw snapshot remains ignored locally for submission archiving.
+- Bilal issues #35 and #36 are open and assigned to Bilal; draft PR #37 is open from Bilal with
+  Hanan review requested. The retrieval index rebuild produced 1,526 chunks, 6,256 keyword terms,
+  and 1,526 deterministic vectors with zero duplicate cards; the 20-query quality gate remains passing.
+- Bilal issues #38 and #39 are open and assigned to Bilal; draft PR #40 is open from Bilal with
+  Hanan review requested. The branch adds collection/evaluation CronJobs and a PVC; 26-manifest
+  evidence and scheduled-command container smoke checks pass, while live CronJob/PVC/cluster evidence
+  remains unverified.
+- Bilal issues #41 and #42 are open and assigned to Bilal; draft PR #43 is open from Bilal with
+  Hanan review requested. The branch adds the public API terms/robots record and secret-free run
+  metrics; a live bounded three-source probe passed, while scheduled metrics and live NetworkPolicy
+  evidence remain unverified.
+- Bilal issues #44 and #45 are open and assigned to Bilal; draft PR #46 is open from Bilal with
+  Hanan review requested. The corpus-backed M7 report rebuilt 1,500 cards with deterministic tags
+  and monthly classifications; its November timestamp concentration is recorded as a limitation.
+- Bilal issues #47 and #48 are open and assigned to Bilal; draft PR #49 is open from Bilal with
+  Hanan review requested. The collection service now has an explicitly approved, bounded on-demand
+  run endpoint, secret-free run metrics, and corpus PVC wiring in Compose and Kubernetes.
+  Verification passed: 57 pytest tests, Ruff, mypy, docs, manifest audit, and the collection image
+  smoke test. Live Kubernetes and production source-run evidence remain unverified.
+- Bilal issues #50 and #51 are open and assigned to Bilal; draft PR #52 is open from Bilal with
+  Hanan review requested. The retrieval service now loads the shared corpus, exposes bounded search
+  and index-status contracts, returns citations, and fails closed for missing or invalid snapshots.
+  Verification passed: 60 pytest tests, Ruff, mypy, docs, manifest audit, Compose config, retrieval
+  image build, and container-backed search over the 1,500-card snapshot.
+- Bilal issues #53 and #54 are open and assigned to Bilal; draft PR #55 is open from Bilal with
+  Hanan review requested. The guardrails service now exposes typed claim-check and approval APIs.
+  Verification passed: 65 pytest tests, Ruff, mypy, docs, manifest audit, Compose config, guardrails
+  image build, and container-backed claim/approval calls.
+- Bilal issues #56 and #57 are open and assigned to Bilal; draft PR #58 is open from Bilal with
+  Hanan review requested. The agents service now exposes bounded debate and replay APIs with stable
+  digests. Verification passed: 68 pytest tests, Ruff, mypy, docs, manifest audit, Compose config,
+  agents image build, and container-backed debate/replay calls.
+- Bilal issues #59 and #60 are open and assigned to Bilal; draft PR #61 is open from Bilal with
+  Hanan review requested. The collection service now exposes policy-bound fetch and safe fetch
+  metrics. Verification passed: 72 pytest tests, Ruff, mypy, docs, manifest audit, Compose config,
+  collection image build, transport-isolation, cache/rate-limit/sanitizer, and container boundary checks.
+- Bilal issues #62 and #63 are open and assigned to Bilal; draft PR #64 is open from Bilal with
+  Hanan review requested. The guardrails service now exposes evidence-backed challenge outcomes and
+  bounded verdict adjustments. Verification passed: 73 pytest tests, Ruff, mypy, docs, manifest audit,
+  Compose config, shared-schema guardrails image build, and container-backed challenge checks.
+- Bilal issues #65 and #66 are open and assigned to Bilal; draft PR #67 is open from Bilal with
+  Hanan review requested. The repository now has a structural CI/CD verifier enforced in Actions and
+  Jenkins, a Make target, and explicit delivery evidence. Verification passed: 74 pytest tests,
+  Ruff, mypy, docs, manifest audit, Compose config, and all 15 delivery-contract checks; live runners,
+  registry, and Kubernetes execution remain unverified.
+- Bilal issues #68 and #69 are open and assigned to Bilal; draft PR #70 is open from Bilal with
+  Hanan review requested. The branch adds a manifest-only NetworkPolicy scope verifier, CI/Jenkins/
+  Make integration, a platform regression test, and JSON/Markdown evidence. Verification passed:
+  75 pytest tests, Ruff, mypy, docs, manifest audit, delivery contract, NetworkPolicy scope, and
+  Compose config; live CNI enforcement remains unverified.
+- Bilal issues #71 and #72 are open and assigned to Bilal; draft PR #73 is open from Bilal with
+  Hanan review requested. The branch adds a manifest-only HPA and rollout-policy verifier,
+  CI/Jenkins/Make integration, a platform regression test, and JSON/Markdown evidence. Verification
+  passed: 76 pytest tests, Ruff, mypy, docs, manifest audit, delivery contract, NetworkPolicy scope,
+  rollout-policy scope, and Compose config; live metrics-server and rollout/rollback evidence remain
+  unverified.
+- Bilal workflow issue #74 is the retained issue for the repository-state phase; draft PR #79 is
+  open from Bilal with Hanan review requested. The PR records the current GitHub branch/protection
+  state and resolves the intentional conflict in `harness/VERIFICATION_MATRIX.md`; protected-main
+  administration remains unverified.
+- Hanan core issue #7 is tracked by draft PR #78, authored by `ranahananshafique` with Bilal
+  requested as reviewer. The current Hanan branch passed 40 tests, Ruff and documentation
+  verification; peer review and merge remain pending.
+
+## Workflow consolidation
+
+- The open issue set now contains 19 Bilal phase issues, one Hanan core phase issue (#7), and one
+  unassigned baseline issue (#1). Superseded issue records were closed; no replacement issues were
+  created.
 
 ## In progress
 
-- Phase 2 profile foundation and Phase 1 gateway are implemented but unverified; M11 engine and
-  PostgreSQL/Redis integration are next.
-- Hanan's M3/M13 orchestration-observability slice now has bounded workflow execution, approval
-  pauses, changed-input reruns, JSONL trace replay, budgets, metrics and drift calculations; gateway
-  lifecycle wiring is now covered by gateway tests, while live runtime evidence remains unverified.
-- Hanan's M9 slice now runs four independent rubric workers in parallel, emits six evidence-linked
-  dimensions, and abstains without evidence; the deterministic baseline is not the required M10
-  fine-tuned scorer.
-- The M10 starter artifact now contains 300 synthetic examples across 50 idea-split groups, all six
-  dimensions and score levels 0-5. Its audit correctly reports zero human-checked examples and
-  `ready_for_training=false`.
-- The M10 model-router boundary now reports explicit baseline fallback when no fine-tuned backend is
-  configured or the primary backend fails; no fine-tuned primary model is claimed.
-- The gateway now proxies auth/profile to the configured profile service, and the UI exposes
-  session-scoped register/login/profile-save controls. It also runs a typed retrieval
-  -> scoring -> deterministic verdict pipeline when
-  `RETRIEVAL_URL` is configured, returns ranked candidate results, exposes the approval boundary,
-  and fails closed with `INSUFFICIENT_EVIDENCE` when retrieval is unavailable. Persistent runtime
-  storage, complete approval UI, live streaming, browser runtime and deployment evidence remain
-  unverified. The full Hanan branch suite passes 44 tests.
+- Hanan's M3 orchestration, M9 parallel scoring, M13 AgenticOps and M10 starter dataset are now
+  implemented in the phase branch but remain unverified against runtime acceptance gates. Bilal's
+  collection, retrieval, guardrail and platform slices have structural/container evidence, but
+  live Kubernetes/CNI, CI/Jenkins/registry and gateway integration evidence remains.
 
 ## Not yet implemented
 
-- Persistent PostgreSQL/Redis runtime wiring, live retrieval/gateway evidence, human labels,
-  fine-tuning/model comparison, complete UI streaming/history, deployment evidence and final
-  submission artifacts remain.
+- Full Discover/Validate experience, ranked evidence/verdict UI, PostgreSQL/Redis runtime evidence,
+  SSE/live streaming, human dataset labels, fine-tuning/model comparison, live deployment evidence,
+  cross-review/consolidation and final submission evidence remain.
