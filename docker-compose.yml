@@ -61,12 +61,20 @@ services:
     build:
       context: .
       dockerfile: services/collection/Dockerfile
+    environment:
+      CORPUS_OUTPUT_PATH: /var/lib/idea-validator/corpus/cards.jsonl
+    volumes:
+      - corpus-artifacts:/var/lib/idea-validator
     healthcheck: *app-health
 
   retrieval:
     build:
       context: .
       dockerfile: services/retrieval/Dockerfile
+    environment:
+      CORPUS_INPUT_PATH: /var/lib/idea-validator/corpus/cards.jsonl
+    volumes:
+      - corpus-artifacts:/var/lib/idea-validator
     healthcheck: *app-health
 
   guardrails:
@@ -84,3 +92,4 @@ services:
 volumes:
   postgres-data:
   redis-data:
+  corpus-artifacts:

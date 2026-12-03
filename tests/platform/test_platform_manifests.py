@@ -28,7 +28,16 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
         documents.extend(load_documents(path))
 
     kinds = {document.get("kind") for document in documents}
-    assert {"Namespace", "ConfigMap", "Secret", "Deployment", "StatefulSet", "Service"} <= kinds
+    assert {
+        "Namespace",
+        "ConfigMap",
+        "Secret",
+        "Deployment",
+        "StatefulSet",
+        "Service",
+        "PersistentVolumeClaim",
+        "CronJob",
+    } <= kinds
     policies = [document for document in documents if document.get("kind") == "NetworkPolicy"]
     assert any(document["metadata"]["name"] == "default-deny-egress" for document in policies)
 
@@ -42,3 +51,77 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
         assert "readinessProbe" in container
         assert "livenessProbe" in container
         assert "resources" in container
+        assert deployment["spec"]["strategy"]["type"] == "RollingUpdate"
+        assert deployment["spec"]["revisionHistoryLimit"] == 3
+
+    hpas = [
+        document for document in documents if document.get("kind") == "HorizontalPodAutoscaler"
+    ]
+    assert any(document["metadata"]["name"] == "gateway" for document in hpas)
+    jobs = {
+        document["metadata"]["name"]
+        for document in documents
+        if document.get("kind") == "CronJob"
+    }
+    assert {"collection-refresh", "retrieval-evaluation"} <= jobs
+
+
+def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "quality.yml").read_text(encoding="utf-8")
+    jenkinsfile = (ROOT / "Jenkinsfile").read_text(encoding="utf-8")
+
+    assert "aquasecurity/trivy-action@v0.36.0" in workflow
+    assert 'exit-code: "1"' in workflow
+    assert "cron('H 2 * * *')" in jenkinsfile
+    assert "kubectl -n idea-validator rollout undo deployment/gateway" in jenkinsfile
+    assert "PUSH_IMAGES" in jenkinsfile
+
+
+def test_cluster_evidence_script_manifest_mode() -> None:
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [sys.executable, "scripts/verify_cluster.py", "--manifest-only"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert '"gateway_hpa_present": true' in result.stdout
+    assert '"rolling_update_complete": true' in result.stdout
+    assert '"scheduled_jobs_present": true' in result.stdout
+
+
+def test_delivery_contract_verifier_passes_structural_checks() -> None:
+    import scripts.verify_delivery as delivery
+
+    report = delivery.verify_delivery()
+
+    assert report["mode"] == "structural"
+    assert report["live_runs_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []
+
+
+def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
+    import scripts.verify_network_policy as network_policy
+
+    report = network_policy.verify_network_policy(network_policy.load_policies())
+
+    assert report["mode"] == "manifest-only"
+    assert report["live_cni_enforcement_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []
+
+
+def test_rollout_policy_verifier_bounds_hpa_and_rolling_updates() -> None:
+    import scripts.verify_rollout_policy as rollout_policy
+
+    report = rollout_policy.verify_rollout_policy(rollout_policy.load_manifests())
+
+    assert report["mode"] == "manifest-only"
+    assert report["live_metrics_server_verified"] is False
+    assert report["live_rollout_rollback_verified"] is False
+    assert report["passed"] is True
+    assert report["missing_checks"] == []

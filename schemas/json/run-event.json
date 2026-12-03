@@ -9,7 +9,8 @@
         "approval_required",
         "agent_completed",
         "run_completed",
-        "run_failed"
+        "run_failed",
+        "run_cancelled"
       ],
       "title": "RunEventKind",
       "type": "string"

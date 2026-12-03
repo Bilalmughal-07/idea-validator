@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-01",
+  "repository": "Bilalmughal-07/idea-validator",
+  "visibility": "private",
+  "permissions": {
+    "admin": true,
+    "push": true
+  },
+  "default_branch": "main",
+  "required_default_branch": "main",
+  "main_branch": {
+    "exists": true,
+    "sha": "2de1b3d79d669ad6cc507acd5d99eb70824f2eff",
+    "protected_flag": false
+  },
+  "branch_protection_readback": {
+    "status": "blocked_by_plan",
+    "http_status": 403,
+    "message": "GitHub requires Pro for branch protection on this private repository"
+  },
+  "admin_actions_required": [
+    "Enable GitHub Pro or make the repository public for branch protection",
+    "Protect main against direct pushes",
+    "Require the quality workflow and one other-member review before merge"
+  ],
+  "verified": false
+}

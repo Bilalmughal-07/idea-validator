@@ -8,7 +8,7 @@ existence alone.
 |---|---|---|---|---|---|---|---|
 | BASE-001 | Add baseline docs, harness and checklists | Hanan | Bilal | docs/hanan/requirements-harness | none | Docs render, JSON parses, status recorded | In progress |
 | BASE-002 | Add repo remote, branch strategy and PR templates | Bilal | Hanan | ci/bilal/repository-foundation | BASE-001 | Remote, templates and workflow documented | Pending |
-| BASE-003 | Protect main and configure required checks | Bilal | Hanan | ci/bilal/branch-protection | BASE-002 | Settings screenshot and API readback | Pending |
+| BASE-003 | Protect main and configure required checks | Bilal | Hanan | workflow-github-state | BASE-002 | Settings screenshot and API readback | Blocked by GitHub plan |
 | CONTRACT-001 | Define shared JSON/Pydantic schemas | Hanan | Bilal | feat/hanan/shared-contracts | BASE-001 | All guide examples validate; contract tests | In progress |
 | CONTRACT-002 | Define OpenAPI and internal service contracts | Hanan | Bilal | feat/hanan/api-contracts | CONTRACT-001 | Endpoints and error shapes documented | In progress |
 | M11-001 | Implement score/dimension/config types | Hanan | Bilal | feat/hanan/m11-types | CONTRACT-001 | Input validation and versioned config | Implemented but unverified |
@@ -38,7 +38,19 @@ existence alone.
 | PLATFORM-002 | Add GitHub Actions PR pipeline | Bilal | Hanan | ci/bilal/github-actions | PLATFORM-001 | Required checks and failure gate | Implemented but unverified |
 | PLATFORM-003 | Add Kubernetes manifests and probes | Bilal | Hanan | devops/bilal/kubernetes | PLATFORM-001 | Apply/health/limits/autoscale | Implemented but unverified |
 | PLATFORM-004 | Add NetworkPolicy and prove denial/allow | Bilal | Hanan | devops/bilal/network-policy | PLATFORM-003 | Non-M5 denied; M5 allowed | Implemented but unverified |
-| PLATFORM-005 | Add Jenkins delivery/nightly/rollback | Bilal | Hanan | ci/bilal/jenkins-delivery | PLATFORM-003 | Green/failing/rollback evidence | Pending |
+| PLATFORM-005 | Add Jenkins delivery/nightly/rollback | Bilal | Hanan | ci/bilal/jenkins-delivery | PLATFORM-003 | Green/failing/rollback evidence | Implemented but unverified |
+| PLATFORM-006 | Add Kubernetes autoscaler and rollout policy | Bilal | Hanan | devops/bilal/k8s-ops | PLATFORM-003 | HPA/rollout/undo evidence | Implemented but unverified |
+| PLATFORM-007 | Add Kubernetes smoke and evidence collection | Bilal | Hanan | devops/bilal/k8s-ops | PLATFORM-004 | Manifest/live evidence report | Implemented but unverified |
+| DATA-003 | Add reproducible public-source corpus collector | Bilal | Hanan | data/bilal/corpus-collector | M4,M5,M6 | Versioned JSONL snapshot | Implemented but unverified |
+| DATA-004 | Add corpus provenance and quality audit | Bilal | Hanan | data/bilal/corpus-collector | DATA-003 | 1,500-card/3-source audit report | Implemented but unverified |
+| RAG-003 | Build keyword and sparse embedding indexes | Bilal | Hanan | rag/bilal/retrieval-index | M6-001 | Index stats and hybrid citations | Implemented but unverified |
+| RAG-004 | Add repeatable retrieval index manifest | Bilal | Hanan | rag/bilal/retrieval-index | RAG-003 | Rebuild manifest and evidence | Implemented but unverified |
+| PLATFORM-008 | Add Kubernetes scheduled collection and evaluation jobs | Bilal | Hanan | devops/bilal/scheduled-jobs | PLATFORM-006,DATA-003 | CronJob success/failure evidence | Implemented but unverified |
+| PLATFORM-009 | Persist corpus and evaluation artifacts on Kubernetes storage | Bilal | Hanan | devops/bilal/scheduled-jobs | PLATFORM-008 | PVC-backed artifact evidence | Implemented but unverified |
+| DATA-005 | Document public API terms and robots decisions | Bilal | Hanan | data/bilal/source-policy | M5 | Policy record and tests | Implemented but unverified |
+| DATA-006 | Add machine-readable collection run metrics | Bilal | Hanan | data/bilal/source-policy | DATA-003 | Run metrics artifact | Implemented but unverified |
+| RAG-005 | Add deterministic niche tagging | Bilal | Hanan | rag/bilal/trend-report | M6-001 | Tag coverage and fallback tests | Implemented but unverified |
+| RAG-006 | Build corpus-backed M7 trend report | Bilal | Hanan | rag/bilal/trend-report | RAG-005 | Monthly trend evidence | Implemented but unverified |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Pending |
 | EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |

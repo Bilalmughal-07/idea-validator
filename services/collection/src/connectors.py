@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from .metrics import CollectionMetrics
 from .policy import (
     HostRateLimiter,
     PolicyViolation,
@@ -55,24 +56,37 @@ class BaseConnector:
         policy: SourcePolicy,
         transport: Transport | None = None,
         cache: ResponseCache | None = None,
+        metrics: CollectionMetrics | None = None,
     ) -> None:
         self.policy = policy
         self.transport = transport or HttpxTransport()
         self.cache = cache or ResponseCache()
+        self.metrics = metrics
         self.rate_limiter = HostRateLimiter(policy.min_interval_seconds)
 
     def _get_json(self, url: str) -> object:
         host = self.policy.validate_url(url)
         cached = self.cache.get(url)
+        if self.metrics is not None:
+            self.metrics.record_request(self.source_name, cached=cached is not None)
         if cached is None:
             if not self.rate_limiter.allow(host):
+                if self.metrics is not None:
+                    self.metrics.record_failure(self.source_name, "PolicyViolation")
                 raise PolicyViolation(f"rate limit is active for host: {host}")
-            text = self.transport.get(
-                url,
-                headers={"User-Agent": self.policy.user_agent, "Accept": "application/json"},
-                timeout=self.policy.timeout_seconds,
-            )
+            try:
+                text = self.transport.get(
+                    url,
+                    headers={"User-Agent": self.policy.user_agent, "Accept": "application/json"},
+                    timeout=self.policy.timeout_seconds,
+                )
+            except Exception as exc:
+                if self.metrics is not None:
+                    self.metrics.record_failure(self.source_name, type(exc).__name__)
+                raise
             self.cache.put(url, text)
+            if self.metrics is not None:
+                self.metrics.record_success(self.source_name)
         else:
             text = cached
         try:

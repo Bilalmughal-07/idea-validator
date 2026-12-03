@@ -5,6 +5,10 @@ metadata:
   namespace: idea-validator
 spec:
   replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: gateway}}
   template:
     metadata: {labels: {app: gateway}}
@@ -29,6 +33,10 @@ kind: Deployment
 metadata: {name: profile, namespace: idea-validator}
 spec:
   replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: profile}}
   template:
     metadata: {labels: {app: profile}}
@@ -59,6 +67,10 @@ kind: Deployment
 metadata: {name: collection, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: collection}}
   template:
     metadata: {labels: {app: collection}}
@@ -67,9 +79,19 @@ spec:
         - name: collection
           image: idea-validator-collection:ci
           ports: [{containerPort: 8000}]
+          env:
+            - name: CORPUS_OUTPUT_PATH
+              value: /var/lib/idea-validator/corpus/cards.jsonl
+          volumeMounts:
+            - name: corpus-artifacts
+              mountPath: /var/lib/idea-validator
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      volumes:
+        - name: corpus-artifacts
+          persistentVolumeClaim:
+            claimName: corpus-artifacts
 ---
 apiVersion: v1
 kind: Service
@@ -83,6 +105,10 @@ kind: Deployment
 metadata: {name: retrieval, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: retrieval}}
   template:
     metadata: {labels: {app: retrieval}}
@@ -91,9 +117,19 @@ spec:
         - name: retrieval
           image: idea-validator-retrieval:ci
           ports: [{containerPort: 8000}]
+          env:
+            - name: CORPUS_INPUT_PATH
+              value: /var/lib/idea-validator/corpus/cards.jsonl
+          volumeMounts:
+            - name: corpus-artifacts
+              mountPath: /var/lib/idea-validator
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      volumes:
+        - name: corpus-artifacts
+          persistentVolumeClaim:
+            claimName: corpus-artifacts
 ---
 apiVersion: v1
 kind: Service
@@ -107,6 +143,10 @@ kind: Deployment
 metadata: {name: guardrails, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: guardrails}}
   template:
     metadata: {labels: {app: guardrails}}
@@ -131,6 +171,10 @@ kind: Deployment
 metadata: {name: agents, namespace: idea-validator}
 spec:
   replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector: {matchLabels: {app: agents}}
   template:
     metadata: {labels: {app: agents}}

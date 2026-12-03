@@ -30,10 +30,18 @@ jobs:
         run: python -m scripts.export_schemas
       - name: Documentation verification
         run: python scripts/verify_docs.py
+      - name: CI/CD delivery contract verification
+        run: python scripts/verify_delivery.py
+      - name: Kubernetes manifest evidence
+        run: python scripts/verify_cluster.py --manifest-only
+      - name: NetworkPolicy scope evidence
+        run: python scripts/verify_network_policy.py
+      - name: HPA and rollout policy evidence
+        run: python scripts/verify_rollout_policy.py
       - name: Retrieval evaluation gate
         run: python -m scripts.evaluate_retrieval
 
-  container-build:
+  container-build-and-scan:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false

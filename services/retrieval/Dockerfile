@@ -11,6 +11,8 @@ WORKDIR /app
 COPY --from=build /install /usr/local
 COPY services/collection/ ./services/collection/
 COPY services/retrieval/ ./services/retrieval/
+COPY scripts/ ./scripts/
+COPY eval/ ./eval/
 USER app
 EXPOSE 8000
 ENV PYTHONPATH=/app

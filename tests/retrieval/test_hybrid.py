@@ -65,3 +65,31 @@ def test_retrieval_version_and_date_filters_change_the_cache_key_and_results() -
     assert first == second
     assert filtered[0].source == "other"
     assert len(retriever.cache._values) == 3
+
+
+def test_retrieval_builds_keyword_and_sparse_embedding_indexes() -> None:
+    service = build_store()
+    retriever = HybridRetriever(service.store)
+
+    assert retriever.index_stats.card_count == 2
+    assert retriever.index_stats.chunk_count == 2
+    assert retriever.index_stats.keyword_count > 0
+    assert retriever.index_stats.vector_count == 2
+    assert retriever.index_stats.vector_dimension == 256
+
+    service.ingest(
+        [
+            SourceItem(
+                source="new",
+                external_id="3",
+                title="Climate planning",
+                summary="Climate planning",
+                url="https://new.example/climate",
+                text="climate planning evidence",
+            )
+        ]
+    )
+    retriever.refresh_indexes()
+    assert retriever.index_stats.card_count == 3
+    assert retriever.index_stats.vector_count == 3
+    assert retriever.search("climate planning")[0].source == "new"
