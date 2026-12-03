@@ -5,14 +5,16 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import yaml  # type: ignore[import-untyped]
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST_DIR = ROOT / "k8s"
+DEFAULT_OUTPUT = ROOT / "docs" / "evidence" / "NETWORK_POLICY_2026-12-01.json"
 WIDE_CIDRS = {"0.0.0.0/0", "::/0"}
 REQUIRED_INTERNAL_PORTS = {
     ("UDP", 53),
@@ -91,6 +93,120 @@ def verify_network_policy(policies: Iterable[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def verify_live_network_policy(
+    *,
+    namespace: str = "idea-validator",
+    kubectl: str = "kubectl",
+    timeout_seconds: int = 120,
+) -> dict[str, Any]:
+    """Run bounded network probes and fail closed when the cluster is unavailable."""
+
+    readiness = _run_kubectl(
+        kubectl,
+        ["get", "namespace", namespace, "--request-timeout=10s"],
+        timeout_seconds=timeout_seconds,
+    )
+    if readiness["returncode"] != 0:
+        return {
+            "mode": "live",
+            "live_cni_enforcement_verified": False,
+            "cluster_ready": False,
+            "error": readiness["stderr"] or readiness["stdout"],
+            "probes": {},
+            "passed": False,
+        }
+
+    probes = {
+        "non_collection_public_denied": _run_probe(
+            kubectl,
+            namespace,
+            label=None,
+            command=["curl", "-fsS", "--max-time", "10", "https://example.com"],
+            expect_success=False,
+            timeout_seconds=timeout_seconds,
+        ),
+        "non_collection_internal_allowed": _run_probe(
+            kubectl,
+            namespace,
+            label=None,
+            command=["curl", "-fsS", "--max-time", "10", "http://retrieval:8000/health"],
+            expect_success=True,
+            timeout_seconds=timeout_seconds,
+        ),
+        "collection_public_https_allowed": _run_probe(
+            kubectl,
+            namespace,
+            label="app=collection",
+            command=["curl", "-fsS", "--max-time", "10", "https://example.com"],
+            expect_success=True,
+            timeout_seconds=timeout_seconds,
+        ),
+    }
+    passed = all(probe["passed"] for probe in probes.values())
+    return {
+        "mode": "live",
+        "live_cni_enforcement_verified": passed,
+        "cluster_ready": True,
+        "probes": probes,
+        "passed": passed,
+    }
+
+
+def _run_probe(
+    kubectl: str,
+    namespace: str,
+    *,
+    label: str | None,
+    command: Sequence[str],
+    expect_success: bool,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    name = f"network-policy-probe-{uuid4().hex[:8]}"
+    args = [
+        "run",
+        name,
+        "--namespace",
+        namespace,
+        "--rm",
+        "--attach",
+        "--restart=Never",
+        "--image=curlimages/curl:8.11.1",
+    ]
+    if label:
+        args.append(f"--labels={label}")
+    args.extend(["--command", "--", *command])
+    result = _run_kubectl(kubectl, args, timeout_seconds=timeout_seconds)
+    passed = (result["returncode"] == 0) is expect_success
+    return {**result, "expected_success": expect_success, "passed": passed}
+
+
+def _run_kubectl(
+    kubectl: str,
+    args: Sequence[str],
+    *,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    try:
+        result = subprocess.run(
+            [kubectl, *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        return {"returncode": 127, "stdout": "", "stderr": str(exc)}
+    except subprocess.TimeoutExpired as exc:
+        return {
+            "returncode": 124,
+            "stdout": str(exc.stdout or ""),
+            "stderr": str(exc.stderr or "command timed out"),
+        }
+    return {
+        "returncode": result.returncode,
+        "stdout": result.stdout.strip(),
+        "stderr": result.stderr.strip(),
+    }
 def _is_egress_policy(policy: dict[str, Any]) -> bool:
     return "Egress" in policy.get("spec", {}).get("policyTypes", [])
 
@@ -140,15 +256,14 @@ def live_probe(context: str, namespace: str, deployments: list[str]) -> dict[str
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest-dir", type=Path, default=DEFAULT_MANIFEST_DIR)
-    parser.add_argument("--output", type=Path)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--live", action="store_true", help="run bounded kubectl network probes")
     parser.add_argument("--context", help="Explicit kubeconfig context for live evidence")
-    parser.add_argument("--namespace", help="Test namespace for live evidence")
+    parser.add_argument("--namespace", default="idea-validator")
     parser.add_argument("--deployment", action="append", default=[])
     args = parser.parse_args()
     report = verify_network_policy(load_policies(args.manifest_dir))
     if args.context:
-        if not args.namespace:
-            parser.error("--namespace is required for a live probe")
         deployments = args.deployment or ["collection", "gateway", "tool-gateway"]
         if "tool-gateway" not in deployments or len(set(deployments)) < 2:
             parser.error("live verification requires M5 and at least one non-M5 deployment")
@@ -157,6 +272,9 @@ def main() -> int:
             mode="live", live=live, live_cni_enforcement_verified=live["passed"],
             passed=report["passed"] and live["passed"],
         )
+    elif args.live:
+        report["live"] = verify_live_network_policy(namespace=args.namespace)
+        report["passed"] = report["passed"] and report["live"]["passed"]
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

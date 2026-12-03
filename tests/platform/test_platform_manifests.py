@@ -79,9 +79,34 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "aquasecurity/trivy-action@v0.36.0" in workflow
     assert 'exit-code: "1"' in workflow
     assert "cron('H 2 * * *')" in jenkinsfile
+    assert "rollout undo deployment/${service}" in jenkinsfile
+    assert "python scripts/verify_network_policy.py --live" in jenkinsfile
+    assert "python scripts/verify_cluster.py --namespace idea-validator" in jenkinsfile
+    assert (
+        "python scripts/verify_rollout_policy.py --live --namespace idea-validator"
+        in jenkinsfile
+    )
+    assert "name: 'EXERCISE_ROLLBACK'" in jenkinsfile
+    assert "--exercise-rollback" in jenkinsfile
+    assert "name: 'OBSERVE_HPA'" in jenkinsfile
+    assert "--observe-hpa" in jenkinsfile
     assert "!params.PUSH_IMAGES" in jenkinsfile
     assert "scripts.deploy_staging_release" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
+    assert "python -m pytest -q tests/verdict" in workflow
+    assert "actions/upload-artifact@v4.6.2" in workflow
+    assert "git rev-parse --verify HEAD" in jenkinsfile
+    assert "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
+    assert "${REGISTRY}/${image_service}:${IMAGE_TAG}" in jenkinsfile
+    assert "DEPLOYMENTS" in jenkinsfile
+    assert "tool-gateway" in jenkinsfile
+    assert "name: 'FAILURE_MODE'" in jenkinsfile
+    assert "Controlled scan failure: promotion must stop before registry push" in jenkinsfile
+    assert "Controlled deployment failure: staging promotion must roll back" in jenkinsfile
+    assert "Controlled smoke failure: staging promotion must roll back" in jenkinsfile
+    assert "rollout undo deployment/${service}" in jenkinsfile
+    assert "previous-revisions.tsv" in jenkinsfile
+    assert "env.DEPLOYMENT_STARTED == 'true'" in jenkinsfile
 
 
 def test_cluster_evidence_script_manifest_mode() -> None:
@@ -126,6 +151,38 @@ def test_delivery_contract_verifier_rejects_skippable_frontend_gate(tmp_path: Pa
     assert "frontend_quality_commands" in report["missing_checks"]
 
 
+def test_delivery_contract_requires_verdict_and_failure_evidence(tmp_path: Path) -> None:
+    import scripts.verify_delivery as delivery
+
+    workflow = delivery.DEFAULT_WORKFLOW.read_text(encoding="utf-8")
+    altered = tmp_path / "quality.yml"
+    altered.write_text(
+        workflow.replace("python -m pytest -q tests/verdict", "python -m pytest -q tests/all"),
+        encoding="utf-8",
+    )
+
+    report = delivery.verify_delivery(workflow_path=altered)
+
+    assert report["passed"] is False
+    assert "verdict_engine_gate" in report["missing_checks"]
+
+
+def test_delivery_contract_requires_controlled_failure_modes(tmp_path: Path) -> None:
+    import scripts.verify_delivery as delivery
+
+    jenkinsfile = delivery.DEFAULT_JENKINSFILE.read_text(encoding="utf-8")
+    altered = tmp_path / "Jenkinsfile"
+    altered.write_text(
+        jenkinsfile.replace("name: 'FAILURE_MODE'", "name: 'TEST_MODE'"),
+        encoding="utf-8",
+    )
+
+    report = delivery.verify_delivery(jenkinsfile_path=altered)
+
+    assert report["passed"] is False
+    assert "jenkins_failure_mode_parameter" in report["missing_checks"]
+
+
 def test_delivery_contract_requires_dev_ci_and_protection_scope(tmp_path: Path) -> None:
     import scripts.verify_delivery as delivery
 
@@ -152,6 +209,16 @@ def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
     assert report["live_cni_enforcement_verified"] is False
     assert report["passed"] is True
     assert report["missing_checks"] == []
+
+
+def test_network_policy_live_verifier_fails_closed_without_kubectl() -> None:
+    import scripts.verify_network_policy as network_policy
+
+    report = network_policy.verify_live_network_policy(kubectl="kubectl-that-does-not-exist")
+
+    assert report["cluster_ready"] is False
+    assert report["live_cni_enforcement_verified"] is False
+    assert report["passed"] is False
 
 
 def test_rollout_policy_verifier_bounds_hpa_and_rolling_updates() -> None:

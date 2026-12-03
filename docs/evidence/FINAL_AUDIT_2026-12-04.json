@@ -1,0 +1,48 @@
+{
+  "audit_date": "2026-12-04",
+  "repository": "Bilalmughal-07/idea-validator",
+  "integration_branch": "dev",
+  "release_ready": false,
+  "local_verification": {
+    "pytest": "128 passed, 1 warning",
+    "ruff": true,
+    "mypy": true,
+    "documentation": true,
+    "delivery_contract": true,
+    "cluster_manifest": true,
+    "rollout_manifest": true,
+    "live_kubernetes_runtime": true,
+    "live_rollout_rollback": true
+  },
+  "latest_corpus_refresh": {
+    "cards": 455,
+    "sources": {"github": 357, "hacker_news": 98},
+    "required_cards": 1500,
+    "required_sources": 3,
+    "audit_passed": false,
+    "retrieval_passed_cases": 5,
+    "retrieval_total_cases": 20,
+    "failure_mode": "github HTTP failures prevented the third source and required corpus size"
+  },
+  "verified_locally": [
+    "requirements and harness records",
+    "guardrail and replay covered paths",
+    "Kubernetes runtime readback",
+    "controlled rollout rejection and rollback recovery"
+  ],
+  "remediation_required": [
+    "retrieval quality on the legacy live snapshot",
+    "NetworkPolicy enforcement with a capable CNI"
+  ],
+  "evidence_pending": [
+    "hosted GitHub Actions run after quota reset",
+    "Trivy scan evidence",
+    "hosted Jenkins and registry delivery",
+    "nightly scheduled runtime evidence",
+    "HPA scale-out observation",
+    "screenshots",
+    "M10 training, labels and model comparison",
+    "protected dev/main enforcement",
+    "human contribution hours, roll numbers and signatures"
+  ]
+}

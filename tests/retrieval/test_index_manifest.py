@@ -26,3 +26,6 @@ def test_index_manifest_reports_cards_chunks_keywords_vectors() -> None:
     assert manifest["index"]["chunk_count"] == 1
     assert manifest["index"]["keyword_count"] > 0
     assert manifest["index"]["vector_count"] == 1
+    assert manifest["quality"]["checks"]["stable_ids"] is True
+    assert manifest["quality"]["checks"]["unique_canonical_urls"] is True
+    assert manifest["quality"]["checks"]["citation_metadata"] is False

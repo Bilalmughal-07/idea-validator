@@ -1,10 +1,15 @@
 name: quality
 
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [dev, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -32,20 +37,30 @@ jobs:
         uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
       - name: Install dependencies
         run: python -m pip install --requirement requirements-dev.txt
-      - name: Ruff
+      - name: Prepare Python evidence directory
+        run: mkdir -p ci-artifacts
+      - name: Backend lint
         run: python -m ruff check .
-      - name: Mypy
+      - name: Backend type checking
         run: python -m mypy schemas services scripts
-      - name: Unit and component tests
-        run: python -m pytest -q
+      - name: Backend unit and component tests
+        run: python -m pytest -q --junitxml=ci-artifacts/python-tests.xml
+      - name: Verdict Engine tests
+        run: python -m pytest -q tests/verdict --junitxml=ci-artifacts/verdict-tests.xml
       - name: Schema export
         run: python -m scripts.export_schemas
       - name: Documentation verification
         run: python scripts/verify_docs.py
+      - name: Docker contract verification
+        run: python scripts/verify_docker.py
       - name: CI/CD delivery contract verification
         run: python scripts/verify_delivery.py
+      - name: Scheduled evaluation contract verification
+        run: python scripts/verify_scheduled_evaluation.py
       - name: Kubernetes manifest evidence
         run: python scripts/verify_cluster.py --manifest-only
       - name: NetworkPolicy scope evidence
@@ -53,7 +68,15 @@ jobs:
       - name: HPA and rollout policy evidence
         run: python scripts/verify_rollout_policy.py
       - name: Retrieval evaluation gate
-        run: python -m scripts.evaluate_retrieval
+        run: python -m scripts.evaluate_retrieval --report ci-artifacts/retrieval.json
+      - name: Upload Python quality evidence
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: python-quality-evidence-${{ github.run_id }}
+          path: ci-artifacts
+          if-no-files-found: ignore
+          retention-days: 14
 
   frontend-quality:
     runs-on: ubuntu-24.04
@@ -67,10 +90,22 @@ jobs:
           cache: npm
       - name: Install lockfile dependencies
         run: npm ci
+      - name: Prepare frontend evidence directory
+        run: mkdir -p ci-artifacts
       - name: Frontend quality and production build
-        run: npm run check:web
+        run: |
+          set -o pipefail
+          npm run check:web 2>&1 | tee ci-artifacts/frontend-quality.log
       - name: Audit frontend dependencies
-        run: npm audit --audit-level=low
+        run: npm audit --audit-level=low --json > ci-artifacts/npm-audit.json
+      - name: Upload frontend quality evidence
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: frontend-quality-evidence-${{ github.run_id }}
+          path: ci-artifacts
+          if-no-files-found: ignore
+          retention-days: 14
 
   runtime-integration:
     runs-on: ubuntu-24.04
@@ -118,11 +153,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4.2.2
       - name: Build service image
-        run: docker build --file services/${{ matrix.service }}/Dockerfile --tag idea-validator-${{ matrix.service }}:ci .
+        run: docker build --file services/${{ matrix.service }}/Dockerfile --tag idea-validator-${{ matrix.service }}:${{ github.sha }} .
       - name: Scan service image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: idea-validator-${{ matrix.service }}:ci
+          image-ref: idea-validator-${{ matrix.service }}:${{ github.sha }}
           format: table
           ignore-unfixed: true
           severity: CRITICAL,HIGH

@@ -1,75 +1,60 @@
 # Session Handoff
 
-## Verdict review follow-up
+## Dependency stack merged, 2026-12-03
 
-- PR #78 now recomputes the hard gates for score perturbations. Tests reproduce both directions
-  across the duplicate threshold and verify the same perturbations are stable without a duplicate.
-- PR #78 now stores run checkpoints through M2 when `RUN_DATABASE_URL` is configured. Applying
-  migration `002_run_states.sql` and running the full suite against local PostgreSQL passed 56
-  tests, including approval resume after restart, a two-repository race and interrupted-run expiry.
-- PR #86 deploys orchestration, scoring, verdict and AgenticOps as separate services. A local Compose
-  run used two gateways and two orchestration processes. One of two concurrent approvals returned
-  HTTP 409 and both gateways returned the identical result and three-entry trace. GitHub Actions
-  now runs the same check and builds and scans all ten application images.
+- The final open dependency stack was merged into `dev` in order: #92, #93, #95, #96, #97, #99, #101, #103 and #107. PR #90 was also completed earlier in this session.
+- Each PR was retargeted to `dev` only after its predecessor was merged. The merge account was the authorized opposite member: Bilal merged Hanan-authored PRs and Hanan merged Bilal-authored PRs.
+- Exact-head approvals were verified before each merge. Hosted required checks were green for every merged PR. PR #92's profile-image Trivy job initially failed because the vulnerability database mirror returned HTTP 429; the failed job was rerun and passed.
+- The implementation stack has no open PRs; documentation PR #109 is open from Hanan on `docs/bilal/remaining-work-plan`, assigned to Bilal, and linked to issue #108. The `dev` branch is at `2b9e3459477438107f645fdc0f926af4f87d8d59`.
+- Remaining work is acceptance evidence and repository configuration: hosted Jenkins/registry/nightly/staging proof, live Kubernetes enforcement and rollback proof, human/model evidence, and branch protection once the repository plan permits it.
+- BILAL-02 local remediation is committed on the current work branch: `.github/workflows/quality.yml` cancels superseded runs, supports manual recovery dispatch, and caches pip dependencies. Hosted verification remains blocked by the exhausted Actions allocation; do not record a green run until one executes after reset or budget approval.
+- BILAL-03/BILAL-04 local remediation is complete in code: corpus snapshots now sort deterministically and emit a hash-bound manifest; audits validate dates, stable IDs, sanitization, secret-free fields, and manifest inventory; connectors and M5 fetch retry transient failures with bounded backoff; GitHub records `created_at` as publication time. The seven-card live probe passed, but a new 1,500-card snapshot still needs to complete.
+- BILAL-05/BILAL-06 local remediation is committed: index manifests validate snapshot hash, stable IDs, URL uniqueness, index counts and citation metadata; retrieval evaluation compares against the committed baseline and supports actual snapshots; trend reports record hash, date/tag coverage, source counts and monthly classifications. The fixture gate passed 20/20, while the legacy snapshot passed 6/20 actual cases and has 1,202/1,500 dated cards. Do not mark RAG acceptance verified until the refreshed corpus and quality decision are complete.
+- BILAL-07/BILAL-08 local remediation is implemented: debate deduplicates evidence IDs and rejects prompt-injection statements, claim checks sanitize and size-bound evidence, approval gates reject non-finite costs, the six-image Docker contract verifier passes, Actions tags images with `${{ github.sha }}`, and `docker compose build --parallel` built all six images with Docker Engine 29.9.3. Local Trivy and hosted scan evidence remain pending.
+- BILAL-09/BILAL-10 local remediation is implemented: GitHub Actions has explicit Verdict/retrieval gates and always-uploaded JUnit/evaluation evidence; Jenkins validates a full commit SHA, builds/scans/pushes SHA-tagged images when enabled, deploys those exact tags to staging, runs smoke/rollback logic, and archives evidence on every outcome. Hosted GitHub/Jenkins execution is not claimed without quota and external registry/cluster access.
+- BILAL-11/BILAL-12 local remediation is implemented: Jenkins supports controlled scan/deploy/smoke failures that stop promotion and roll back every service, while `verify_scheduled_evaluation.py` validates both CronJobs, baseline comparison, PVC-backed reports, bounded retries, and failure history. Live Jenkins failure exercises and Kubernetes scheduled success/failure runs remain pending.
+- BILAL-12's real local evaluation passed 20/20 against the committed baseline. BILAL-14's live probe reached the kind cluster: internal retrieval access and collection HTTPS passed, but non-collection HTTPS was allowed too. The cluster runs kindnet, which is not enforcing the NetworkPolicy; do not mark K8S-002 verified until a capable CNI is selected and the probe passes.
+- BILAL-13 live local cluster evidence passed for namespace, workloads, storage, services, scheduled resources, configuration metadata, logs and rollout status. The Jenkins runtime stage now archives the machine-readable report.
+- BILAL-15 live local evidence passed for metrics-server availability, controlled bad-rollout rejection, `kubectl rollout undo`, recovery and health smoke. The HPA remained at its two-replica floor during the low-load run, so no scale-out event is claimed; hosted Jenkins and screenshot evidence remain pending.
+- BILAL-16 assembled `docs/evidence/FINAL_AUDIT_2026-12-04.md` and its JSON index. The package links the evidence set and explicitly records the failed NetworkPolicy probe, RAG quality limitation, hosted CI/Jenkins gaps, M10 gaps, screenshot gaps, branch-protection limitation and pending human signatures. It is not a release approval.
+- The latest bounded corpus refresh wrote a separate 455-card, two-source snapshot. Its manifest and integrity checks passed, but the required count/source audit failed and the retrieval gate passed only 5/20. Do not replace the baseline with this partial snapshot.
+- The HPA observer now records bounded read-only samples. The 15-second live run collected four samples at two replicas and 2–3% CPU; metrics-server was available, but no scale-out occurred.
+
+## Historical pre-stack merge gate, 2026-12-03
+
+- PR #83 merged as `8909313` after current-head Bilal approval.
+- PR #87 final Bilal head `0679700` passed all hosted checks, received fresh Hanan approval, and merged as `181b4df`.
+- GitHub now reports 11 open stacked PRs: #89, #90, #92, #93, #95, #96, #97, #99, #101, #103 and #107.
+- PR #89 is now closed/merged into its old stacked base, not directly into `dev`; its implementation is present on the #92 stack and will be integrated when #92 is reconciled to `dev`.
+- PR #90 was retargeted to `dev`, reconciled with Bilal-authored commit `347ee47`, and passed the full hosted suite. Fresh Hanan approval is pending; the older Hanan approval does not match the current head.
+
+## Historical integration audit, 2026-12-03
+
+- GitHub currently has 13 open PRs. PRs #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, and #64 were merged by the owner after the earlier reconciled merges #79, #78, #85, #14, #18, and #21. PR #67, #70, #73, and #86 were subsequently merged only after current green workflows and recorded cross-member approvals.
+- PR #83 (Hanan) and PR #87 (Bilal) have final reconciled heads with all hosted checks green. Fresh cross-member reviews are requested; the visible approvals are stale because they predate the final reconciliation commits, so neither PR is merge-ready until its exact current head is reviewed.
+- PRs #87, #89, #92, #93, #95, #96, #97, #99, #101, and #103 were moved from draft to ready for peer review after successful hosted workflows were confirmed. No approvals were added in this audit.
+- The twenty earlier Bilal phase drafts feed into consolidated PR #79. PR #79 still has a `CHANGES_REQUESTED` review and requires hosted delivery evidence. PR #90's approved fix is absent from the newer feature stack and its current base conflicts; reconcile it separately before integration.
+- Branch protection remains unavailable on this private-repository plan. The local Hanan challenge-version worktree has uncommitted changes and was preserved.
+- Review requests were successfully applied to all 36 open PRs using the opposite member account. Hanan was re-requested on every Bilal-authored PR and Bilal on every Hanan-authored PR.
+- A Bilal remediation attempt was opened as `#106` from `fix/bilal/platform-evidence`. Its first hosted run correctly failed because the older base lacked the frontend lockfile and separate orchestration/scoring service directories. The branch was closed as a red duplicate; the complete implementation is already on #87, which has a fresh Hanan review request and an explanatory comment.
+- PR #83 was retargeted to `dev`, resolved with final Hanan-authored commit `be008ba`, and passed its hosted suite. PR #86 was retargeted to `dev`, resolved with Hanan-authored commit `e1df613`, passed its hosted suite, and merged as `69c9b3a` after current Bilal approval. PR #87 was retargeted to `dev`, resolved with final Bilal-authored commit `d2d6504`, and passed 21 hosted checks. Bilal is requested on #83; Hanan is requested on #87. Fresh reviews on these final heads remain the only gate before merging them.
+- Issue #104 is linked to Hanan PR #107 (`925f1dc`), which passed 142 Python tests, Ruff, mypy, schema export, frontend lint/typecheck, 10 frontend tests, and the production build. Bilal has been requested on #107. Issue #1 was closed with an evidence comment because its baseline work has no dedicated feature PR.
+- PR #14 was retargeted to `dev` as the first dependency-chain test and became `CONFLICTING`. PRs #14-#73 are historical branches already represented by merged PR #79; they require individual diff reconciliation before any merge decision.
+- PR #14 was reconciled to current `dev` and merged as `adb4a335`. PR #18 was reconciled with current `dev` in Bilal-authored commit `005d748`, received fresh Hanan approval, and merged as `461032d`. PR #21 was then reconciled with current `dev` in Bilal-authored commit `3260691`, received fresh Hanan approval, and merged as `d6096f7`. PR #25 was reconciled with current `dev` in Bilal-authored commit `c2aa6ab`; all 14 hosted checks passed and Hanan was re-requested on the new head.
+- PRs #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55, #58, #61, and #64 are now closed by owner merges. PR #67 was reconciled with current `dev` in Bilal-authored commit `5aabc7d`, received fresh Hanan approval, and merged as `fd385d2`. PR #70 was reconciled with current `dev` in Bilal-authored commit `eca1372`; all 14 hosted checks passed and Hanan was re-requested on the new head.
 
 ## Current integration work
 
-- Bilal's issue #102 adds U8 Challenge buttons to scored claims. The gateway checks the persisted
-  claim and cited snippets through M12, stores the defend/remove result through M3, and displays
-  the saved review after refresh. M11's verdict remains unchanged until a new engine evaluation.
-  The full 140-test Python suite, ten browser components, Ruff, mypy, schema export and Compose
-  configuration passed. In isolated Compose, an authenticated challenge returned `remove` for a
-  claim with one citation, and its review survived an M3 restart in PostgreSQL. Hosted CI and
-  Hanan review remain pending. Draft PR #103 is on `feat/bilal/claim-challenge`.
-- Hanan's issue #100 adds U9 owned history and two-idea comparison on branch
-  `feat/hanan/idea-history-compare`. Authenticated Discover and Validate runs are saved under the
-  profile owner. The history endpoint returns only that owner's persisted runs. The comparison
-  endpoint accepts distinct completed idea IDs, and the browser renders both verdict cards with
-  all six cited dimensions. Local PostgreSQL-backed API tests, the Python suite, Ruff, mypy, and
-  frontend checks passed. Hosted CI and Bilal review are pending.
-- Hanan's issue #98 adds U7 revision of a completed, owned Validate run. The backend creates
-  one durable child version under concurrent requests and recomputes retrieval, scoring, and M11.
-  The UI offers a revised idea and version history. A local Compose run with PostgreSQL returned
-  two linked versions, preserved the original idea ID, and kept the evidence-limited verdict.
-  Concurrent revisions through PostgreSQL returned 202 and 409; unauthenticated history returned
-  401. Hosted PR checks are pending.
-- Bilal's issue #65 connects the Jenkins release to the published SHA-tagged images. A local
-  registry and Kind cluster verified ten published images, eleven application deployments, an
-  unchanged provisioned Secret, and the gateway smoke. An injected smoke failure restored the
-  previous gateway pod template, then the full smoke passed again. The Jenkins Declarative
-  linter accepted the pipeline. Hosted Jenkins post-merge and nightly evidence is pending.
-- Bilal's issue #29 separates the M5 public-network process from M4 collection. In a local
-  Kind cluster with Calico, M5 reached public HTTPS and the M4 connection timed out after DNS
-  resolved. A Job created from the CronJob wrote seven cards to the bound corpus PVC, and the M5
-  deployment recovered after a deliberately failed image rollout. See `docs/evidence/M5_EGRESS_2026-12-02.md`.
-- Hanan's issue #94 covers the Validate clarification flow. The API tests cover vague and specific
-  inputs, stored answers, and the deep-search approval requirement. The live browser paused a vague
-  idea before retrieval, then submitted both fields and displayed the resulting verdict.
-- Hanan's issue #80 now covers queued runs, live activity and spend, SSE reconnect with event IDs,
-  and approval updates. A regression holds retrieval open while the second run repository reads
-  the saved tool-start event. The Compose smoke also follows one replica while approving on another.
-  The browser showed $0.00 spent before approval and displayed retrieval, scoring and verdict tool
-  starts after approval. AgenticOps reads only the stored trace to keep reads independent of new
-  request fields.
-- Hanan's issue #91 covers Discover ranking and per-candidate verdict details. Regression tests
-  show that a later strong hypothesis outranks an earlier weak one, tied results remain stable,
-  and opening each card displays its own evidence. Live events remain unverified.
-- Hanan's issue #88 covers the gateway's goal-specific verdict weights, deduplicated evidence
-  coverage, and insufficient-evidence explanation. The feature branch targets the integrated
-  candidate pending the `dev` merge sequence.
-- GitHub Actions run 46727291091 passed all nine jobs for PR #89 at `417852b`. The follow-up on the
-  same branch adds the U6/U10 verdict card and abstention view. Local checks covered 115 Python
-  tests, Ruff, mypy, frontend lint and types, four frontend component tests and a Vite production
-  build using `--configLoader native`. The default Vite config loader hit a Windows sandbox access
-  restriction. The hosted result at `417852b` covers the gateway changes only.
 - On 2026-12-02, `dev` was created at `2de1b3d` from `main`. The root drafts #78 and #79 were
   retargeted to `dev`, and dependent drafts #86 and #87 retain their existing bases. The proposed
   rules now cover both long-lived branches. The owner received HTTP 403 applying the ruleset,
-  and GitHub readback reported both branches unprotected. No merges or approvals were recorded.
+  and GitHub readback reported both branches unprotected; the private-repository plan does not
+  permit enforcement. PRs #79, #78, and #85 were subsequently merged into `dev` only after their
+  hosted checks and cross-member approvals were verified.
 - Bilal's PR #87 (`ci/bilal/frontend-quality-gate`) adds the hosted frontend gate for issue #82.
   The `check:web` command runs lint, strict JavaScript type checking, interaction tests, and the
   production build. GitHub Actions also runs the npm dependency audit. The repository's proposed
-  ruleset lists fourteen quality checks, including ten image scans and the replica test. Run 46584378631 passed
+  ruleset lists nine quality checks, including the six container jobs. Run 46584378631 passed
   the previous eight hosted checks at `82fbbf1`. The integrated workflow now also runs a Compose smoke test against
   a dedicated retrieval fixture. Hanan is requested for review.
 - Issue #7 tracks the combined core and platform verification on `fix/hanan/core-platform-integration`.
@@ -220,10 +205,30 @@ cross-member review before merging.
 - Choose kind/minikube/k3d with a NetworkPolicy-capable CNI.
 - Confirm available hosted-model/API credentials without placing them in Git.
 
+## PR review readback (2026-12-02)
+
+- The connected GitHub review identity and local Git commit identity are `Bilalmughal-07`, with
+  `muhammadbilalali774@gmail.com` as the repository email. No token or password was exposed.
+- Bilal submitted genuine peer reviews on Hanan PRs: #78 requested changes, #83 approved, #85
+  approved, #86 requested changes, and #89 approved.
+- #78 needs a sensitivity regression fix because its score perturbation path reuses stale gates;
+  its gateway run and trace state is also in memory.
+- #86 needs the missing service deployment boundaries and persistent cross-replica run state before
+  it can claim a complete core/platform integration.
+- Bilal-authored PRs #14, #18, #21, #25, #28, #31, #34, #37, #40, #43, #46, #49, #52, #55,
+  #58, #61, #64, #67, #70, #73, #79, #87 and #90 were not self-reviewed. They require genuine
+  Hanan-account review; their documented live-evidence gaps remain material.
+
+## PR review readback (2026-12-03)
+
+- GitHub reports all ten open Hanan PRs as approved. The eight new approvals were AI-assisted and submitted under `Bilalmughal-07`. Existing Bilal approvals on #83 and #85 still matched the current commits.
+- New GitHub review IDs: #78 6164513699, #86 6164514505, #89 6164514966, #92 6164515493, #93 6164515940, #95 6164516378, #99 6164516802, and #101 6164517279.
+- #78 corrected sensitivity gate recomputation and added persisted run state. #86 added separate service deployments and a hosted PostgreSQL check across two gateway and orchestration replicas. A fresh Kubernetes run for #86 remains open.
+
 ## Next executable steps
 
-1. Obtain Hanan review for consolidated Bilal PR #79 and correct GitHub default/protected main.
-2. Obtain Bilal review for Hanan PR #78 and keep any Hanan-owned follow-up work on the Hanan account.
+1. Obtain Hanan review for consolidated Bilal PR #79 and the remaining Bilal-authored PRs; correct GitHub default/protected main.
+2. Collect fresh Kubernetes runtime evidence for the updated integration in Hanan PR #86.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Enable GitHub Pro or make the repository public, then configure protected-main checks before merging feature work.

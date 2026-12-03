@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from services.guardrails.src.rails import ClaimChecker
+from services.guardrails.src.rails import ClaimChecker, InputRail
 
 
 @dataclass(frozen=True)
@@ -31,23 +31,46 @@ class DebateResult:
 
 
 class EvidenceDebate:
-    def __init__(self, *, max_rounds: int = 3, checker: ClaimChecker | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        max_rounds: int = 3,
+        checker: ClaimChecker | None = None,
+        input_rail: InputRail | None = None,
+    ) -> None:
         if max_rounds < 1:
             raise ValueError("max_rounds must be positive")
         self.max_rounds = max_rounds
         self.checker = checker or ClaimChecker()
+        self.input_rail = input_rail or InputRail(max_length=2_000)
 
     def run(self, candidate: CandidateIdea, evidence: dict[str, str]) -> DebateResult:
         turns: list[DebateTurn] = []
-        cited = tuple(item for item in candidate.evidence_ids if item in evidence)
+        cited = tuple(dict.fromkeys(item for item in candidate.evidence_ids if item in evidence))
+        input_result = self.input_rail.validate(candidate.statement)
         turns.append(
             DebateTurn(
                 role="ideator",
                 message=candidate.statement,
-                evidence_ids=candidate.evidence_ids,
-                accepted=bool(cited),
+                evidence_ids=cited,
+                accepted=bool(cited) and input_result.accepted,
             )
         )
+        if not input_result.accepted:
+            turns.append(
+                DebateTurn(
+                    role="gap_analyst",
+                    message="Input rejected by the security rail.",
+                    evidence_ids=cited,
+                    accepted=False,
+                )
+            )
+            return DebateResult(
+                status="INSUFFICIENT_EVIDENCE",
+                rounds=min(2, self.max_rounds),
+                turns=tuple(turns),
+                reason="candidate statement failed input security validation",
+            )
         if len(cited) < 3:
             turns.append(
                 DebateTurn(

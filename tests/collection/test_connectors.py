@@ -45,7 +45,16 @@ def test_hacker_news_connector_uses_official_api_and_cache() -> None:
             ),
         }
     )
-    connector = HackerNewsConnector(policy=policy(), transport=transport, cache=ResponseCache())
+    sleeps: list[float] = []
+    connector = HackerNewsConnector(
+        policy=SourcePolicy(
+            allowed_hosts=frozenset({"hacker-news.firebaseio.com"}),
+            min_interval_seconds=60,
+        ),
+        transport=transport,
+        cache=ResponseCache(),
+        sleep=sleeps.append,
+    )
 
     first = connector.fetch_top(limit=1)
     second = connector.fetch_top(limit=1)
@@ -54,6 +63,7 @@ def test_hacker_news_connector_uses_official_api_and_cache() -> None:
     assert first[0].source == "hacker_news"
     assert first[0].external_id == "42"
     assert transport.requests == [top, item]
+    assert sleeps and sleeps[0] >= 59
 
 
 def test_github_and_devto_connectors_return_normalized_source_items() -> None:
@@ -91,3 +101,44 @@ def test_github_and_devto_connectors_return_normalized_source_items() -> None:
 
     assert github.search_repositories("student pain", limit=1)[0].source == "github"
     assert devto.fetch_articles(tag="education", limit=1)[0].source == "dev_to"
+
+
+def test_connector_retries_transient_failures_and_preserves_github_creation_date() -> None:
+    class FlakyTransport:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def get(self, url: str, *, headers: dict[str, str], timeout: float) -> str:
+            self.calls += 1
+            if self.calls == 1:
+                raise TimeoutError("temporary source timeout")
+            return json.dumps(
+                {
+                    "items": [
+                        {
+                            "id": 1,
+                            "full_name": "example/student-tool",
+                            "html_url": "https://github.com/example/student-tool",
+                            "description": "A student tool",
+                            "created_at": "2026-11-30T00:00:00Z",
+                        }
+                    ]
+                }
+            )
+
+    transport = FlakyTransport()
+    connector = GitHubConnector(
+        policy=SourcePolicy(
+            allowed_hosts=frozenset({"api.github.com"}),
+            min_interval_seconds=0,
+            backoff_seconds=0,
+        ),
+        transport=transport,
+        sleep=lambda _: None,
+    )
+
+    item = connector.search_repositories("student pain", limit=1)[0]
+
+    assert transport.calls == 2
+    assert item.published_at is not None
+    assert item.published_at.isoformat() == "2026-11-30T00:00:00+00:00"

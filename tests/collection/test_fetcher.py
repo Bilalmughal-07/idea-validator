@@ -54,17 +54,47 @@ def test_fetcher_rejects_disallowed_host_before_transport() -> None:
     assert transport.calls == []
 
 
-def test_fetcher_rate_limit_is_enforced_per_host() -> None:
+def test_fetcher_waits_for_rate_limit_slot_between_requests() -> None:
     transport = FakeTransport()
+    sleeps: list[float] = []
     fetcher = PolicyFetcher(
         policy=SourcePolicy(
             allowed_hosts=frozenset({"api.example.com"}), min_interval_seconds=60
         ),
         transport=transport,
+        sleep=sleeps.append,
     )
 
     fetcher.fetch("https://api.example.com/one")
-    with pytest.raises(PolicyViolation):
-        fetcher.fetch("https://api.example.com/two")
+    fetcher.fetch("https://api.example.com/two")
 
-    assert len(transport.calls) == 1
+    assert len(transport.calls) == 2
+    assert sleeps and sleeps[0] >= 59
+
+
+def test_fetcher_retries_transient_transport_failures_with_bounded_backoff() -> None:
+    class FlakyTransport:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def get(self, url: str, *, headers: dict[str, str], timeout: float) -> str:
+            self.calls += 1
+            if self.calls < 3:
+                raise TimeoutError("temporary source timeout")
+            return "safe text"
+
+    transport = FlakyTransport()
+    fetcher = PolicyFetcher(
+        policy=SourcePolicy(
+            allowed_hosts=frozenset({"api.example.com"}),
+            min_interval_seconds=0,
+            backoff_seconds=0,
+        ),
+        transport=transport,
+        sleep=lambda _: None,
+    )
+
+    result = fetcher.fetch("https://api.example.com/items")
+
+    assert result.text == "safe text"
+    assert transport.calls == 3

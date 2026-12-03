@@ -10,9 +10,11 @@ breaking is stable by score, card ID, and evidence ID. This makes replay and reg
 repeatable.
 
 The evaluation artifact contains 20 handwritten queries. Every case requires an expected-term hit
-and complete citation metadata; a failing case makes the evaluation fail. M7 aggregates cards by
-niche and month and classifies each requested niche as rising, flat, saturated, or gap using
-explicit deterministic thresholds.
+and complete citation metadata; a failing case makes the evaluation fail. The runner compares the
+current result with the committed baseline and writes a separate ignored report, so a failed run
+cannot overwrite the baseline. M7 aggregates cards by niche and month and classifies each requested
+niche as rising, flat, saturated, or gap using explicit deterministic thresholds. Trend reports
+include snapshot hash, date coverage, tag coverage, source counts, and the full monthly series.
 
 The retrieval service loads the shared corpus snapshot from `CORPUS_INPUT_PATH` and exposes
 `POST /search` with bounded query, top-k, source, niche, date, and retrieval-version fields. Each

@@ -1,5 +1,25 @@
 # Progress
 
+## Current readback, 2026-12-04
+
+- The implementation stack is integrated into `dev` at `2b9e345`. The merged implementation PRs include Bilal's platform/data slices and Hanan's core/product slices; PR #106 is a closed red duplicate.
+- The only currently open PR is documentation PR #109, created from Hanan's authorized account on `docs/bilal/remaining-work-plan`, assigned to Bilal, and linked to issue #108. It documents BILAL-01 through BILAL-16.
+- Bilal's implemented areas include M4/M5 collection policy, M6/M6i ingestion and retrieval, M7 trends, M8 debate, M12 guardrails, and M14 delivery/Kubernetes foundations. Local and structural evidence exists; live Jenkins, registry, staging, Kubernetes CNI, metrics-server, rollout/rollback, and branch-protection evidence remain pending.
+- Hanan's implemented areas include M1/M2 core services, M3 orchestration, M9 scoring, M11 verdict logic, M13 observability, and the merged U2-U10 feature slices. M10/M10t fine-tuning, hand-checked labels, model comparison, and final evaluation evidence remain pending.
+- Quantitative evidence already recorded includes three public sources, 1,500 cards, 20 retrieval queries, deterministic retrieval/index artifacts, Docker/PR quality checks, and structural platform verifiers. These do not replace live runtime evidence where the requirements explicitly require it.
+- BILAL-02 now has local Actions safeguards: superseded PR/ref runs are cancelled, a manual recovery trigger is available after quota reset, and Python dependency downloads are cached. No hosted verification is claimed while the account remains at 2,000/2,000 included minutes.
+- BILAL-03/BILAL-04 now enforce publication and fetch dates, deterministic snapshot manifests, stable inventory/hash checks, secret-free schema checks, sanitizer checks, and bounded retry/backoff. A live seven-card probe covered Hacker News, GitHub, and Dev.to successfully; the 1,500-card refresh remains pending because the long run was terminated before writing an artifact.
+- BILAL-05/BILAL-06 now bind index/trend reports to snapshot hashes, validate stable IDs and citation metadata, compare retrieval results against the committed baseline without overwriting it, and expose actual date/tag coverage. The deterministic fixture passed 20/20; the legacy live snapshot passed 6/20 retrieval cases and has 80.13% publication-date coverage, so final RAG acceptance remains pending.
+- BILAL-07/BILAL-08 hardened server-side debate/guardrail enforcement and added a static verifier for all six Docker images. Duplicate debate evidence, prompt-injection statements, oversized evidence, and non-finite approval costs are rejected; GitHub Actions now tags images with the commit SHA; `docker compose build --parallel` built all six images with Docker Engine 29.9.3. Local Trivy and hosted scan evidence remain pending.
+- BILAL-09/BILAL-10 now have explicit Verdict Engine/retrieval CI gates, JUnit/evaluation artifact uploads, Jenkins full-SHA validation, registry-tagged staging deployment, rollback, smoke testing, and always-archived evidence. Structural checks pass; hosted GitHub/Jenkins runs remain pending Actions quota and external registry/cluster access.
+- BILAL-11/BILAL-12 add Jenkins `FAILURE_MODE` exercises for scan, deploy, and smoke failures with all-service rollback, plus manifest/baseline/PVC checks for the collection-refresh and retrieval-evaluation CronJobs. The real local retrieval gate passed 20/20; live Jenkins failure and Kubernetes nightly runs remain pending.
+- BILAL-14 adds fail-closed live NetworkPolicy probes and Jenkins staging integration. The current kindnet cluster passed internal retrieval access and collection public HTTPS, but non-collection public HTTPS also succeeded; CNI enforcement therefore remains unverified and a NetworkPolicy-capable CNI is required.
+- BILAL-13 live local Kubernetes evidence now passes: namespace, seven deployments, PostgreSQL StatefulSet, services/endpoints, PVCs, HPA, NetworkPolicies, CronJobs, Jobs, ConfigMap/Secret metadata, gateway logs and rollout status were read back successfully. Jenkins-hosted evidence remains pending.
+- BILAL-15 live local evidence now confirms metrics-server HPA status, a rejected absent-image rollout, successful `kubectl rollout undo`, recovered rollout and post-rollback gateway smoke. The run did not produce a scale-out event under low load, and hosted Jenkins/screenshots remain pending.
+- BILAL-16 now provides a Markdown/JSON final audit package linking the repository evidence, local commands, contribution integrity records, known failures and every remaining release blocker. It deliberately keeps the release status not submission-ready.
+- The remaining local acceptance attempt produced a separate 455-card/two-source snapshot and failed closed at the required corpus gate; the partial retrieval run was 5/20. A bounded HPA observation path is implemented and recorded four healthy samples without scale-out.
+- Current blockers are exhausted GitHub Actions minutes, unavailable private-repository branch protection, missing hosted Jenkins/registry/cluster access, and pending human roll-number/signature confirmation.
+
 ## M6 retrieval recovery
 
 - During browser verification of Hanan's verdict card, a query with no matching tokens received
@@ -40,7 +60,7 @@
   #61, #64, #67, #70 and #73 were restored to open draft state after the consolidation pass; their
   implementation commits remain reachable from the consolidated branch. No PR has been approved or merged.
 
-## Verified
+## Historical verified records
 
 - Source PDFs read: 6 + 8 pages.
 - Source PDFs rendered and visually inspected: all pages.
@@ -152,15 +172,20 @@
   unassigned baseline issue (#1). Superseded issue records were closed; no replacement issues were
   created.
 
-## In progress
+## Historical in-progress snapshot
 
 - Hanan's M3 orchestration, M9 parallel scoring, M13 AgenticOps and M10 starter dataset are now
   implemented in the phase branch but remain unverified against runtime acceptance gates. Bilal's
   collection, retrieval, guardrail and platform slices have structural/container evidence, but
   live Kubernetes/CNI, CI/Jenkins/registry and gateway integration evidence remains.
 
-## Not yet implemented
+## Current pending acceptance work
 
-- Full Discover/Validate experience, ranked evidence/verdict UI, PostgreSQL/Redis runtime evidence,
-  SSE/live streaming, human dataset labels, fine-tuning/model comparison, live deployment evidence,
-  cross-review/consolidation and final submission evidence remain.
+- Complete BILAL-02 through BILAL-16 in `docs/planning/TASK_BACKLOG.md`, with one issue, branch,
+  verification run, evidence record, and status update per task.
+- Complete M10/M10t dataset, fine-tuning, model comparison, human-labelled evaluation and confusion
+  matrices.
+- Capture live Jenkins, registry, staging, nightly, Kubernetes, NetworkPolicy, HPA, rollout and
+  rollback evidence.
+- Enable branch protection when the repository plan permits it and complete the final report,
+  screenshots, signed contribution table and submission audit.

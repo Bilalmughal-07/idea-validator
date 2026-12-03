@@ -14,3 +14,11 @@ the NetworkPolicy; evaluation does not receive internet access.
 These manifests are statically validated in CI. A live CronJob success/failure log and PVC-backed
 artifact must still be captured from the selected cluster before the scheduled-operation requirement
 is marked verified.
+
+The local contract verifier can execute the real retrieval gate without writing a repository result:
+
+```text
+python scripts/verify_scheduled_evaluation.py --run-local
+```
+
+The live Kubernetes schedule and PVC behavior still require cluster execution.

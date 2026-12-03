@@ -32,7 +32,12 @@ fetcher = PolicyFetcher(policy=policy, metrics=fetch_metrics)
 
 
 def collect_items(
-    *, target: int, min_interval: float, timeout: float, metrics: CollectionMetrics
+    *,
+    target: int,
+    min_interval: float,
+    timeout: float,
+    max_runtime_seconds: float,
+    metrics: CollectionMetrics,
 ) -> list[SourceItem]:
     """Load the CLI collector lazily so the service and script remain independently runnable."""
 
@@ -41,13 +46,19 @@ def collect_items(
         target=target,
         min_interval=min_interval,
         timeout=timeout,
+        max_runtime_seconds=max_runtime_seconds,
         metrics=metrics,
     )
 
 
 def write_snapshot(items: Iterable[SourceItem], output: Path) -> int:
     collector = import_module("scripts.collect_corpus")
-    return collector.write_snapshot(items, output)  # type: ignore[no-any-return]
+    return collector.write_snapshot(  # type: ignore[no-any-return]
+        items,
+        output,
+        manifest_output=output.with_name(f"{output.stem}.manifest.json"),
+        manifest_metadata={"trigger": "approved_on_demand_collection"},
+    )
 
 
 @app.get("/health")
@@ -77,6 +88,7 @@ class CollectionRequest(BaseModel):
     target: int = Field(default=1500, ge=3, le=1500)
     min_interval: float = Field(default=0.25, ge=0.0, le=60.0)
     timeout: float = Field(default=10.0, gt=0.0, le=60.0)
+    max_runtime_seconds: float = Field(default=300.0, gt=0.0, le=1_800.0)
 
 
 class FetchRequest(BaseModel):
@@ -99,6 +111,7 @@ def collect(request: CollectionRequest) -> dict[str, Any]:
             target=request.target,
             min_interval=request.min_interval,
             timeout=request.timeout,
+            max_runtime_seconds=request.max_runtime_seconds,
             metrics=metrics,
         )
         written = write_snapshot(items, CORPUS_OUTPUT_PATH)
