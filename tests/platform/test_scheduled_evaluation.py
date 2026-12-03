@@ -30,3 +30,12 @@ def test_scheduled_evaluation_requires_forbid_concurrency(tmp_path: Path) -> Non
 
     assert report["passed"] is False
     assert "concurrency_is_bounded" in report["missing_checks"]
+
+
+def test_local_scheduled_evaluation_runs_the_real_quality_gate() -> None:
+    import scripts.verify_scheduled_evaluation as scheduled
+
+    result = scheduled.run_local_evaluation()
+
+    assert result["quality_gate"] is True
+    assert result["passed"] is True

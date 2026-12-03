@@ -85,6 +85,10 @@ def verify_delivery(
             "kubectl -n idea-validator set image deployment/${service}" in jenkinsfile
             and "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
         ),
+        "jenkins_network_policy_live_probe": (
+            "python scripts/verify_network_policy.py --live" in jenkinsfile
+            and "ci-artifacts/network-policy-live.json" in jenkinsfile
+        ),
         "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
         "jenkins_failure_mode_parameter": "name: 'FAILURE_MODE'" in jenkinsfile,
         "jenkins_scan_failure_stops_push": _ordered(

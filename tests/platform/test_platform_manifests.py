@@ -74,6 +74,7 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert 'exit-code: "1"' in workflow
     assert "cron('H 2 * * *')" in jenkinsfile
     assert "rollout undo deployment/${service}" in jenkinsfile
+    assert "python scripts/verify_network_policy.py --live" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
     assert "python -m pytest -q tests/verdict" in workflow
     assert "actions/upload-artifact@v4.6.2" in workflow
@@ -187,6 +188,16 @@ def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
     assert report["live_cni_enforcement_verified"] is False
     assert report["passed"] is True
     assert report["missing_checks"] == []
+
+
+def test_network_policy_live_verifier_fails_closed_without_kubectl() -> None:
+    import scripts.verify_network_policy as network_policy
+
+    report = network_policy.verify_live_network_policy(kubectl="kubectl-that-does-not-exist")
+
+    assert report["cluster_ready"] is False
+    assert report["live_cni_enforcement_verified"] is False
+    assert report["passed"] is False
 
 
 def test_rollout_policy_verifier_bounds_hpa_and_rolling_updates() -> None:

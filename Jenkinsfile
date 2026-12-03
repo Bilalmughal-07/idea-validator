@@ -124,7 +124,14 @@ pipeline {
                         error('Controlled deployment failure: staging promotion must roll back')
                     }
                 }
-                sh 'kubectl -n idea-validator rollout status deployment/gateway --timeout=120s'
+                sh '''
+                    set -eu
+                    for service in ${SERVICES}; do
+                      kubectl -n idea-validator rollout status deployment/${service} --timeout=120s
+                    done
+                    python scripts/verify_network_policy.py --live \
+                      --output ci-artifacts/network-policy-live.json
+                '''
             }
         }
 

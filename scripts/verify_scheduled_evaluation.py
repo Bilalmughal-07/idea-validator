@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +78,41 @@ def verify_scheduled_evaluation(
     }
 
 
+def run_local_evaluation() -> dict[str, Any]:
+    """Run the real retrieval gate using a temporary report path."""
+
+    with tempfile.TemporaryDirectory(prefix="idea-validator-nightly-") as directory:
+        report_path = Path(directory) / "retrieval.json"
+        result = subprocess.run(
+            [
+                "python",
+                "-m",
+                "scripts.evaluate_retrieval",
+                "--report",
+                str(report_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        report: dict[str, Any] = {}
+        if report_path.is_file():
+            loaded = json.loads(report_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                report = loaded
+        return {
+            "command": "python -m scripts.evaluate_retrieval --report <temporary path>",
+            "returncode": result.returncode,
+            "quality_gate": report.get("quality_gate", {}).get("passed") is True,
+            "stdout": result.stdout.strip(),
+            "stderr": result.stderr.strip(),
+            "passed": (
+                result.returncode == 0
+                and report.get("quality_gate", {}).get("passed") is True
+            ),
+        }
+
+
 def _command_contains(job: dict[str, Any], *fragments: str) -> bool:
     containers = job.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
     containers = containers.get("spec", {}).get("containers", [])
@@ -122,8 +159,16 @@ def main() -> int:
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--run-local",
+        action="store_true",
+        help="execute the real retrieval evaluation with a temporary report",
+    )
     args = parser.parse_args()
     report = verify_scheduled_evaluation(args.manifest, args.baseline)
+    if args.run_local:
+        report["local_evaluation"] = run_local_evaluation()
+        report["passed"] = report["passed"] and report["local_evaluation"]["passed"]
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
