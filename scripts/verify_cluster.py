@@ -107,6 +107,7 @@ def manifest_report(documents: list[dict[str, Any]]) -> dict[str, Any]:
             "scoring",
             "verdict",
             "agentops",
+            "tool-gateway",
         }
         <= service_names,
         "required_policies_present": REQUIRED_POLICIES <= policy_names,

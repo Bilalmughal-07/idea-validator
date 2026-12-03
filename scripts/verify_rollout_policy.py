@@ -15,7 +15,7 @@ DEFAULT_MANIFEST_DIR = ROOT / "k8s"
 DEFAULT_OUTPUT = ROOT / "docs" / "evidence" / "ROLLOUT_POLICY_2026-12-01.json"
 APPLICATIONS = {
     "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
-    "orchestration", "scoring", "verdict", "agentops",
+    "orchestration", "scoring", "verdict", "agentops", "tool-gateway",
 }
 EXPECTED_SCALE_BEHAVIOR = {
     "scaleUp": {

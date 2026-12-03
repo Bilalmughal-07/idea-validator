@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tool-gateway, namespace: idea-validator}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: tool-gateway}}
+  template:
+    metadata: {labels: {app: tool-gateway}}
+    spec:
+      containers:
+        - name: tool-gateway
+          image: idea-validator-collection:ci
+          command: ["uvicorn", "services.collection.src.api:tool_app", "--host", "0.0.0.0", "--port", "8000"]
+          ports: [{containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: tool-gateway, namespace: idea-validator}
+spec:
+  selector: {app: tool-gateway}
+  ports: [{name: http, port: 8000, targetPort: 8000}]

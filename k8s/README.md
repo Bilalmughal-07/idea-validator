@@ -45,3 +45,16 @@ kubectl -n idea-validator logs job/<job-name>
 The gateway uses the module URLs in `config.yaml`. Apply the M2 run-state migration before
 starting orchestration and AgenticOps in an existing database. Both services read the PostgreSQL
 password from the existing Kubernetes Secret.
+
+## Public-source egress
+
+The `tool-gateway` deployment serves M5. The collection deployment and refresh Job reach it through
+an internal Service. The existing public egress policy selects only `app: tool-gateway`. To capture
+a live check in an isolated namespace on a policy-capable cluster, run:
+
+```text
+python scripts/verify_network_policy.py --context <context> --namespace <namespace> --deployment collection --deployment tool-gateway --output <report.json>
+```
+
+The check verifies that DNS works in both pods, collection cannot reach the public endpoint,
+and M5 can. Pass additional `--deployment` options to extend the sample to more workloads.
