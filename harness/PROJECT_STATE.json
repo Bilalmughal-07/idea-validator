@@ -74,6 +74,7 @@
     "M5: Bilal policy-bound fetch API and transport metrics",
     "M12: Bilal evidence-backed challenge API and adjustments",
     "M14: Bilal structural CI/CD delivery verifier and evidence",
+    "PLATFORM-002/BILAL-02: local GitHub Actions quota-conserving controls; hosted run remains pending quota reset or budget approval",
     "M14/K8S-002: Bilal NetworkPolicy egress-scope verifier and evidence",
     "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
@@ -97,6 +98,7 @@
   "last_verified": "2026-12-03",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
+    "BILAL-02 local Actions remediation: workflow cancellation for superseded runs, manual recovery dispatch, and pip dependency caching; hosted verification remains blocked by exhausted included minutes",
     "Branch protection attempt returned HTTP 403 because GitHub requires Pro for private-repository branch protection",
     "PDF page counts: Project 6, Guide 8",
     "PDF pages rendered under tmp/pdfs/ and visually inspected",

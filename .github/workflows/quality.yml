@@ -1,10 +1,15 @@
 name: quality
 
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [dev, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -19,6 +24,8 @@ jobs:
         uses: actions/setup-python@v5.6.0
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
       - name: Install dependencies
         run: python -m pip install --requirement requirements-dev.txt
       - name: Ruff

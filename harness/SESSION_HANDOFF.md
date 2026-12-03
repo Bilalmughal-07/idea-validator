@@ -7,6 +7,7 @@
 - Exact-head approvals were verified before each merge. Hosted required checks were green for every merged PR. PR #92's profile-image Trivy job initially failed because the vulnerability database mirror returned HTTP 429; the failed job was rerun and passed.
 - The implementation stack has no open PRs; documentation PR #109 is open from Hanan on `docs/bilal/remaining-work-plan`, assigned to Bilal, and linked to issue #108. The `dev` branch is at `2b9e3459477438107f645fdc0f926af4f87d8d59`.
 - Remaining work is acceptance evidence and repository configuration: hosted Jenkins/registry/nightly/staging proof, live Kubernetes enforcement and rollback proof, human/model evidence, and branch protection once the repository plan permits it.
+- BILAL-02 local remediation is committed on the current work branch: `.github/workflows/quality.yml` cancels superseded runs, supports manual recovery dispatch, and caches pip dependencies. Hosted verification remains blocked by the exhausted Actions allocation; do not record a green run until one executes after reset or budget approval.
 
 ## Historical pre-stack merge gate, 2026-12-03
 
