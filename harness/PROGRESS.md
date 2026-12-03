@@ -1,6 +1,23 @@
 # Progress
 
-## Current GitHub readback
+## Core and platform integration
+
+- Hanan's orchestration, scoring, and remote scorer adapter are included with the Bilal platform on
+  the isolated integration branch for issue #7. The initial combined Python suite passed 103 tests.
+- The gateway image now includes AgenticOps and the UI. Compose and Kubernetes supply the profile
+  and retrieval addresses used by the gateway.
+- Local Compose built the gateway, profile and retrieval images and started those services with
+  PostgreSQL and Redis. The gateway smoke test loaded the UI, registered and logged in, saved and
+  fetched a profile, paused a deep search for approval, then produced a six-dimension verdict
+  using five retrieved evidence items. The run recorded seven trace entries and returned
+  `INSUFFICIENT_EVIDENCE`. This verifies the local gateway path with the existing corpus.
+- The combined branch also passed Ruff, mypy, the 20-case retrieval gate, frontend lint and
+  interaction tests, the Vite build, and an npm audit with zero reported vulnerabilities.
+- GitHub Actions run 46582932770 passed the Python quality job and all six image build and scan
+  jobs for integration revision `d167aa2` on draft PR #86. The frontend profile regression was
+  found after that run and has its own local interaction test.
+
+## Earlier GitHub readback
 
 - `main` is the repository default branch. The private-repository branch-protection request is
   blocked by GitHub's Pro-plan requirement; no protected-main claim is made.

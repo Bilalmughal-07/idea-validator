@@ -8,18 +8,18 @@ const approvalCost = document.querySelector("#approval-cost");
 let accessToken = "";
 let activeRunId = null;
 
-async function request(path, options = {}) {
+async function request(path, options = {}, { allowMissing = false } = {}) {
   const headers = { ...(options.headers || {}) };
   if (accessToken) headers.authorization = `Bearer ${accessToken}`;
   const response = await fetch(path, { ...options, headers });
+  if (allowMissing && response.status === 404) return null;
   const body = await response.json();
   if (!response.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : "Request rejected");
   return body;
 }
 
-function profile() {
+function profileFields() {
   return {
-    user_id: document.querySelector("#user-id").value.trim(),
     skills: document.querySelector("#skills").value.split(",").map((item) => item.trim()).filter(Boolean),
     hours_per_week: Number(document.querySelector("#hours").value),
     weeks_available: Number(document.querySelector("#weeks").value),
@@ -31,7 +31,11 @@ function profile() {
 }
 
 function payload(kind) {
-  const body = { profile: profile(), deep_search: document.querySelector("#deep-search").checked };
+  const userId = document.querySelector("#user-id").value.trim();
+  const body = {
+    profile: { user_id: userId, ...profileFields() },
+    deep_search: document.querySelector("#deep-search").checked,
+  };
   if (kind === "discover") body.niche = document.querySelector("#niche").value.trim() || null;
   if (kind === "validate") body.idea = document.querySelector("#idea").value.trim();
   return body;
@@ -83,7 +87,22 @@ async function authenticate(kind) {
     }),
   });
   accessToken = body.access_token;
+  const userId = document.querySelector("#user-id");
+  userId.value = body.user.user_id;
+  userId.readOnly = true;
   authStatus.textContent = `Signed in as ${body.user.email}`;
+  if (kind === "login") {
+    const saved = await request("/profile", {}, { allowMissing: true });
+    if (saved) {
+      document.querySelector("#skills").value = saved.skills.join(", ");
+      document.querySelector("#hours").value = saved.hours_per_week;
+      document.querySelector("#weeks").value = saved.weeks_available;
+      document.querySelector("#team-size").value = saved.team_size;
+      document.querySelector("#compute").value = saved.compute;
+      document.querySelector("#goal").value = saved.goal;
+      document.querySelector("#interests").value = saved.interests.join(", ");
+    }
+  }
 }
 
 async function saveProfile() {
@@ -91,7 +110,7 @@ async function saveProfile() {
   await request("/profile", {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(profile()),
+    body: JSON.stringify(profileFields()),
   });
   authStatus.textContent = "Profile saved";
 }
@@ -102,7 +121,7 @@ async function poll(runId) {
     const run = await response.json();
     if (!response.ok) throw new Error(run.detail || "Run status unavailable");
     showRun(run);
-    if (["completed", "failed", "cancelled"].includes(run.status)) return;
+    if (["waiting_for_approval", "completed", "failed", "cancelled"].includes(run.status)) return;
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   status.textContent = "Timeout";

@@ -62,6 +62,10 @@ build:
 	docker build --file services/retrieval/Dockerfile --tag idea-validator-retrieval:local .
 	docker build --file services/guardrails/Dockerfile --tag idea-validator-guardrails:local .
 	docker build --file services/agents/Dockerfile --tag idea-validator-agents:local .
+	docker build --file services/orchestration/Dockerfile --tag idea-validator-orchestration:local .
+	docker build --file services/scoring/Dockerfile --tag idea-validator-scoring:local .
+	docker build --file services/verdict/Dockerfile --tag idea-validator-verdict:local .
+	docker build --file services/agentops/Dockerfile --tag idea-validator-agentops:local .
 
 eval-rag:
 	$(PYTHON) -m scripts.evaluate_retrieval

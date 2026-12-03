@@ -1,0 +1,106 @@
+"""Typed HTTP clients for deployment-internal module boundaries."""
+
+from __future__ import annotations
+
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+from pydantic import BaseModel, TypeAdapter, ValidationError
+
+from schemas import (
+    ApprovalRequest,
+    DiscoverRequest,
+    RunKind,
+    RunStartedResponse,
+    RunStatusResponse,
+    TraceRecord,
+    ValidateRequest,
+    Verdict,
+    VerdictRequest,
+)
+from services.profile.src.run_repository import RunTotals
+
+type RunRequest = DiscoverRequest | ValidateRequest
+
+
+class ApprovalConflict(RuntimeError):
+    """The approval checkpoint was already consumed or is no longer waiting."""
+
+
+class InternalServiceError(RuntimeError):
+    """An internal service did not return a usable response."""
+
+
+class ModuleHttp:
+    def __init__(self, base_url: str, client: httpx.Client | None = None) -> None:
+        if not base_url.startswith(("http://", "https://")):
+            raise ValueError("module URL must use http or https")
+        self._base_url = base_url.rstrip("/")
+        self._client = client or httpx.Client(timeout=35.0, trust_env=False)
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        payload: BaseModel | None = None,
+        *,
+        allow_missing: bool = False,
+    ) -> Any:
+        try:
+            response = self._client.request(
+                method, self._base_url + path,
+                json=payload.model_dump(mode="json") if payload is not None else None,
+            )
+            if response.status_code == 404 and allow_missing:
+                return None
+            if response.status_code == 409 and path.endswith("/approve"):
+                raise ApprovalConflict
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise InternalServiceError("an internal service is unavailable") from exc
+
+    def check(self) -> None:
+        self.request("GET", "/ready")
+
+
+def _run_path(run_id: str) -> str:
+    return f"/runs/{quote(run_id, safe='')}"
+
+
+class OrchestrationClient(ModuleHttp):
+    def start(self, kind: RunKind, request: RunRequest) -> RunStartedResponse:
+        return RunStartedResponse.model_validate(self.request("POST", f"/{kind.value}", request))
+
+    def status(self, run_id: str) -> RunStatusResponse | None:
+        data = self.request("GET", _run_path(run_id), allow_missing=True)
+        return RunStatusResponse.model_validate(data) if data is not None else None
+
+    def approve(self, run_id: str, approval: ApprovalRequest) -> RunStatusResponse | None:
+        data = self.request("POST", f"{_run_path(run_id)}/approve", approval, allow_missing=True)
+        return RunStatusResponse.model_validate(data) if data is not None else None
+
+
+class AgentOpsClient(ModuleHttp):
+    def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None:
+        data = self.request("GET", f"{_run_path(run_id)}/trace", allow_missing=True)
+        if data is None:
+            return None
+        return TypeAdapter(tuple[TraceRecord, ...]).validate_python(data)
+
+    def totals(self) -> RunTotals:
+        return TypeAdapter(RunTotals).validate_python(self.request("GET", "/totals"))
+
+
+class VerdictClient(ModuleHttp):
+    def evaluate(self, request: VerdictRequest) -> Verdict:
+        try:
+            verdict = Verdict.model_validate(self.request("POST", "/verdict", request))
+        except ValidationError as exc:
+            raise InternalServiceError("verdict service returned invalid data") from exc
+        if (verdict.run_id, verdict.idea_id, verdict.version) != (
+            request.run_id, request.idea_id, request.version
+        ):
+            raise InternalServiceError("verdict service returned a different run or idea")
+        return verdict

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from threading import Lock
@@ -19,6 +20,7 @@ from schemas import (
     ValidateRequest,
 )
 
+from .db import build_engine, build_session_factory
 from .models import RunStateRecord
 
 
@@ -165,3 +167,10 @@ class SqlRunRepository:
     def check(self) -> None:
         with self._sessions() as session:
             session.execute(select(RunStateRecord.run_id).limit(1))
+
+
+def default_run_repository() -> RunRepository:
+    url = os.getenv("RUN_DATABASE_URL", "").strip()
+    if url:
+        return SqlRunRepository(build_session_factory(build_engine(url)))
+    return MemoryRunRepository()

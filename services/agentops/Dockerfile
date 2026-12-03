@@ -10,7 +10,9 @@ RUN useradd --create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build /install /usr/local
 COPY schemas/ ./schemas/
+COPY services/__init__.py ./services/__init__.py
 COPY services/agentops/ ./services/agentops/
+COPY services/profile/ ./services/profile/
 USER app
 EXPOSE 8000
 ENV PYTHONPATH=/app

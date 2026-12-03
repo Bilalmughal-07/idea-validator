@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from schemas import (
     ApprovalRequest,
-    DiscoverRequest,
     RunEvent,
     RunEventKind,
     RunKind,
@@ -16,9 +14,11 @@ from schemas import (
     RunStartedResponse,
     RunStatus,
     RunStatusResponse,
-    ValidateRequest,
+    TraceRecord,
 )
 from services.agentops.src.tracing import TraceRecorder
+from services.gateway.src.internal import ApprovalConflict as ApprovalConflict
+from services.gateway.src.internal import RunRequest
 from services.gateway.src.pipeline import GatewayPipeline
 from services.orchestration.src.workflow import (
     StepDefinition,
@@ -26,29 +26,36 @@ from services.orchestration.src.workflow import (
     StepStatus,
     WorkflowOrchestrator,
 )
-from services.profile.src.db import build_engine, build_session_factory
 from services.profile.src.run_repository import (
-    MemoryRunRepository,
     RunData,
     RunRepository,
+    RunTotals,
     RunVersion,
-    SqlRunRepository,
+    default_run_repository,
 )
-
-type RunRequest = DiscoverRequest | ValidateRequest
 
 # The two steps have bounded timeouts and no retries. A crashed worker's claim must not be reused.
 RUN_DEADLINE = timedelta(minutes=2)
-
-
-class ApprovalConflict(RuntimeError):
-    """The approval checkpoint was already consumed or is no longer waiting."""
 
 
 class RunLifecycle:
     def __init__(self, repository: RunRepository, pipeline: GatewayPipeline | None = None) -> None:
         self.repository = repository
         self._pipeline = pipeline or GatewayPipeline()
+
+    def check(self) -> None:
+        self.repository.check()
+
+    def totals(self) -> RunTotals:
+        return self.repository.totals()
+
+    def status(self, run_id: str) -> RunStatusResponse | None:
+        run = self.get(run_id)
+        return run.snapshot if run is not None else None
+
+    def trace(self, run_id: str) -> tuple[TraceRecord, ...] | None:
+        run = self.get(run_id)
+        return run.trace if run is not None else None
 
     def start(self, kind: RunKind, request: RunRequest) -> RunStartedResponse:
         run_id = f"run_{uuid4().hex}"
@@ -200,8 +207,4 @@ class RunLifecycle:
 
 
 def default_run_lifecycle() -> RunLifecycle:
-    url = os.getenv("RUN_DATABASE_URL", "").strip()
-    repository: RunRepository = (
-        SqlRunRepository(build_session_factory(build_engine(url))) if url else MemoryRunRepository()
-    )
-    return RunLifecycle(repository)
+    return RunLifecycle(default_run_repository())
