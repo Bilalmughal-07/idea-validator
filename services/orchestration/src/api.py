@@ -71,6 +71,11 @@ def get_versions(run_id: str) -> list[RunStatusResponse]:
     return versions
 
 
+@app.get("/history/{owner_id}")
+def get_history(owner_id: str) -> list[RunStatusResponse]:
+    return runs.history(owner_id)
+
+
 @app.post("/runs/{run_id}/approve")
 def approve(run_id: str, request: ApprovalRequest) -> RunStatusResponse:
     try:

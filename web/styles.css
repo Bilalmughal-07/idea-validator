@@ -42,4 +42,8 @@ button.secondary { color: #35539a; background: #e6edff; }
 .result summary { margin-top: 14px; cursor: pointer; font-weight: 650; }
 .result details > section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #dce4f2; }
 .result blockquote { margin: 6px 0 0; color: #495971; }
+.comparison-controls { margin-top: 18px; }
+.comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.comparison-grid > section { min-width: 0; }
 @media (max-width: 680px) { .shell { padding-top: 28px; } .grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } }
+@media (max-width: 680px) { .comparison-grid { grid-template-columns: 1fr; } }

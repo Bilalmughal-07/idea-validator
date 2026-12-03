@@ -97,6 +97,10 @@ class OrchestrationClient(ModuleHttp):
             return None
         return TypeAdapter(list[RunStatusResponse]).validate_python(data)
 
+    def history(self, owner_id: str) -> list[RunStatusResponse]:
+        data = self.request("GET", f"/history/{quote(owner_id, safe='')}")
+        return TypeAdapter(list[RunStatusResponse]).validate_python(data)
+
     def approve(self, run_id: str, approval: ApprovalRequest) -> RunStatusResponse | None:
         data = self.request("POST", f"{_run_path(run_id)}/approve", approval, allow_missing=True)
         return RunStatusResponse.model_validate(data) if data is not None else None

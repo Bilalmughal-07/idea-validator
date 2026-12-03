@@ -1,4 +1,4 @@
-import { showResult } from "./verdict.js";
+import { showComparison, showResult } from "./verdict.js";
 
 /** @typedef {"discover" | "validate"} RunKind */
 /** @typedef {"approve" | "decline"} ApprovalDecision */
@@ -31,6 +31,13 @@ const status = requiredElement("status", window.HTMLElement);
 const spend = requiredElement("run-spend", window.HTMLElement);
 const events = requiredElement("events", window.HTMLElement);
 const result = requiredElement("result", window.HTMLElement);
+const historyStatus = requiredElement("history-status", window.HTMLElement);
+const historyList = requiredElement("history-list", window.HTMLOListElement);
+const compareLeft = requiredElement("compare-left", window.HTMLSelectElement);
+const compareRight = requiredElement("compare-right", window.HTMLSelectElement);
+const comparison = requiredElement("comparison", window.HTMLElement);
+const refreshHistory = requiredElement("refresh-history", window.HTMLButtonElement);
+const compareIdeas = requiredElement("compare-ideas", window.HTMLButtonElement);
 const authStatus = requiredElement("auth-status", window.HTMLElement);
 const approvalControls = requiredElement("approval-controls", window.HTMLElement);
 const approvalCost = requiredElement("approval-cost", window.HTMLElement);
@@ -136,6 +143,67 @@ function showRun(run) {
     result.append(history);
   }
 }
+
+async function loadHistory() {
+  if (!accessToken) {
+    historyStatus.textContent = "Log in to view your saved runs.";
+    return;
+  }
+  const snapshots = /** @type {RunSnapshot[]} */ (await request("/history"));
+  historyList.replaceChildren();
+  compareLeft.replaceChildren();
+  compareRight.replaceChildren();
+  historyStatus.textContent = snapshots.length ? `${snapshots.length} saved runs` : "No saved runs yet.";
+  for (const snapshot of snapshots) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.savedRunId = snapshot.run_id;
+    const title = snapshot.result?.candidates.find((candidate) => candidate.idea_id === snapshot.verdict?.idea_id)?.summary
+      ?? snapshot.result?.query ?? snapshot.kind;
+    const label = `${title} · ${snapshot.kind} · version ${snapshot.verdict?.version ?? 1} · ${snapshot.verdict?.verdict ?? snapshot.status}`;
+    button.textContent = label;
+    item.append(button);
+    historyList.append(item);
+    if (snapshot.status === "completed" && snapshot.verdict) {
+      for (const select of [compareLeft, compareRight]) {
+        const option = document.createElement("option");
+        option.value = snapshot.run_id;
+        option.textContent = label;
+        select.append(option);
+      }
+    }
+  }
+  if (compareRight.options.length > 1) compareRight.selectedIndex = 1;
+}
+
+refreshHistory.addEventListener("click", async () => {
+  try { await loadHistory(); }
+  catch (error) { historyStatus.textContent = error instanceof Error ? error.message : String(error); }
+});
+
+historyList.addEventListener("click", async (event) => {
+  const target = event.target;
+  if (!(target instanceof window.HTMLButtonElement) || !target.dataset.savedRunId) return;
+  try {
+    const snapshot = /** @type {RunSnapshot} */ (await request(`/runs/${encodeURIComponent(target.dataset.savedRunId)}`));
+    activeRunId = snapshot.run_id;
+    showRun(snapshot);
+  } catch (error) { historyStatus.textContent = error instanceof Error ? error.message : String(error); }
+});
+
+compareIdeas.addEventListener("click", async () => {
+  if (!compareLeft.value || !compareRight.value) {
+    historyStatus.textContent = "Select two completed ideas to compare.";
+    return;
+  }
+  try {
+    const pair = /** @type {{left: RunSnapshot & {verdict: Verdict, result: RunResult}, right: RunSnapshot & {verdict: Verdict, result: RunResult}}} */ (
+      await request(`/compare?left=${encodeURIComponent(compareLeft.value)}&right=${encodeURIComponent(compareRight.value)}`)
+    );
+    showComparison(comparison, pair);
+  } catch (error) { historyStatus.textContent = error instanceof Error ? error.message : String(error); }
+});
 
 /** @param {ApprovalDecision} decision */
 async function decideApproval(decision) {
@@ -313,6 +381,7 @@ async function authenticate(kind) {
       interests.value = saved.interests.join(", ");
     }
   }
+  await loadHistory();
 }
 
 async function saveProfile() {
@@ -331,7 +400,12 @@ async function poll(runId) {
     const run = /** @type {RunSnapshot} */ (await request(`/runs/${runId}`));
     if (activeRunId !== runId) return;
     showRun(run);
-    if (["waiting_for_answer", "waiting_for_approval", "completed", "failed", "cancelled"].includes(run.status)) return;
+    if (["waiting_for_answer", "waiting_for_approval", "completed", "failed", "cancelled"].includes(run.status)) {
+      if (accessToken) void loadHistory().catch((error) => {
+        historyStatus.textContent = error instanceof Error ? error.message : String(error);
+      });
+      return;
+    }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   if (activeRunId === runId) status.textContent = "Timeout";

@@ -101,6 +101,7 @@ test("login loads the saved profile and saving sends only editable fields", asyn
   const updates = [];
   const app = await loadApplication(async (path, options = {}) => {
     if (path === "/auth/login") return response({ access_token: "test-token", user: account });
+    if (path === "/history") return response([]);
     if (path === "/profile" && options.headers.authorization === "Bearer test-token") {
       if (options.method === "PUT") updates.push(JSON.parse(options.body));
       return response(saved);
@@ -423,6 +424,7 @@ test("a proposed revision shows version 2 and preserves the first version", asyn
   const app = await loadApplication(async (path, options = {}) => {
     if (path === "/auth/login") return response({ access_token: "test-token", user: account });
     if (path === "/profile") return response(profile);
+    if (path === "/history") return response([snapshot(1), snapshot(2)]);
     if (path === "/validate") return response({ run_id: "run_1" }, 202);
     if (path === "/runs/run_1/what-if") {
       application = JSON.parse(options.body);
@@ -458,6 +460,61 @@ test("a proposed revision shows version 2 and preserves the first version", asyn
     document.querySelector('[data-version-run-id="run_1"]').click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(document.querySelector("#result h3").textContent, "Insufficient evidence");
+  } finally {
+    app.restore();
+  }
+});
+
+test("saved history compares two scored ideas with all six cited dimensions", async () => {
+  const weights = {
+    demand_pain: 30, competition: 15, differentiation: 20,
+    feasibility: 15, risk: 10, learning: 10,
+  };
+  const snapshot = (ideaId, runId) => {
+    const verdict = {
+      idea_id: ideaId, version: 1, verdict: "INSUFFICIENT_EVIDENCE", score: 55,
+      confidence: 0.5, stability: "BORDERLINE", weights,
+      gates: { evidence: "fail", feasibility: "pass", risk: "pass", duplicate: "pass" },
+      gate_explanations: {},
+      scores: Object.keys(weights).map((dimension) => ({
+        dimension, score: 3, reason: "A public source supports this score", evidence_ids: ["ev_1"],
+      })),
+    };
+    return {
+      run_id: runId, kind: "validate", status: "completed", events: [], verdict,
+      result: {
+        outcome: "completed", query: `Idea ${ideaId}`, verdict, reason: null,
+        evidence: [{ evidence_id: "ev_1", source: "Public", url: "https://example.com", quote: "Evidence" }],
+        candidates: [{ idea_id: ideaId, summary: `Idea ${ideaId}` }],
+      },
+    };
+  };
+  const left = snapshot("idea_1", "run_1");
+  const right = snapshot("idea_2", "run_2");
+  const calls = [];
+  const app = await loadApplication(async (path, options = {}) => {
+    calls.push({ path, options });
+    if (path === "/auth/login") {
+      return response({ access_token: "test-token", user: { user_id: "student_42", email: "student@example.com" } });
+    }
+    if (path === "/profile") return response(null, 404);
+    if (path === "/history") return response([left, right]);
+    if (path === "/compare?left=run_1&right=run_2") return response({ left, right });
+    throw new Error(`unexpected request: ${path}`);
+  });
+  try {
+    document.querySelector('[data-auth="login"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelectorAll("#history-list li").length, 2);
+    document.querySelector("#compare-left").value = "run_1";
+    document.querySelector("#compare-right").value = "run_2";
+    document.querySelector("#compare-ideas").click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelectorAll("#comparison .comparison-grid > section").length, 2);
+    assert.equal(document.querySelectorAll('#comparison [aria-label="Dimension scores"] > li').length, 12);
+    assert.equal(document.querySelectorAll("#comparison a").length, 12);
+    assert.ok(calls.some(({ path, options }) => path.startsWith("/compare?")
+      && options.headers.authorization === "Bearer test-token"));
   } finally {
     app.restore();
   }

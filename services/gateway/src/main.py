@@ -20,6 +20,7 @@ from schemas import (
     ClarificationAnswer,
     DiscoverRequest,
     HealthResponse,
+    IdeaComparison,
     LoginRequest,
     ProfileUpdateRequest,
     RegisterRequest,
@@ -148,7 +149,12 @@ def update_profile(
 
 
 @app.post("/discover", response_model=RunStartedResponse, status_code=status.HTTP_202_ACCEPTED)
-def discover(request: DiscoverRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+def discover(
+    request: DiscoverRequest, tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+) -> RunStartedResponse:
+    owner_id = _authenticated_owner(authorization, request.profile.user_id)
+    request = request.model_copy(update={"owner_id": owner_id})
     return _start(RunKind.DISCOVER, request, tasks)
 
 
@@ -157,19 +163,23 @@ def validate(
     request: ValidateRequest, tasks: BackgroundTasks,
     authorization: str | None = Header(default=None),
 ) -> RunStartedResponse:
-    owner_id = None
-    if authorization:
-        try:
-            owner = profile_client.get_profile(_bearer_token(authorization))
-        except ProfileGatewayError as exc:
-            raise _profile_error(exc) from exc
-        if owner.user_id != request.profile.user_id:
-            raise HTTPException(status_code=403, detail="profile does not belong to the user")
-        owner_id = owner.user_id
+    owner_id = _authenticated_owner(authorization, request.profile.user_id)
     request = request.model_copy(
         update={"owner_id": owner_id, "version": 1, "idea_card_id": None}
     )
     return _start(RunKind.VALIDATE, request, tasks)
+
+
+def _authenticated_owner(authorization: str | None, profile_user_id: str) -> str | None:
+    if not authorization:
+        return None
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    if owner.user_id != profile_user_id:
+        raise HTTPException(status_code=403, detail="profile does not belong to the user")
+    return owner.user_id
 
 
 def _start(kind: RunKind, request: RunRequest, tasks: BackgroundTasks) -> RunStartedResponse:
@@ -203,6 +213,34 @@ def get_versions(
     if versions is None:
         raise HTTPException(status_code=404, detail="run not found")
     return versions
+
+
+@app.get("/history", response_model=list[RunStatusResponse])
+def history(authorization: str | None = Header(default=None)) -> list[RunStatusResponse]:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    return runs.history(owner.user_id)
+
+
+@app.get("/compare", response_model=IdeaComparison)
+def compare(
+    left: str, right: str, authorization: str | None = Header(default=None)
+) -> IdeaComparison:
+    try:
+        owner = profile_client.get_profile(_bearer_token(authorization))
+    except ProfileGatewayError as exc:
+        raise _profile_error(exc) from exc
+    left_run, right_run = get_run(left), get_run(right)
+    if (
+        left_run.owner_id != owner.user_id or right_run.owner_id != owner.user_id
+    ):
+        raise HTTPException(status_code=403, detail="ideas do not belong to the user")
+    try:
+        return IdeaComparison(left=left_run, right=right_run)
+    except ValidationError as exc:
+        raise HTTPException(status_code=409, detail="select two different scored ideas") from exc
 
 
 @app.get("/runs/{run_id}/events", response_model=list[RunEvent])
