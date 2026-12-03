@@ -1,0 +1,195 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: idea-validator
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: gateway}}
+  template:
+    metadata: {labels: {app: gateway}}
+    spec:
+      containers:
+        - name: gateway
+          image: idea-validator-gateway:ci
+          ports: [{containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gateway, namespace: idea-validator}
+spec:
+  selector: {app: gateway}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: profile, namespace: idea-validator}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: profile}}
+  template:
+    metadata: {labels: {app: profile}}
+    spec:
+      containers:
+        - name: profile
+          image: idea-validator-profile:ci
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: idea-validator-config}
+            - secretRef: {name: idea-validator-secrets}
+          env:
+            - {name: DATABASE_URL, value: postgresql://idea_validator@postgres:5432/idea_validator}
+            - {name: REDIS_URL, value: redis://redis:6379/0}
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: profile, namespace: idea-validator}
+spec:
+  selector: {app: profile}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: collection, namespace: idea-validator}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: collection}}
+  template:
+    metadata: {labels: {app: collection}}
+    spec:
+      containers:
+        - name: collection
+          image: idea-validator-collection:ci
+          ports: [{containerPort: 8000}]
+          env:
+            - name: CORPUS_OUTPUT_PATH
+              value: /var/lib/idea-validator/corpus/cards.jsonl
+          volumeMounts:
+            - name: corpus-artifacts
+              mountPath: /var/lib/idea-validator
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      volumes:
+        - name: corpus-artifacts
+          persistentVolumeClaim:
+            claimName: corpus-artifacts
+---
+apiVersion: v1
+kind: Service
+metadata: {name: collection, namespace: idea-validator}
+spec:
+  selector: {app: collection}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: retrieval, namespace: idea-validator}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: retrieval}}
+  template:
+    metadata: {labels: {app: retrieval}}
+    spec:
+      containers:
+        - name: retrieval
+          image: idea-validator-retrieval:ci
+          ports: [{containerPort: 8000}]
+          env:
+            - name: CORPUS_INPUT_PATH
+              value: /var/lib/idea-validator/corpus/cards.jsonl
+          volumeMounts:
+            - name: corpus-artifacts
+              mountPath: /var/lib/idea-validator
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+      volumes:
+        - name: corpus-artifacts
+          persistentVolumeClaim:
+            claimName: corpus-artifacts
+---
+apiVersion: v1
+kind: Service
+metadata: {name: retrieval, namespace: idea-validator}
+spec:
+  selector: {app: retrieval}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: guardrails, namespace: idea-validator}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: guardrails}}
+  template:
+    metadata: {labels: {app: guardrails}}
+    spec:
+      containers:
+        - name: guardrails
+          image: idea-validator-guardrails:ci
+          ports: [{containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: guardrails, namespace: idea-validator}
+spec:
+  selector: {app: guardrails}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: agents, namespace: idea-validator}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: agents}}
+  template:
+    metadata: {labels: {app: agents}}
+    spec:
+      containers:
+        - name: agents
+          image: idea-validator-agents:ci
+          ports: [{containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: agents, namespace: idea-validator}
+spec:
+  selector: {app: agents}
+  ports: [{name: http, port: 8000, targetPort: 8000}]

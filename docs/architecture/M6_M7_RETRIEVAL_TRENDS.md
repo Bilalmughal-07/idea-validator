@@ -13,3 +13,9 @@ The evaluation artifact contains 20 handwritten queries. Every case requires an 
 and complete citation metadata; a failing case makes the evaluation fail. M7 aggregates cards by
 niche and month and classifies each requested niche as rising, flat, saturated, or gap using
 explicit deterministic thresholds.
+
+The retrieval service loads the shared corpus snapshot from `CORPUS_INPUT_PATH` and exposes
+`POST /search` with bounded query, top-k, source, niche, date, and retrieval-version fields. Each
+result returns the evidence ID, card ID, source, URL, scores, publication date, and niche tags.
+`GET /index/status` reports safe index counts; missing or invalid snapshots make search return
+503 instead of guessing or returning ungrounded results.

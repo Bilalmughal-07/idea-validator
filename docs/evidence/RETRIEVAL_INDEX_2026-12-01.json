@@ -1,0 +1,19 @@
+{
+  "captured_at": "2026-12-01",
+  "snapshot": "data/local/corpus/cards.jsonl",
+  "cards_in_snapshot": 1500,
+  "ingestion": {
+    "duplicate_cards": 0,
+    "new_cards": 1500,
+    "new_chunks": 1526,
+    "total_cards": 1500
+  },
+  "index": {
+    "card_count": 1500,
+    "chunk_count": 1526,
+    "keyword_count": 6256,
+    "vector_count": 1526,
+    "vector_dimension": 256
+  },
+  "citation_fields": ["evidence_id", "source", "url", "published_at"]
+}

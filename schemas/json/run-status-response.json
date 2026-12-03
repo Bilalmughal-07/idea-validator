@@ -1,6 +1,83 @@
 {
   "$comment": "Generated from RunStatusResponse; contract version contracts-v1.",
   "$defs": {
+    "CandidateResult": {
+      "additionalProperties": false,
+      "description": "A ranked hypothesis returned by the gateway pipeline.",
+      "properties": {
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "idea_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "summary": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerdictLabel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "idea_id",
+        "title",
+        "summary",
+        "rank",
+        "reason"
+      ],
+      "title": "CandidateResult",
+      "type": "object"
+    },
     "DimensionName": {
       "enum": [
         "demand_pain",
@@ -91,6 +168,57 @@
       "title": "DimensionScore",
       "type": "object"
     },
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Card Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "format": "date-time",
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "card_id",
+        "quote",
+        "source",
+        "url",
+        "retrieved_at"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
     "GateResult": {
       "enum": [
         "pass",
@@ -164,7 +292,8 @@
         "approval_required",
         "agent_completed",
         "run_completed",
-        "run_failed"
+        "run_failed",
+        "run_cancelled"
       ],
       "title": "RunEventKind",
       "type": "string"
@@ -176,6 +305,87 @@
       ],
       "title": "RunKind",
       "type": "string"
+    },
+    "RunResult": {
+      "additionalProperties": false,
+      "description": "Typed result envelope shared by Discover and Validate runs.",
+      "properties": {
+        "backend": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Backend"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/CandidateResult"
+          },
+          "maxItems": 20,
+          "title": "Candidates",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceItem"
+          },
+          "maxItems": 100,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "fallback_used": {
+          "default": false,
+          "title": "Fallback Used",
+          "type": "boolean"
+        },
+        "outcome": {
+          "pattern": "^(completed|insufficient_evidence)$",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Verdict"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "outcome",
+        "query"
+      ],
+      "title": "RunResult",
+      "type": "object"
     },
     "RunStatus": {
       "enum": [
@@ -486,9 +696,32 @@
     "kind": {
       "$ref": "#/$defs/RunKind"
     },
+    "pending_cost_usd": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Pending Cost Usd",
+      "type": "number"
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "run_id": {
       "title": "Run Id",
       "type": "string"
+    },
+    "spent_usd": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Spent Usd",
+      "type": "number"
     },
     "status": {
       "$ref": "#/$defs/RunStatus"
