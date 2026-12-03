@@ -1,0 +1,22 @@
+{
+  "captured_at": "2026-12-01",
+  "snapshot": "data/local/corpus/cards.jsonl",
+  "card_count": 1500,
+  "source_count": 3,
+  "source_counts": {
+    "dev_to": 715,
+    "github": 298,
+    "hacker_news": 487
+  },
+  "checks": {
+    "minimum_card_count": true,
+    "minimum_source_count": true,
+    "non_empty_text": true,
+    "provenance_complete": true,
+    "stable_ids": true,
+    "unique_canonical_urls": true,
+    "unique_card_ids": true
+  },
+  "passed": true,
+  "raw_snapshot_retention": "local ignored artifact; archive with submission evidence"
+}

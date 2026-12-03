@@ -1,0 +1,30 @@
+{
+  "$comment": "Generated from UserResponse; contract version contracts-v1.",
+  "additionalProperties": false,
+  "properties": {
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "email": {
+      "maxLength": 320,
+      "minLength": 3,
+      "title": "Email",
+      "type": "string"
+    },
+    "user_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "User Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id",
+    "email",
+    "created_at"
+  ],
+  "title": "UserResponse",
+  "type": "object"
+}

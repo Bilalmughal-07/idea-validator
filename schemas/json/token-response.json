@@ -1,0 +1,56 @@
+{
+  "$comment": "Generated from TokenResponse; contract version contracts-v1.",
+  "$defs": {
+    "UserResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 320,
+          "minLength": 3,
+          "title": "Email",
+          "type": "string"
+        },
+        "user_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "email",
+        "created_at"
+      ],
+      "title": "UserResponse",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "access_token": {
+      "minLength": 1,
+      "title": "Access Token",
+      "type": "string"
+    },
+    "token_type": {
+      "default": "bearer",
+      "title": "Token Type",
+      "type": "string"
+    },
+    "user": {
+      "$ref": "#/$defs/UserResponse"
+    }
+  },
+  "required": [
+    "access_token",
+    "user"
+  ],
+  "title": "TokenResponse",
+  "type": "object"
+}

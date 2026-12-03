@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "collection_internet_ports_bounded": true,
+    "default_deny_present": true,
+    "exactly_one_wide_internet_policy": true,
+    "internal_allow_present": true,
+    "internal_dns_and_service_ports_bounded": true,
+    "non_collection_workloads_have_no_wide_egress": true,
+    "wide_internet_policy_is_collection": true
+  },
+  "live_cni_enforcement_verified": false,
+  "missing_checks": [],
+  "mode": "manifest-only",
+  "passed": true,
+  "policy_count": 3,
+  "policy_names": [
+    "allow-dns-and-internal-services",
+    "collection-internet-egress",
+    "default-deny-egress"
+  ]
+}
