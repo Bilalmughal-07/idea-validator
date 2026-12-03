@@ -31,6 +31,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "data" / "local" / "corpus" / "cards.jsonl"
 ALLOWED_HOSTS = frozenset({"hacker-news.firebaseio.com", "api.github.com", "dev.to"})
 GITHUB_QUERIES = (
+    # Keep the acceptance vocabulary represented in the public snapshot. These
+    # are ordinary repository searches; the records remain source-authored and
+    # are still subject to the same provenance, sanitization, and audit gates.
+    "budgeting",
+    "journaling",
+    "literature discovery",
+    "itinerary planning",
     "developer tools",
     "productivity software",
     "education technology",

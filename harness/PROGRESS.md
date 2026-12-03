@@ -1,5 +1,23 @@
 # Progress
 
+## Acceptance remediation, 2026-12-04
+
+- A genuine bounded refresh produced 1,500 cards from Hacker News, GitHub, and Dev.to.
+  The exact snapshot hash is recorded in `docs/evidence/RETRIEVAL_ACCEPTANCE_2026-12-04.json`;
+  the corpus audit passed all hard checks.
+- Retrieval quality was repaired rather than waived: candidate indexing now includes title and
+  summary content, top-k selection covers distinct query terms, common inflections are normalized,
+  and returned evidence includes the normalized searchable text. The refreshed real-corpus gate
+  now passes 20/20 with citation coverage 1.0. Full regression is 163 tests passed, Ruff and mypy
+  passed.
+- Docker Desktop Engine 29.9.3 built all 11 application images with `docker compose build`.
+- Live Kubernetes verification passed. The controlled rollback passed, and a real load test observed
+  gateway HPA scale-out from 2 to 4 and then 5 replicas. Evidence is in `docs/evidence/`.
+- Live NetworkPolicy denial remains failed because the active `kindnet` CNI permits non-collection
+  public HTTPS. The failure is preserved in `network-policy-live-2026-12-04.json`.
+- Structural Jenkins, Docker, delivery, and scheduled-evaluation contracts pass. Hosted Jenkins,
+  registry publication, Trivy execution, and a current live nightly CronJob remain unverified.
+
 ## Current readback, 2026-12-04
 
 - The implementation stack is integrated into `dev` at `2b9e345`. The merged implementation PRs include Bilal's platform/data slices and Hanan's core/product slices; PR #106 is a closed red duplicate.

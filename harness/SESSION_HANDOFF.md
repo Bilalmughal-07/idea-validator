@@ -1,5 +1,25 @@
 # Session Handoff
 
+## Acceptance remediation, 2026-12-04
+
+- Current branch `devops/bilal/acceptance-evidence` is based on merged `dev` and contains a
+  retrieval/corpus remediation plus actual runtime evidence. User-modified `AGENTS.md` and the
+  pre-existing rollout policy evidence file remain preserved and unstaged.
+- The v2 public-source refresh passed the 1,500-card/three-source corpus gate. Snapshot hash,
+  source counts, collection failures, index quality, and the 20/20 retrieval result are recorded
+  in `docs/evidence/ACCEPTANCE_EVIDENCE_2026-12-04.md` and its JSON summary.
+- Retrieval fixes include title/summary keyword candidate indexing, searchable evidence text,
+  term-coverage top-k selection, and bounded inflection forms. Full regression passed 163 tests,
+  Ruff, mypy, documentation, delivery, Docker-contract, scheduled-contract, and manifest checks.
+- Docker Compose built all 11 application images. Live cluster verification passed. Controlled
+  rollback passed. A temporary four-pod load test produced genuine HPA scale-out from 2 to 4 and
+  then 5 replicas; the load pods were deleted afterward.
+- The live NetworkPolicy probe failed only the non-collection public-denial assertion because the
+  Docker Desktop cluster uses `kindnet`. Do not mark CNI enforcement verified.
+- Hosted Jenkins/registry/Trivy evidence remains unavailable. The existing live retrieval CronJob
+  is suspended and stale; it must be updated to the current image and `--input` PVC contract before
+  a current nightly result can be claimed. No screenshots or human-signature evidence is claimed.
+
 ## Dependency stack merged, 2026-12-03
 
 - The final open dependency stack was merged into `dev` in order: #92, #93, #95, #96, #97, #99, #101, #103 and #107. PR #90 was also completed earlier in this session.

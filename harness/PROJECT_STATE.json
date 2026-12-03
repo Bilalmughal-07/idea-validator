@@ -102,6 +102,32 @@
     "Record combined gateway and platform runtime evidence for issue #7",
     "Obtain genuine human labels and verify actual model training, serving and comparison"
   ],
+  "acceptance_evidence_2026_12_04": {
+    "branch": "devops/bilal/acceptance-evidence",
+    "corpus": {
+      "snapshot": "data/local/corpus/acceptance-refresh-v2.jsonl",
+      "sha256": "34ecd9816bb443d712e5110d821635f0a7365274027e5926c4d0bdcf3dcb10e4",
+      "cards": 1500,
+      "sources": {"dev_to": 658, "github": 743, "hacker_news": 99},
+      "audit_passed": true
+    },
+    "retrieval": {"cases": 20, "passed": 20, "citation_coverage": 1.0},
+    "tests": {"pytest": "163 passed", "ruff": "passed", "mypy": "passed"},
+    "docker": {"engine": "29.9.3", "compose_application_images_built": 11},
+    "kubernetes": {
+      "cluster_verification": true,
+      "rollback_verification": true,
+      "hpa_scale_out": "2->4->5 under load",
+      "network_policy_enforcement": false
+    },
+    "external_pending": [
+      "policy-enforcing CNI",
+      "hosted Jenkins and registry run",
+      "Trivy execution",
+      "current live nightly CronJob",
+      "screenshots and human contribution confirmation"
+    ]
+  },
   "last_verified": "2026-12-04",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
