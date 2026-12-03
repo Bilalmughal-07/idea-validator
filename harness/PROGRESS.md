@@ -78,6 +78,10 @@
   Hanan review requested. The collection service now exposes policy-bound fetch and safe fetch
   metrics. Verification passed: 72 pytest tests, Ruff, mypy, docs, manifest audit, Compose config,
   collection image build, transport-isolation, cache/rate-limit/sanitizer, and container boundary checks.
+- Bilal issues #62 and #63 are open and assigned to Bilal; draft PR #64 is open from Bilal with
+  Hanan review requested. The guardrails service now exposes evidence-backed challenge outcomes and
+  bounded verdict adjustments. Verification passed: 73 pytest tests, Ruff, mypy, docs, manifest audit,
+  Compose config, shared-schema guardrails image build, and container-backed challenge checks.
 
 ## In progress
 

@@ -12,7 +12,7 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | U5 | Project p2 | Validate with material clarifying questions | Functional | Mandatory | Hanan | 8 | M1,M3,M6,M9 | E2E validation and question test | Pending |
 | U6 | Project p2 | Verdict card with gates, scores, evidence, weights, confidence, stability | Functional | Mandatory | Bilal | 3,8 | Schema and UI evidence | Pending |
 | U7 | Project p2 | What-would-make-GO and version 2 | Functional | Mandatory | Hanan | 3,8 | M11,M2 | Deterministic what-if and history test | Pending |
-| U8 | Project p2 | Challenge claims against evidence | Guardrails | Mandatory | Bilal | 8 | M12,M13 | Accepted/rejected claim tests | Pending |
+| U8 | Project p2 | Challenge claims against evidence | Guardrails | Mandatory | Bilal | 8 | M12,M13 | Challenge API, accepted/rejected claim, and adjustment tests | Testing |
 | U9 | Project p2 | History and two-idea comparison | Functional | Mandatory | Hanan | 2,8 | DB/version schema | UI and API tests | Pending |
 | U10 | Project p2 | Explain insufficient evidence without guessing | Safety | Mandatory | Bilal | 3,8 | Evidence/confidence gates | Boundary test and UI evidence | Pending |
 | ARCH-001 | Project p2-3 | Each module is containerized and reachable on Kubernetes | Architecture | Mandatory | Bilal | 1,9 | Contracts/images | Manifest validation and cluster smoke test | Implemented but unverified |

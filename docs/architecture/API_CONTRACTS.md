@@ -34,6 +34,7 @@ These are required by the Guide and are not yet implemented in the Phase 1 skele
 - M11 `POST /verdict`, `POST /whatif`
 - M12 `POST /check` (implemented with cited-evidence claim checking)
 - M12 `POST /approval` (implemented with explicit above-budget approval)
+- M12 `POST /challenge` (implemented with bounded accepted-challenge adjustments)
 - M8 `POST /debate` and `POST /debate/replay` (implemented with bounded evidence turns)
 - M13 `POST /trace`, `GET /runs/{id}/trace`
 

@@ -10,6 +10,10 @@ the budget boundary. Claim checks require existing evidence IDs and return missi
 claim is not supported. Approval requests are bounded, default to not approved, and allow work
 above budget only when `approved: true` is supplied.
 
+`POST /challenge` applies the same evidence check to a challenge claim. A supported challenge is
+kept and returns the fixed M11-compatible adjustment of 0.5 score and 0.1 confidence; an
+unsupported or uncited challenge is removed and returns no adjustment.
+
 M8 runs a bounded ideator/gap-analyst/skeptic sequence. The loop stops with
 `INSUFFICIENT_EVIDENCE` when fewer than three cited evidence items exist or the skeptic cannot
 support the candidate claim. Every substantive turn carries the candidate evidence IDs, and the

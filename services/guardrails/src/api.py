@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import os
+from typing import Literal
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
+
+from schemas import ChallengeAdjustment, DimensionName
 
 from .rails import (
     ApprovalGate,
@@ -67,6 +70,20 @@ class ApprovalResponse(BaseModel):
     reason: str
 
 
+class ChallengeRequest(ClaimCheckRequest):
+    dimension: DimensionName
+
+
+class ChallengeResponse(BaseModel):
+    dimension: DimensionName
+    accepted: bool
+    action: Literal["keep", "remove"]
+    evidence_ids: tuple[str, ...]
+    missing_terms: tuple[str, ...]
+    reason: str
+    adjustment: ChallengeAdjustment | None = None
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"service": "guardrails", "status": "ok", "version": "m12@v1"}
@@ -96,6 +113,33 @@ def check_claim(payload: ClaimCheckRequest) -> ClaimCheckResponse:
 def check_approval(payload: ApprovalRequest) -> ApprovalResponse:
     result = approval_gate.evaluate(payload.estimated_cost_usd, approved=payload.approved)
     return _approval_response(result)
+
+
+@app.post("/challenge", response_model=ChallengeResponse)
+def challenge(payload: ChallengeRequest) -> ChallengeResponse:
+    result = checker.check(
+        payload.claim,
+        payload.evidence,
+        evidence_ids=tuple(payload.evidence_ids),
+    )
+    adjustment = (
+        ChallengeAdjustment(
+            dimension=payload.dimension,
+            score_reduction=0.5,
+            confidence_reduction=0.1,
+        )
+        if result.supported
+        else None
+    )
+    return ChallengeResponse(
+        dimension=payload.dimension,
+        accepted=result.supported,
+        action="keep" if result.supported else "remove",
+        evidence_ids=result.evidence_ids,
+        missing_terms=result.missing_terms,
+        reason=result.reason,
+        adjustment=adjustment,
+    )
 
 
 def _claim_response(result: ClaimCheck) -> ClaimCheckResponse:
