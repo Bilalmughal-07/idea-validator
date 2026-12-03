@@ -79,7 +79,8 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "aquasecurity/trivy-action@v0.36.0" in workflow
     assert 'exit-code: "1"' in workflow
     assert "cron('H 2 * * *')" in jenkinsfile
-    assert "kubectl -n idea-validator rollout undo deployment/gateway" in jenkinsfile
+    assert "!params.PUSH_IMAGES" in jenkinsfile
+    assert "scripts.deploy_staging_release" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
 
 

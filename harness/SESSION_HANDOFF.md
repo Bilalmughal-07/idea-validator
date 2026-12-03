@@ -14,6 +14,11 @@
 
 ## Current integration work
 
+- Bilal's issue #65 connects the Jenkins release to the published SHA-tagged images. A local
+  registry and Kind cluster verified ten published images, eleven application deployments, an
+  unchanged provisioned Secret, and the gateway smoke. An injected smoke failure restored the
+  previous gateway pod template, then the full smoke passed again. The Jenkins Declarative
+  linter accepted the pipeline. Hosted Jenkins post-merge and nightly evidence is pending.
 - Bilal's issue #29 separates the M5 public-network process from M4 collection. In a local
   Kind cluster with Calico, M5 reached public HTTPS and the M4 connection timed out after DNS
   resolved. A Job created from the CronJob wrote seven cards to the bound corpus PVC, and the M5

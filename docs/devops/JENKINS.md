@@ -1,13 +1,22 @@
 # Jenkins delivery
 
-`Jenkinsfile` defines the delivery contract without embedding credentials or cluster-specific
-values. A Jenkins job supplies the registry prefix, Kubernetes context, and a credential with the
-ID `idea-validator-registry`.
+`Jenkinsfile` builds and scans the commit checked out by Jenkins. Configure a Linux agent with
+Python, the repository dependencies, Node.js, Docker, Trivy, `kubectl`, a staging-only kubeconfig, and the
+registry credential `idea-validator-registry`. Set `IV_STAGING_CONTEXT` and
+`IV_STAGING_SMOKE_NICHE` on the agent. Provision the `idea-validator` namespace and its
+`idea-validator-secrets` Secret in staging. The staging corpus must cover the configured smoke
+niche, and staging nodes must already be authorized to pull from the configured registry.
 
-The pipeline validates the repository, builds every service image with the commit SHA as the tag,
-scans each image for unfixed high or critical findings, and only then permits an optional push and
-staging deployment. A failed staging build or rollout attempts `kubectl rollout undo` for the
-gateway deployment. The scheduled trigger runs the retrieval gate and test suite nightly.
+Set `REGISTRY` to the registry host and repository prefix, `PUSH_IMAGES` to true, and `DEPLOY_ENV`
+to `staging` to deploy after a successful scan. The release renderer uses the SHA tag on every
+application Deployment and CronJob. M5 reuses the collection image. The staging deployer preserves
+the provisioned Secret, waits for PostgreSQL and Redis, and runs the checked-in SQL migrations.
+It waits for each application rollout and uses the gateway to verify authentication, profile,
+approval, retrieval, verdict, and trace before applying the CronJob templates. A failed application
+rollout or smoke restores each previous Deployment revision. First-release Deployments created by
+the failed attempt are removed. Database migrations and platform infrastructure are forward-only.
+The scheduled Jenkins trigger runs the retrieval gate and test suite nightly and archives the
+retrieval result and test report.
 
 Required live evidence before marking CD requirements verified:
 
@@ -16,5 +25,5 @@ Required live evidence before marking CD requirements verified:
 - a nightly evaluation run; and
 - a failed deployment followed by a successful rollback.
 
-The registry credential, Kubernetes context, and live logs belong in Jenkins configuration or
-submission screenshots, never in Git.
+Keep registry credentials and the staging kubeconfig in Jenkins configuration. Record secret-free
+job URLs and outcomes with the project evidence.
