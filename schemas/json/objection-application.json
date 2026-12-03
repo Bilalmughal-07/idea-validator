@@ -1,0 +1,110 @@
+{
+  "$comment": "Generated from ObjectionApplication; contract version contracts-v1.",
+  "$defs": {
+    "ChallengeAdjustment": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence_reduction": {
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Confidence Reduction",
+          "type": "number"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionName"
+        },
+        "score_reduction": {
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Score Reduction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dimension",
+        "score_reduction",
+        "confidence_reduction"
+      ],
+      "title": "ChallengeAdjustment",
+      "type": "object"
+    },
+    "ClaimReview": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "keep",
+            "remove"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "claim": {
+          "maxLength": 5000,
+          "minLength": 1,
+          "title": "Claim",
+          "type": "string"
+        },
+        "dimension": {
+          "$ref": "#/$defs/DimensionName"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "idea_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idea_id",
+        "dimension",
+        "claim",
+        "action",
+        "reason"
+      ],
+      "title": "ClaimReview",
+      "type": "object"
+    },
+    "DimensionName": {
+      "enum": [
+        "demand_pain",
+        "competition",
+        "differentiation",
+        "feasibility",
+        "risk",
+        "learning"
+      ],
+      "title": "DimensionName",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "adjustment": {
+      "$ref": "#/$defs/ChallengeAdjustment"
+    },
+    "review": {
+      "$ref": "#/$defs/ClaimReview"
+    }
+  },
+  "required": [
+    "review",
+    "adjustment"
+  ],
+  "title": "ObjectionApplication",
+  "type": "object"
+}

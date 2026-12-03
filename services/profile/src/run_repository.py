@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from threading import Lock
 from typing import Any, Protocol
 
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -19,6 +19,7 @@ from schemas import (
     RunStatusResponse,
     TraceRecord,
     ValidateRequest,
+    VerdictRequest,
 )
 
 from .db import build_engine, build_session_factory
@@ -31,6 +32,7 @@ class RunData(BaseModel):
     request: DiscoverRequest | ValidateRequest
     snapshot: RunStatusResponse
     trace: tuple[TraceRecord, ...] = ()
+    verdict_inputs: dict[str, VerdictRequest] = Field(default_factory=dict)
     approval: ApprovalRequest | None = None
     clarification: ClarificationAnswer | None = None
     next_run_id: str | None = None

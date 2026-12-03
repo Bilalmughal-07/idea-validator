@@ -9,6 +9,7 @@ from schemas import (
     ClaimReview,
     ClarificationAnswer,
     DiscoverRequest,
+    ObjectionApplication,
     RunKind,
     RunStartedResponse,
     RunStatusResponse,
@@ -88,6 +89,17 @@ def record_challenge(run_id: str, review: ClaimReview) -> RunStatusResponse:
         snapshot = runs.record_challenge(run_id, review)
     except ChallengeConflict as exc:
         raise HTTPException(status_code=409, detail="claim changed before review") from exc
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return snapshot
+
+
+@app.post("/runs/{run_id}/objection-version")
+def apply_objection(run_id: str, application: ObjectionApplication) -> RunStatusResponse:
+    try:
+        snapshot = runs.apply_objection(run_id, application)
+    except ChallengeConflict as exc:
+        raise HTTPException(status_code=409, detail="objection cannot revise this run") from exc
     if snapshot is None:
         raise HTTPException(status_code=404, detail="run not found")
     return snapshot

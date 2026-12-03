@@ -520,7 +520,7 @@ test("saved history compares two scored ideas with all six cited dimensions", as
   }
 });
 
-test("challenge checks a stored score claim and removes unsupported text", async () => {
+test("supported objection creates and displays a new M11 verdict version", async () => {
   const weights = {
     demand_pain: 30, competition: 15, differentiation: 20,
     feasibility: 15, risk: 10, learning: 10,
@@ -542,6 +542,20 @@ test("challenge checks a stored score claim and removes unsupported text", async
       evidence: [{ evidence_id: "ev_1", source: "Public", url: "https://example.com", quote: "Customers report a painful problem" }],
     },
   };
+  const revisedVerdict = {
+    ...verdict, version: 2, run_id: "run_challenged_2",
+    scores: verdict.scores.map((score, index) => index === 0 ? { ...score, score: 2.5, confidence: 0.4 } : score),
+  };
+  const revisedRun = {
+    ...run, run_id: "run_challenged_2", parent_run_id: "run_challenge",
+    verdict: revisedVerdict,
+    result: { ...run.result, verdict: revisedVerdict },
+    challenge_reviews: [{
+      idea_id: "idea_1", dimension: "demand_pain", claim: "A cited source",
+      action: "remove", reason: "objection terms are present in cited evidence",
+      evidence_ids: ["ev_1"],
+    }],
+  };
   const calls = [];
   const app = await loadApplication(async (path, options = {}) => {
     calls.push({ path, options });
@@ -549,19 +563,15 @@ test("challenge checks a stored score claim and removes unsupported text", async
       return response({ access_token: "test-token", user: { user_id: "student_42", email: "student@example.com" } });
     }
     if (path === "/profile") return response(null, 404);
-    if (path === "/history") return response([run]);
+    if (path === "/history") return response([run, revisedRun]);
     if (path === "/validate") return response({ run_id: "run_challenge" }, 202);
     if (path === "/runs/run_challenge") return response(run);
+    if (path === "/runs/run_challenged_2") return response(revisedRun);
     if (path === "/runs/run_challenge/challenge") {
-      run.challenge_reviews = [{
-        idea_id: "idea_1", dimension: "demand_pain", claim: "A cited source",
-        action: "remove", reason: "claim contains terms absent from cited evidence",
-        evidence_ids: ["ev_1"],
-      }];
       return response({
-        claim: "A cited source", accepted: false, action: "remove",
-        reason: "claim contains terms absent from cited evidence",
-        evidence_ids: ["ev_1"], missing_terms: ["cited"],
+        claim: "Customers report a painful problem", accepted: true, action: "remove",
+        reason: "objection terms are present in cited evidence",
+        evidence_ids: ["ev_1"], missing_terms: [], revised_run_id: "run_challenged_2",
       });
     }
     throw new Error(`unexpected request: ${path}`);
@@ -571,14 +581,18 @@ test("challenge checks a stored score claim and removes unsupported text", async
     await new Promise((resolve) => setTimeout(resolve, 0));
     document.querySelector('[data-kind="validate"]').click();
     await new Promise((resolve) => setTimeout(resolve, 0));
+    document.querySelector(".challenge-objection").value = "Customers report a painful problem";
     document.querySelector('[data-challenge-dimension="demand_pain"]').click();
     await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.match(document.querySelector("#result h3").textContent, /Version 2/);
     assert.match(document.querySelector(".challenge-feedback").textContent, /Claim removed/);
+    assert.match(document.querySelector(".challenge-feedback").textContent, /M11 recomputed/);
     assert.match(document.querySelector(".challenge-feedback").textContent, /ev_1/);
     assert.match(document.querySelector('[aria-label="Dimension scores"] li p').textContent, /Claim removed/);
+    assert.match(document.querySelector('[aria-label="Dimension scores"] li strong').textContent, /2.5/);
     const posted = calls.find(({ path }) => path === "/runs/run_challenge/challenge");
     assert.deepEqual(JSON.parse(posted.options.body), {
-      idea_id: "idea_1", dimension: "demand_pain",
+      idea_id: "idea_1", dimension: "demand_pain", objection: "Customers report a painful problem",
     });
     assert.equal(posted.options.headers.authorization, "Bearer test-token");
   } finally {

@@ -121,7 +121,7 @@ function verdictCard(verdict, evidence, reason, title, challengeable = false, re
   for (const score of verdict.scores) {
     const item = element("li");
     const weight = number.format(verdict.weights[score.dimension]);
-    const review = reviews.find((entry) => entry.idea_id === verdict.idea_id
+    const review = reviews.slice().reverse().find((entry) => entry.idea_id === verdict.idea_id
       && entry.dimension === score.dimension && entry.claim === score.reason);
     item.append(
       element("strong", `${dimensionLabels[score.dimension]} · ${number.format(score.score)} / 5 · ${weight}% weight`),
@@ -129,6 +129,11 @@ function verdictCard(verdict, evidence, reason, title, challengeable = false, re
       citations(score.evidence_ids, evidence),
     );
     if (challengeable) {
+      const objection = element("textarea");
+      objection.className = "challenge-objection";
+      objection.setAttribute("aria-label", `Evidence objection for ${dimensionLabels[score.dimension]}`);
+      objection.placeholder = "State a specific objection supported by these cited sources";
+      objection.maxLength = 5000;
       const button = element("button", "Challenge claim");
       button.type = "button";
       button.dataset.challengeIdeaId = verdict.idea_id;
@@ -137,9 +142,13 @@ function verdictCard(verdict, evidence, reason, title, challengeable = false, re
       feedback.className = "challenge-feedback";
       feedback.setAttribute("aria-live", "polite");
       if (review) {
-        feedback.textContent = `${review.action === "keep" ? "Claim defended" : "Claim removed from view"}. ${review.reason}. Evidence: ${review.evidence_ids.join(", ") || "none"}. The current M11 verdict is unchanged.`;
+        const decision = review.action === "keep" ? "Claim defended" : "Claim removed from view";
+        const versionNote = review.action === "remove" && verdict.version > 1
+          ? `M11 recomputed version ${verdict.version} from the accepted objection.`
+          : "The current M11 verdict is unchanged.";
+        feedback.textContent = `${decision}. ${review.reason}. Evidence: ${review.evidence_ids.join(", ") || "none"}. ${versionNote}`;
       }
-      item.append(button, feedback);
+      item.append(objection, button, feedback);
     }
     scores.append(item);
   }

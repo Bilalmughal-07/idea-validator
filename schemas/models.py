@@ -433,6 +433,11 @@ class ClaimReview(StrictModel):
     evidence_ids: list[str] = Field(default_factory=list, max_length=100)
 
 
+class ObjectionApplication(StrictModel):
+    review: ClaimReview
+    adjustment: ChallengeAdjustment
+
+
 class RunStatusResponse(StrictModel):
     run_id: str
     kind: RunKind

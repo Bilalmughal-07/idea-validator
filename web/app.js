@@ -224,27 +224,36 @@ result.addEventListener("click", async (event) => {
   if (target.dataset.challengeIdeaId && target.dataset.challengeDimension) {
     const item = target.closest("li");
     const feedback = item?.querySelector(".challenge-feedback");
+    const objection = item?.querySelector(".challenge-objection");
     if (!(feedback instanceof window.HTMLElement)) return;
+    if (!(objection instanceof window.HTMLTextAreaElement)) return;
     if (!accessToken || !activeRunId) {
       feedback.textContent = "Log in to challenge a saved verdict.";
       return;
     }
+    if (!objection.value.trim()) {
+      feedback.textContent = "State a specific objection from the cited evidence.";
+      return;
+    }
     target.disabled = true;
     try {
-      const outcome = /** @type {{action: "keep" | "remove", reason: string, evidence_ids: string[], missing_terms: string[]}} */ (
+      const outcome = /** @type {{action: "keep" | "remove", reason: string, evidence_ids: string[], revised_run_id: string | null}} */ (
         await request(`/runs/${encodeURIComponent(activeRunId)}/challenge`, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             idea_id: target.dataset.challengeIdeaId,
             dimension: target.dataset.challengeDimension,
+            objection: objection.value.trim(),
           }),
         })
       );
-      const decision = outcome.action === "keep" ? "Claim defended" : "Claim removed from view";
-      feedback.textContent = `${decision}. ${outcome.reason}. Evidence: ${outcome.evidence_ids.join(", ") || "none"}. The current M11 verdict is unchanged.`;
+      const decision = outcome.action === "keep" ? "Claim defended" : "Evidence objection accepted";
+      feedback.textContent = `${decision}. ${outcome.reason}. Evidence: ${outcome.evidence_ids.join(", ") || "none"}.`;
+      if (outcome.revised_run_id) activeRunId = outcome.revised_run_id;
       const updated = /** @type {RunSnapshot} */ (await request(`/runs/${encodeURIComponent(activeRunId)}`));
       showRun(updated);
+      if (outcome.revised_run_id) void loadHistory();
     } catch (error) {
       feedback.textContent = error instanceof Error ? error.message : String(error);
     } finally {
