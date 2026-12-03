@@ -1,4 +1,4 @@
-.PHONY: doctor verify schema-export setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
+.PHONY: doctor verify schema-export verify-cluster setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 PYTHON ?= python
 
@@ -10,6 +10,9 @@ verify:
 
 schema-export:
 	python -m scripts.export_schemas
+
+verify-cluster:
+	$(PYTHON) scripts/verify_cluster.py --manifest-only
 
 setup:
 	python scripts/doctor.py

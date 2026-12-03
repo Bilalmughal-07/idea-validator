@@ -13,7 +13,18 @@ then validate with:
 kubectl apply --dry-run=client -f k8s/
 kubectl apply -f k8s/
 kubectl -n idea-validator get pods,svc,networkpolicy
+python scripts/verify_cluster.py --manifest-only
 ```
 
-A live cluster, CNI enforcement, denial/allow proof, rollout, autoscaling, and rollback evidence
-remain required before K8S requirements can be marked verified.
+The gateway has a CPU-based HPA with a bounded scale-up/scale-down policy. Application deployments
+use rolling updates with three retained revisions. Inspect and exercise them with:
+
+```text
+kubectl -n idea-validator get hpa gateway
+kubectl -n idea-validator rollout status deployment/gateway
+kubectl -n idea-validator rollout undo deployment/gateway
+python scripts/verify_cluster.py --namespace idea-validator
+```
+
+A live cluster, metrics-server, CNI enforcement, denial/allow proof, and rollback logs remain
+required before K8S requirements can be marked verified.
