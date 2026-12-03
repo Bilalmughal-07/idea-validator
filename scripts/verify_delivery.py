@@ -45,12 +45,16 @@ def verify_delivery(
                 "python -m scripts.export_schemas",
                 "python scripts/verify_docs.py",
                 "python scripts/verify_docker.py",
+                "python scripts/verify_scheduled_evaluation.py",
                 "python scripts/verify_cluster.py --manifest-only",
                 "python -m scripts.evaluate_retrieval",
             ),
         ),
         "frontend_quality_commands": _frontend_gate_is_complete(workflow),
         "verdict_engine_gate": "python -m pytest -q tests/verdict" in workflow_text,
+        "scheduled_evaluation_contract": (
+            "python scripts/verify_scheduled_evaluation.py" in workflow_text
+        ),
         "retrieval_report_is_archived": "ci-artifacts/retrieval.json" in workflow_text,
         "failure_evidence_is_uploaded": (
             "actions/upload-artifact@v4.6.2" in workflow_text
@@ -72,7 +76,7 @@ def verify_delivery(
         "jenkins_smoke": _stage_present(jenkinsfile, "Smoke") and "curl --fail" in jenkinsfile,
         "jenkins_nightly": _stage_present(jenkinsfile, "Nightly evaluation")
         and "TimerTrigger" in jenkinsfile,
-        "jenkins_rollback": "rollout undo deployment/gateway" in jenkinsfile,
+        "jenkins_rollback": "rollout undo deployment/${service}" in jenkinsfile,
         "jenkins_requires_commit_sha": (
             "git rev-parse --verify HEAD" in jenkinsfile
             and "Jenkins requires a full commit SHA" in jenkinsfile
@@ -82,6 +86,27 @@ def verify_delivery(
             and "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
         ),
         "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
+        "jenkins_failure_mode_parameter": "name: 'FAILURE_MODE'" in jenkinsfile,
+        "jenkins_scan_failure_stops_push": _ordered(
+            jenkinsfile,
+            "Controlled scan failure: promotion must stop before registry push",
+            "stage('Push')",
+        ),
+        "jenkins_deploy_failure_rolls_back": (
+            "Controlled deployment failure: staging promotion must roll back" in jenkinsfile
+            and "rollout undo deployment/${service}" in jenkinsfile
+        ),
+        "jenkins_smoke_failure_rolls_back": (
+            "Controlled smoke failure: staging promotion must roll back" in jenkinsfile
+            and "rollout undo deployment/${service}" in jenkinsfile
+        ),
+        "jenkins_nightly_contract": (
+            "python -m scripts.evaluate_retrieval --report ci-artifacts/nightly-retrieval.json"
+            in jenkinsfile
+            and "python scripts/verify_scheduled_evaluation.py > "
+            "ci-artifacts/nightly-schedule-contract.json"
+            in jenkinsfile
+        ),
     }
     missing = sorted(name for name, passed in checks.items() if not passed)
     return {
@@ -162,6 +187,13 @@ def _ruleset_protects_both_branches(ruleset: dict[str, Any]) -> bool:
 
 def _contains_all(text: str, fragments: tuple[str, ...]) -> bool:
     return all(fragment in text for fragment in fragments)
+
+
+def _ordered(text: str, first: str, second: str) -> bool:
+    try:
+        return text.index(first) < text.index(second)
+    except ValueError:
+        return False
 
 
 def _stage_present(jenkinsfile: str, stage: str) -> bool:

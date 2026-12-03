@@ -46,6 +46,8 @@ jobs:
         run: python scripts/verify_docker.py
       - name: CI/CD delivery contract verification
         run: python scripts/verify_delivery.py
+      - name: Scheduled evaluation contract verification
+        run: python scripts/verify_scheduled_evaluation.py
       - name: Kubernetes manifest evidence
         run: python scripts/verify_cluster.py --manifest-only
       - name: NetworkPolicy scope evidence

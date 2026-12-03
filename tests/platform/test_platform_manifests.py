@@ -73,13 +73,18 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "aquasecurity/trivy-action@v0.36.0" in workflow
     assert 'exit-code: "1"' in workflow
     assert "cron('H 2 * * *')" in jenkinsfile
-    assert "kubectl -n idea-validator rollout undo deployment/gateway" in jenkinsfile
+    assert "rollout undo deployment/${service}" in jenkinsfile
     assert "PUSH_IMAGES" in jenkinsfile
     assert "python -m pytest -q tests/verdict" in workflow
     assert "actions/upload-artifact@v4.6.2" in workflow
     assert "git rev-parse --verify HEAD" in jenkinsfile
     assert "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
     assert "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
+    assert "name: 'FAILURE_MODE'" in jenkinsfile
+    assert "Controlled scan failure: promotion must stop before registry push" in jenkinsfile
+    assert "Controlled deployment failure: staging promotion must roll back" in jenkinsfile
+    assert "Controlled smoke failure: staging promotion must roll back" in jenkinsfile
+    assert "rollout undo deployment/${service}" in jenkinsfile
 
 
 def test_cluster_evidence_script_manifest_mode() -> None:
@@ -138,6 +143,22 @@ def test_delivery_contract_requires_verdict_and_failure_evidence(tmp_path: Path)
 
     assert report["passed"] is False
     assert "verdict_engine_gate" in report["missing_checks"]
+
+
+def test_delivery_contract_requires_controlled_failure_modes(tmp_path: Path) -> None:
+    import scripts.verify_delivery as delivery
+
+    jenkinsfile = delivery.DEFAULT_JENKINSFILE.read_text(encoding="utf-8")
+    altered = tmp_path / "Jenkinsfile"
+    altered.write_text(
+        jenkinsfile.replace("name: 'FAILURE_MODE'", "name: 'TEST_MODE'"),
+        encoding="utf-8",
+    )
+
+    report = delivery.verify_delivery(jenkinsfile_path=altered)
+
+    assert report["passed"] is False
+    assert "jenkins_failure_mode_parameter" in report["missing_checks"]
 
 
 def test_delivery_contract_requires_dev_ci_and_protection_scope(tmp_path: Path) -> None:

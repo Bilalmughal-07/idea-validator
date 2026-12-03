@@ -15,6 +15,7 @@ pipeline {
         string(name: 'REGISTRY', defaultValue: 'registry.example.invalid/idea-validator', description: 'Registry/repository prefix supplied by the Jenkins job')
         choice(name: 'DEPLOY_ENV', choices: ['none', 'staging'], description: 'Deploy only when the staging cluster is explicitly selected')
         booleanParam(name: 'PUSH_IMAGES', defaultValue: false, description: 'Push images using the configured Jenkins registry credential')
+        choice(name: 'FAILURE_MODE', choices: ['none', 'scan', 'deploy', 'smoke'], description: 'Controlled failure exercise; non-none modes must be used only for gate verification')
     }
 
     environment {
@@ -48,6 +49,7 @@ pipeline {
                 sh 'python -m scripts.evaluate_retrieval --report ci-artifacts/retrieval.json'
                 sh 'python scripts/verify_docker.py > ci-artifacts/docker-contract.json'
                 sh 'python scripts/verify_delivery.py > ci-artifacts/delivery-contract.json'
+                sh 'python scripts/verify_scheduled_evaluation.py > ci-artifacts/scheduled-evaluation-contract.json'
                 sh 'python scripts/verify_network_policy.py > ci-artifacts/network-policy.json'
                 sh 'python scripts/verify_rollout_policy.py > ci-artifacts/rollout-policy.json'
             }
@@ -75,6 +77,11 @@ pipeline {
                         --exit-code 1 "${REGISTRY}/${service}:${IMAGE_TAG}"
                     done
                 '''
+                script {
+                    if (params.FAILURE_MODE == 'scan') {
+                        error('Controlled scan failure: promotion must stop before registry push')
+                    }
+                }
             }
         }
 
@@ -112,6 +119,11 @@ pipeline {
                     kubectl -n idea-validator set image cronjob/retrieval-evaluation \
                       retrieval-evaluation=${REGISTRY}/retrieval:${IMAGE_TAG}
                 '''
+                script {
+                    if (params.FAILURE_MODE == 'deploy') {
+                        error('Controlled deployment failure: staging promotion must roll back')
+                    }
+                }
                 sh 'kubectl -n idea-validator rollout status deployment/gateway --timeout=120s'
             }
         }
@@ -122,6 +134,11 @@ pipeline {
             }
             steps {
                 sh 'kubectl -n idea-validator run smoke --rm --restart=Never --image=curlimages/curl:8.11.1 -- curl --fail http://gateway:8000/health'
+                script {
+                    if (params.FAILURE_MODE == 'smoke') {
+                        error('Controlled smoke failure: staging promotion must roll back')
+                    }
+                }
             }
         }
 
@@ -130,7 +147,8 @@ pipeline {
                 triggeredBy 'TimerTrigger'
             }
             steps {
-                sh 'python -m scripts.evaluate_retrieval'
+                sh 'python -m scripts.evaluate_retrieval --report ci-artifacts/nightly-retrieval.json'
+                sh 'python scripts/verify_scheduled_evaluation.py > ci-artifacts/nightly-schedule-contract.json'
                 sh 'python -m pytest -q'
             }
         }
@@ -140,7 +158,13 @@ pipeline {
         failure {
             script {
                 if (params.DEPLOY_ENV == 'staging') {
-                    sh 'kubectl -n idea-validator rollout undo deployment/gateway || true'
+                    sh '''
+                        set -eu
+                        for service in ${SERVICES}; do
+                          kubectl -n idea-validator rollout undo deployment/${service}
+                          kubectl -n idea-validator rollout status deployment/${service} --timeout=120s
+                        done
+                    '''
                 }
             }
         }

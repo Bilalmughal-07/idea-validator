@@ -1,4 +1,4 @@
-.PHONY: doctor verify schema-export verify-cluster verify-delivery verify-docker verify-network-policy verify-rollout-policy collect-corpus audit-corpus build-index-manifest build-trend-report setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
+.PHONY: doctor verify schema-export verify-cluster verify-delivery verify-docker verify-scheduled-evaluation verify-network-policy verify-rollout-policy collect-corpus audit-corpus build-index-manifest build-trend-report setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 PYTHON ?= python
 
@@ -19,6 +19,9 @@ verify-delivery:
 
 verify-docker:
 	$(PYTHON) scripts/verify_docker.py
+
+verify-scheduled-evaluation:
+	$(PYTHON) scripts/verify_scheduled_evaluation.py
 
 verify-network-policy:
 	$(PYTHON) scripts/verify_network_policy.py
