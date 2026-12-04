@@ -55,6 +55,7 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
     for deployment in app_deployments:
         container = deployment["spec"]["template"]["spec"]["containers"][0]
         assert "readinessProbe" in container
+        assert container["startupProbe"]["httpGet"]["path"] == "/health"
         assert "livenessProbe" in container
         assert "resources" in container
         assert deployment["spec"]["strategy"]["type"] == "RollingUpdate"

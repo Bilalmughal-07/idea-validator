@@ -54,6 +54,9 @@ def verify_docker(
         checks[f"{service}_non_root_runtime"] = "USER app" in text
         checks[f"{service}_configurable_bind"] = '"--host", "0.0.0.0"' in text
         checks[f"{service}_no_latest_tag"] = ":latest" not in text
+        checks[f"{service}_security_refresh"] = (
+            "ARG SECURITY_REFRESH=" in text and 'test -n "$SECURITY_REFRESH"' in text
+        )
 
     missing = sorted(name for name, passed in checks.items() if not passed)
     return {
