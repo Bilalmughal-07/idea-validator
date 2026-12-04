@@ -118,7 +118,8 @@ def manifest_report(documents: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def run_kubectl(arguments: list[str]) -> dict[str, Any]:
+def run_kubectl(arguments: list[str], context: str | None = None) -> dict[str, Any]:
+    arguments = [*(["--context", context] if context else []), *arguments]
     try:
         completed = subprocess.run(
             ["kubectl", *arguments],
@@ -127,7 +128,7 @@ def run_kubectl(arguments: list[str]) -> dict[str, Any]:
             check=False,
             timeout=180,
         )
-    except subprocess.TimeoutExpired as exc:
+    except (subprocess.TimeoutExpired, OSError) as exc:
         return {
             "command": "kubectl " + " ".join(arguments),
             "returncode": 124,
@@ -140,7 +141,7 @@ def run_kubectl(arguments: list[str]) -> dict[str, Any]:
     }
 
 
-def live_report(namespace: str) -> dict[str, Any]:
+def live_report(namespace: str, context: str | None = None) -> dict[str, Any]:
     if shutil.which("kubectl") is None:
         raise RuntimeError("kubectl is required for live evidence; use --manifest-only locally")
     commands = [
@@ -181,12 +182,36 @@ def live_report(namespace: str) -> dict[str, Any]:
             "--prefix",
         ],
     ]
-    results = [run_kubectl(command) for command in commands]
+    results = [run_kubectl(command, context) for command in commands]
+    inventory = run_kubectl(["-n", namespace, "get", "deployments", "-o", "json"], context)
+    required = {
+        document["metadata"]["name"] for document in load_manifests()
+        if document.get("kind") == "Deployment"
+    }
+    ready: set[str] = set()
+    if inventory["returncode"] == 0:
+        try:
+            for item in json.loads(inventory["output"])["items"]:
+                spec, status = item.get("spec", {}), item.get("status", {})
+                desired = spec.get("replicas", 1)
+                if (
+                    desired >= 1 and status.get("availableReplicas", 0) >= desired
+                    and status.get("updatedReplicas", 0) >= desired
+                    and status.get("observedGeneration", 0) >= item["metadata"]["generation"]
+                ):
+                    ready.add(item["metadata"]["name"])
+        except (ValueError, KeyError, TypeError):
+            pass
+    # Raw Deployment JSON may contain literal environment values. Retain only
+    # inventory checks in the public evidence, never the complete pod specs.
+    missing = sorted(required - ready)
     return {
         "mode": "live",
+        "context": context,
         "namespace": namespace,
         "commands": results,
-        "passed": all(result["returncode"] == 0 for result in results),
+        "missing_or_unready_deployments": missing,
+        "passed": not missing and all(result["returncode"] == 0 for result in results),
     }
 
 
@@ -194,6 +219,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest-only", action="store_true")
     parser.add_argument("--namespace", default="idea-validator")
+    parser.add_argument("--context")
     args = parser.parse_args()
 
     report = manifest_report(load_manifests())
@@ -216,7 +242,7 @@ def main() -> int:
         )
 
     try:
-        live = live_report(args.namespace)
+        live = live_report(args.namespace, args.context)
     except RuntimeError as exc:
         parser.error(str(exc))
     print(json.dumps({"manifests": report, "live": live}, indent=2, sort_keys=True))

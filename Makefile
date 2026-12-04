@@ -1,6 +1,13 @@
 .PHONY: doctor verify schema-export verify-cluster verify-delivery verify-docker verify-scheduled-evaluation verify-network-policy verify-rollout-policy collect-corpus audit-corpus build-index-manifest build-trend-report setup dev lint typecheck test test-integration test-e2e eval-rag eval-agents eval-model build deploy smoke-test rollback
 
 PYTHON ?= python
+STAGING_CONTEXT ?=
+REGISTRY ?=
+COMMIT ?=
+CORPUS ?= data/local/corpus/cards.jsonl
+RECOVERY_STATE ?= .staging-state/manual-release.json
+GATEWAY_URL ?= http://127.0.0.1:8000
+SMOKE_NICHE ?= education
 
 doctor:
 	python scripts/doctor.py
@@ -46,8 +53,7 @@ setup:
 	@echo "Baseline verified. Install requirements-dev.txt before running service checks."
 
 dev:
-	@echo "Development services are not implemented yet; see harness/PROJECT_STATE.json."
-	@exit 1
+	docker compose up --build --wait
 
 lint:
 	$(PYTHON) -m ruff check .
@@ -76,6 +82,21 @@ build:
 eval-rag:
 	$(PYTHON) -m scripts.evaluate_retrieval
 
-test-e2e eval-agents eval-model deploy smoke-test rollback:
+deploy:
+	$(PYTHON) -m scripts.render_staging_release --registry "$(REGISTRY)" --commit "$(COMMIT)" --suspend-schedules --output staging-release/manual
+	$(PYTHON) -m scripts.deploy_staging_release --context "$(STAGING_CONTEXT)" --release staging-release/manual --niche "$(SMOKE_NICHE)" --corpus "$(CORPUS)" --state "$(RECOVERY_STATE)"
+	$(PYTHON) scripts/verify_cluster.py --context "$(STAGING_CONTEXT)"
+	$(PYTHON) -m scripts.deploy_staging_release --context "$(STAGING_CONTEXT)" --activate-schedules --state "$(RECOVERY_STATE)"
+
+smoke-test test-e2e:
+	$(PYTHON) -m scripts.smoke_core --base-url "$(GATEWAY_URL)" --niche "$(SMOKE_NICHE)"
+
+rollback:
+	$(PYTHON) -m scripts.deploy_staging_release --context "$(STAGING_CONTEXT)" --rollback --state "$(RECOVERY_STATE)"
+
+eval-agents:
+	$(PYTHON) -m pytest -q tests/agents tests/guardrails tests/orchestration
+
+eval-model:
 	@echo "Target '$@' is pending its phase implementation; it will fail closed until then."
 	@exit 1

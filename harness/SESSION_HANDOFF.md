@@ -1,5 +1,23 @@
 # Session Handoff
 
+## Architecture remediation, 2026-12-05
+
+- Issue #113 tracks `fix/bilal/staging-architecture`, based on PR #112's current
+  implementation. PR #112 remains open as of this session's API readback.
+- Implemented explicit Kubernetes context selection throughout Jenkins and runtime
+  verifiers, actual-workload M5-only probes, complete deployment inventory validation,
+  strict HPA metrics/replica evidence, bounded load generation and cleanup, and a
+  persistent deployment/CronJob recovery journal. Nightly evaluation blocks promotion;
+  schedules activate only after runtime gates. Scan reports are archived.
+- Added `deploy/kind-calico.yaml`, a safe separate-cluster bootstrap, and
+  `docs/architecture/STAGING_RUNBOOK.md`. The initial operator installation hit an
+  admission API mismatch; the supported manifest installation recovered and Calico's
+  node DaemonSet became available. Application enforcement tests are still in progress.
+- Initial regression passed 173 Python tests; later seed/schedule-activation changes
+  require final reruns. Live Jenkins/registry, image scanning and automatic scheduling
+  evidence must remain pending until executed. User-modified AGENTS.md and the
+  pre-existing rollout-policy evidence remain unstaged.
+
 ## Acceptance remediation, 2026-12-04
 
 - Current branch `devops/bilal/acceptance-evidence` is based on merged `dev` and contains a

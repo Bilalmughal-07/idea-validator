@@ -3,6 +3,12 @@
 This log is updated for every meaningful AI-assisted contribution. It records what was requested,
 what the members changed, and why.
 
+On 2026-12-05, Codex implemented issue #113's platform architecture corrections on
+Bilal's branch: consistent staging contexts, M5-only workload probes, cluster inventory
+checks, HPA load/cleanup, deployment and CronJob recovery, nightly promotion gates,
+Calico bootstrap and an execution runbook. Codex ran the tests and runtime checks
+recorded in the architecture evidence; human review and hosted runs are tracked separately.
+
 On 2026-12-02, Codex diagnosed and fixed the M6 hashed-vector collision found in a live browser
 check. Codex ran the API regression, retrieval gate, and before/after browser check. Member review
 is pending. The fix prevents an unrelated source from being counted as decision evidence.

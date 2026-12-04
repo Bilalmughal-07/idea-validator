@@ -5,10 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
-from uuid import uuid4
 
 import yaml  # type: ignore[import-untyped]
 
@@ -30,7 +29,7 @@ import socket
 from urllib.error import HTTPError, URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
-result = {"dns": False, "reachable": False}
+result = {"dns": False, "reachable": False, "internal": False, "blocked": False}
 try:
     socket.getaddrinfo("api.github.com", 443)
     result["dns"] = True
@@ -43,8 +42,15 @@ except HTTPError as error:
     result.update(reachable=True, http=error.code)
 except URLError as error:
     result["reason"] = type(error.reason).__name__
+    result["blocked"] = isinstance(error.reason, (TimeoutError, ConnectionRefusedError))
 except OSError as error:
     result["reason"] = type(error).__name__
+    result["blocked"] = isinstance(error, (TimeoutError, ConnectionRefusedError))
+try:
+    with build_opener(ProxyHandler({})).open("http://retrieval:8000/health", timeout=5) as response:
+        result["internal"] = response.status == 200
+except (URLError, OSError):
+    pass
 print(json.dumps(result))
 """
 
@@ -97,116 +103,18 @@ def verify_live_network_policy(
     *,
     namespace: str = "idea-validator",
     kubectl: str = "kubectl",
+    context: str | None = None,
+    deployments: list[str] | None = None,
     timeout_seconds: int = 120,
 ) -> dict[str, Any]:
     """Run bounded network probes and fail closed when the cluster is unavailable."""
 
-    readiness = _run_kubectl(
-        kubectl,
-        ["get", "namespace", namespace, "--request-timeout=10s"],
-        timeout_seconds=timeout_seconds,
+    return live_probe(
+        context, namespace, deployments or ["collection", "gateway", "tool-gateway"],
+        kubectl=kubectl, timeout_seconds=timeout_seconds,
     )
-    if readiness["returncode"] != 0:
-        return {
-            "mode": "live",
-            "live_cni_enforcement_verified": False,
-            "cluster_ready": False,
-            "error": readiness["stderr"] or readiness["stdout"],
-            "probes": {},
-            "passed": False,
-        }
-
-    probes = {
-        "non_collection_public_denied": _run_probe(
-            kubectl,
-            namespace,
-            label=None,
-            command=["curl", "-fsS", "--max-time", "10", "https://example.com"],
-            expect_success=False,
-            timeout_seconds=timeout_seconds,
-        ),
-        "non_collection_internal_allowed": _run_probe(
-            kubectl,
-            namespace,
-            label=None,
-            command=["curl", "-fsS", "--max-time", "10", "http://retrieval:8000/health"],
-            expect_success=True,
-            timeout_seconds=timeout_seconds,
-        ),
-        "collection_public_https_allowed": _run_probe(
-            kubectl,
-            namespace,
-            label="app=collection",
-            command=["curl", "-fsS", "--max-time", "10", "https://example.com"],
-            expect_success=True,
-            timeout_seconds=timeout_seconds,
-        ),
-    }
-    passed = all(probe["passed"] for probe in probes.values())
-    return {
-        "mode": "live",
-        "live_cni_enforcement_verified": passed,
-        "cluster_ready": True,
-        "probes": probes,
-        "passed": passed,
-    }
 
 
-def _run_probe(
-    kubectl: str,
-    namespace: str,
-    *,
-    label: str | None,
-    command: Sequence[str],
-    expect_success: bool,
-    timeout_seconds: int,
-) -> dict[str, Any]:
-    name = f"network-policy-probe-{uuid4().hex[:8]}"
-    args = [
-        "run",
-        name,
-        "--namespace",
-        namespace,
-        "--rm",
-        "--attach",
-        "--restart=Never",
-        "--image=curlimages/curl:8.11.1",
-    ]
-    if label:
-        args.append(f"--labels={label}")
-    args.extend(["--command", "--", *command])
-    result = _run_kubectl(kubectl, args, timeout_seconds=timeout_seconds)
-    passed = (result["returncode"] == 0) is expect_success
-    return {**result, "expected_success": expect_success, "passed": passed}
-
-
-def _run_kubectl(
-    kubectl: str,
-    args: Sequence[str],
-    *,
-    timeout_seconds: int,
-) -> dict[str, Any]:
-    try:
-        result = subprocess.run(
-            [kubectl, *args],
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
-    except FileNotFoundError as exc:
-        return {"returncode": 127, "stdout": "", "stderr": str(exc)}
-    except subprocess.TimeoutExpired as exc:
-        return {
-            "returncode": 124,
-            "stdout": str(exc.stdout or ""),
-            "stderr": str(exc.stderr or "command timed out"),
-        }
-    return {
-        "returncode": result.returncode,
-        "stdout": result.stdout.strip(),
-        "stderr": result.stderr.strip(),
-    }
 def _is_egress_policy(policy: dict[str, Any]) -> bool:
     return "Egress" in policy.get("spec", {}).get("policyTypes", [])
 
@@ -233,24 +141,52 @@ def _ports(policy: dict[str, Any]) -> set[tuple[str, int]]:
     return ports
 
 
-def live_probe(context: str, namespace: str, deployments: list[str]) -> dict[str, Any]:
-    observations = {}
+def live_probe(
+    context: str | None, namespace: str, deployments: list[str], *,
+    kubectl: str = "kubectl", timeout_seconds: int = 30,
+) -> dict[str, Any]:
+    if "tool-gateway" not in deployments or not {"collection", "gateway"} <= set(deployments):
+        raise ValueError("live verification requires M5, collection and gateway deployments")
+    observations: dict[str, Any] = {}
     for name in deployments:
         command = [
-            "kubectl", "--context", context, "--namespace", namespace, "--request-timeout=15s",
+            kubectl, *(["--context", context] if context else []),
+            "--namespace", namespace, "--request-timeout=15s",
             "exec", "-i", f"deployment/{name}", "--", "python", "-",
         ]
-        result = subprocess.run(
-            command, input=PUBLIC_PROBE, capture_output=True, text=True, check=False, timeout=20
-        )
-        if result.returncode:
-            raise RuntimeError(f"{name}: {result.stderr.strip()}")
-        observations[name] = json.loads(result.stdout)
+        try:
+            result = subprocess.run(
+                command, input=PUBLIC_PROBE, capture_output=True, text=True,
+                check=False, timeout=timeout_seconds,
+            )
+            if result.returncode:
+                observations[name] = {"error": result.stderr.strip(), "passed": False}
+                continue
+            observation = json.loads(result.stdout)
+            if not isinstance(observation, dict):
+                raise ValueError("probe response must be an object")
+            observation["passed"] = (
+                observation.get("dns") is True and observation.get("internal") is True
+                and (
+                    observation.get("reachable") is True if name == "tool-gateway"
+                    else (
+                        observation.get("reachable") is False
+                        and observation.get("blocked") is True
+                    )
+                )
+            )
+            observations[name] = observation
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            observations[name] = {"error": type(exc).__name__, "passed": False}
     verified = all(
-        result["dns"] and result["reachable"] == (name == "tool-gateway")
-        for name, result in observations.items()
+        result["passed"] for result in observations.values()
     )
-    return {"namespace": namespace, "workloads": observations, "passed": verified}
+    return {
+        "mode": "live", "context": context, "namespace": namespace,
+        "cluster_ready": all("error" not in item for item in observations.values()),
+        "workloads": observations, "live_cni_enforcement_verified": verified,
+        "passed": verified,
+    }
 
 
 def main() -> int:
@@ -263,18 +199,15 @@ def main() -> int:
     parser.add_argument("--deployment", action="append", default=[])
     args = parser.parse_args()
     report = verify_network_policy(load_policies(args.manifest_dir))
-    if args.context:
+    if args.context or args.live:
         deployments = args.deployment or ["collection", "gateway", "tool-gateway"]
-        if "tool-gateway" not in deployments or len(set(deployments)) < 2:
-            parser.error("live verification requires M5 and at least one non-M5 deployment")
+        if not {"tool-gateway", "collection", "gateway"} <= set(deployments):
+            parser.error("live verification requires M5, collection and gateway")
         live = live_probe(args.context, args.namespace, deployments)
         report.update(
             mode="live", live=live, live_cni_enforcement_verified=live["passed"],
             passed=report["passed"] and live["passed"],
         )
-    elif args.live:
-        report["live"] = verify_live_network_policy(namespace=args.namespace)
-        report["passed"] = report["passed"] and report["live"]["passed"]
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -45,6 +45,8 @@ def test_reject_unpublished_application_images() -> None:
 def test_failed_smoke_rolls_back_before_enabling_schedules(tmp_path: Path) -> None:
     (tmp_path / "deployments.txt").write_text("gateway\ntool-gateway\n", encoding="utf-8")
     cluster = Mock(spec=StagingCluster)
+    cluster.context = "kind-staging"
+    cluster.snapshot_schedules.return_value = {}
     previous = {"gateway": "3", "tool-gateway": None}
     cluster.revisions.return_value = previous
 

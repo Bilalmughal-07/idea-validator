@@ -49,7 +49,17 @@ def verify_scheduled_evaluation(
             job.get("spec", {}).get("failedJobsHistoryLimit", 0) >= 1 for job in jobs.values()
         ),
         "collection_command_is_bounded": _command_contains(
-            collection, "scripts.collect_corpus", "--target", "1500"
+            collection, "scripts.collect_corpus", "--target", "1500",
+            "--max-runtime-seconds", "900",
+        ) and all(
+            0 < job.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get(
+                "activeDeadlineSeconds", 0
+            ) <= 1800 for job in jobs.values()
+        ),
+        "missed_schedules_bounded": all(
+            0 < job.get("spec", {}).get("startingDeadlineSeconds", 0) <= 300
+            and job.get("spec", {}).get("timeZone") == "Etc/UTC"
+            for job in jobs.values()
         ),
         "retrieval_command_compares_baseline": _command_contains(
             retrieval,
@@ -161,7 +171,12 @@ def _uses_pvc_report_path(job: dict[str, Any]) -> bool:
         volume.get("name") == "corpus-artifacts"
         and volume.get("persistentVolumeClaim", {}).get("claimName") == "corpus-artifacts"
         for volume in volumes
-    ) and any(mount.get("name") == "corpus-artifacts" for mount in mounts)
+    ) and any(
+        mount.get("name") == "corpus-artifacts"
+        and mount.get("mountPath") == "/var/lib/idea-validator"
+        and not mount.get("readOnly", False)
+        for mount in mounts
+    )
 
 
 def _pod_restart_policy(job: dict[str, Any]) -> str | None:

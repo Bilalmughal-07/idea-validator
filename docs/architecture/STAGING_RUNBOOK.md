@@ -1,0 +1,106 @@
+# Staging architecture and acceptance
+
+Issue #113 covers the staging corrections after acceptance PR #112. M5 is the
+`tool-gateway` deployment. Collection, gateway and every other application use
+internal services and cannot access public hosts directly.
+
+## Separate policy-enforcing cluster
+
+Install kind from its official release and verify the published executable checksum.
+Run from the repository root:
+
+```powershell
+python -m scripts.bootstrap_policy_cluster --name idea-validator-staging --kubeconfig .staging-state/staging-kubeconfig
+$env:KUBECONFIG = (Resolve-Path .staging-state/staging-kubeconfig).Path
+```
+
+The bootstrap uses `deploy/kind-calico.yaml`: Kubernetes 1.35.0 is pinned by digest,
+kindnet is disabled, and Calico 3.33.1 is installed using its manifest installation.
+It refuses an existing cluster or kubeconfig. It never deletes or reconfigures the
+Docker Desktop cluster. On a partial failure, inspect the new cluster and complete
+the failed installation step explicitly; do not remove healthy user workloads.
+
+Sources: [kind release image digest](https://github.com/kubernetes-sigs/kind/releases/tag/v0.31.0),
+[Calico installation](https://docs.tigera.io/calico/latest/getting-started/kubernetes/kind).
+
+Provision the `idea-validator` namespace and the `idea-validator-secrets` Secret
+through the administrator's credential workflow before deployment. The renderer
+excludes the placeholder Secret in `k8s/config.yaml`. Supply registry pull credentials
+through a namespace ServiceAccount/imagePullSecrets when the registry is private.
+Provision metrics-server with a certificate configuration appropriate for the cluster
+before the HPA gate. These credentials must never enter Git or public evidence.
+
+## Jenkins controller and Linux agent
+
+Configure a Pipeline from SCM using this repository, the reviewed integration/release
+branch, and the root `Jenkinsfile`. Use a Linux agent with Python dependencies from
+`requirements-dev.txt`, Node/npm, Docker, kubectl and Trivy installed. An SCM polling
+trigger handles a controller that GitHub cannot reach; the daily timer runs evaluation.
+
+Configure `idea-validator-registry` as a Jenkins username/password credential. Bind
+the staging kubeconfig as a Jenkins Secret File and expose its path as `KUBECONFIG`.
+Set `IV_STAGING_CONTEXT` explicitly and `IV_STAGING_SMOKE_NICHE` to a niche represented
+by the real corpus. The kubeconfig must support noninteractive access from the agent;
+a Windows-only credential helper cannot run inside a Linux agent.
+
+Pipeline parameters:
+
+| Parameter | Purpose |
+|---|---|
+| `REGISTRY` | Actual registry host/repository prefix; never the example.invalid default |
+| `PUSH_IMAGES=true` | Publish scanned images tagged with the full commit SHA |
+| `DEPLOY_ENV=staging` | Deploy exclusively to `IV_STAGING_CONTEXT` |
+| `CORPUS_SNAPSHOT` | Agent-local audited public JSONL with its adjacent `.manifest.json` |
+| `RUN_EVALUATION=true` | Exercise nightly checks manually; timer builds also run them |
+| `EXERCISE_ROLLBACK=true` | Reject a bad gateway image and restore the captured revision |
+| `OBSERVE_HPA=true` | Generate bounded internal load, observe real replica growth, clean up |
+| `FAILURE_MODE` | `none`, or separate controlled `scan`, `deploy`, `smoke` failure runs |
+
+The corpus is not committed. Mount or securely transfer the retained public snapshot
+to the agent. Evaluation fails if it is absent or below the baseline. A clean staging
+PVC is seeded from the audited snapshot; an existing corpus is preserved and audited.
+The seeded data must also support the configured smoke niche.
+
+## Promotion and recovery
+
+Validation and nightly evaluation precede image publication and cluster mutation.
+Scan JSON reports are retained in `ci-artifacts`. A failed scan stops publication.
+The renderer generates all application deployments and both schedules using full-SHA
+registry tags. M5 uses the collection implementation image with its separate tool API.
+
+Before application mutation, the deployer captures deployment revisions and original
+CronJob specs in `.staging-state/<build>.json`, then suspends existing schedules.
+Active scheduled jobs must finish before promotion. The journal can include private
+configuration and is mode 0600 on Linux; it is ignored by Git and excluded from Jenkins
+artifact uploads. Do not publish it.
+
+Application rollout, functional smoke, M5 network policy and subsequent runtime gates
+must pass before the final schedule activation stage. Recovery restores prior revisions,
+removes only newly introduced application deployments and restores prior CronJob specs.
+Repeated successful recovery is a no-op; another cluster's journal is rejected.
+Every recovery target is attempted and any failure leaves the build failed.
+PVCs, database data, forward-only migrations and platform resources are preserved;
+database schema changes must stay backward compatible with the previous application.
+
+## Acceptance commands
+
+```powershell
+python scripts/verify_network_policy.py --context kind-idea-validator-staging --output ci-artifacts/network-policy-live.json
+python scripts/verify_cluster.py --context kind-idea-validator-staging
+python scripts/verify_rollout_policy.py --live --context kind-idea-validator-staging --exercise-rollback --output ci-artifacts/rollback-live.json
+python scripts/verify_rollout_policy.py --live --context kind-idea-validator-staging --observe-hpa --load-hpa --require-hpa-scale-out --hpa-observation-seconds 180 --output ci-artifacts/hpa-live.json
+```
+
+M5 must reach public HTTPS. Collection and gateway must time out or reject public
+connections while DNS/internal retrieval stay available. A command error, DNS failure,
+missing deployment, unavailable metric or a desired replica count alone cannot prove
+acceptance. Record output and screenshot evidence from the actual run.
+
+Both CronJobs have UTC schedules, bounded missed-start deadlines, retry limits,
+execution deadlines, a shared PVC and retained failure history. Retrieval evaluates
+the PVC-backed corpus with `--input`. One-off Jobs prove command execution; capture
+an automatically scheduled Job and a Jenkins timer build separately for final evidence.
+
+Record one passing Jenkins run and controlled failing scan/deploy/smoke runs, registry
+digests, rollout revisions, rollback recovery, network probes and scheduled reports.
+Local evidence does not establish a hosted Jenkins or registry run.

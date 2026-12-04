@@ -11,7 +11,10 @@ from typing import Any
 import yaml  # type: ignore[import-untyped]
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVICES = ("gateway", "profile", "collection", "retrieval", "guardrails", "agents")
+SERVICES = (
+    "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
+    "orchestration", "scoring", "verdict", "agentops",
+)
 PINNED_BASE = re.compile(r"^FROM\s+\S+@sha256:[0-9a-f]{64}(?:\s+AS\s+\S+)?$", re.MULTILINE)
 
 
@@ -29,7 +32,7 @@ def verify_docker(
     dockerfiles = {service: root / "services" / service / "Dockerfile" for service in SERVICES}
 
     checks: dict[str, bool] = {
-        "six_dockerfiles": all(path.is_file() for path in dockerfiles.values()),
+        "all_application_dockerfiles": all(path.is_file() for path in dockerfiles.values()),
         "dockerignore_present": (root / ".dockerignore").is_file(),
         "requirements_pinned": _requirements_are_pinned(root / "requirements.txt"),
         "workflow_uses_commit_sha_tags": (

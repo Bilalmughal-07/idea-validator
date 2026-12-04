@@ -7,6 +7,7 @@ import json
 import subprocess
 import time
 from collections.abc import Iterable, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -88,19 +89,22 @@ def verify_rollout_policy(documents: Iterable[dict[str, Any]]) -> dict[str, Any]
 def verify_live_rollout(
     *,
     namespace: str = "idea-validator",
+    context: str | None = None,
     exercise_rollback: bool = False,
     observe_hpa: bool = False,
+    load_hpa: bool = False,
     observation_seconds: int = 30,
     require_scale_out: bool = False,
     timeout_seconds: int = 180,
 ) -> dict[str, Any]:
     """Check HPA/rollout state and optionally exercise a controlled rollback."""
 
-    hpa = _run_kubectl(
+    run = partial(_run_kubectl, context=context)
+    hpa = run(
         ["-n", namespace, "get", "hpa", "gateway", "-o", "json"],
         timeout_seconds=timeout_seconds,
     )
-    gateway = _run_kubectl(
+    gateway = run(
         [
             "-n",
             namespace,
@@ -117,19 +121,65 @@ def verify_live_rollout(
     }
     evidence: dict[str, Any] = {"hpa": hpa, "gateway_rollout": gateway}
     if observe_hpa:
-        observation = _observe_hpa(
-            namespace=namespace,
-            initial=hpa,
-            observation_seconds=observation_seconds,
-            timeout_seconds=timeout_seconds,
-        )
+        load_name = f"hpa-load-{uuid4().hex[:8]}" if load_hpa else None
+        try:
+            if load_name:
+                image = run(
+                    ["-n", namespace, "get", "deployment/gateway", "-o",
+                     "jsonpath={.spec.template.spec.containers[0].image}"],
+                    timeout_seconds=timeout_seconds,
+                )
+                if image["returncode"]:
+                    raise RuntimeError("Cannot identify the gateway image for load generation")
+                manifest = _load_job(load_name, namespace, image["output"], observation_seconds)
+                started = run(
+                    ["create", "-f", "-"], timeout_seconds=timeout_seconds,
+                    payload=json.dumps(manifest),
+                )
+                evidence["load_start"] = started
+                if started["returncode"]:
+                    raise RuntimeError("HPA load job did not start")
+            observation = _observe_hpa(
+                namespace=namespace, initial=hpa, observation_seconds=observation_seconds,
+                timeout_seconds=timeout_seconds, context=context,
+            )
+        except RuntimeError as exc:
+            observation = {"passed": False, "scale_out_observed": False, "error": str(exc)}
+        finally:
+            if load_name:
+                cleanup = run(
+                    ["-n", namespace, "delete", f"job/{load_name}",
+                     "--ignore-not-found=true", "--wait=true", "--timeout=30s"],
+                    timeout_seconds=45,
+                )
+                evidence["load_cleanup"] = cleanup
+                checks["hpa_load_cleanup"] = cleanup["returncode"] == 0
         evidence["hpa_observation"] = observation
         checks["hpa_observation_available"] = observation["passed"]
         if require_scale_out:
             checks["hpa_scale_out_observed"] = observation["scale_out_observed"]
     if exercise_rollback and gateway["returncode"] == 0:
+        original = run(
+            ["-n", namespace, "get", "deployment/gateway", "-o", "json"],
+            timeout_seconds=timeout_seconds,
+        )
+        revision = None
+        try:
+            revision = json.loads(original["output"])["metadata"]["annotations"][
+                "deployment.kubernetes.io/revision"
+            ]
+        except (ValueError, KeyError, TypeError):
+            pass
+        if original["returncode"] or not isinstance(revision, str) or not revision.isdecimal():
+            return {
+                "mode": "live", "context": context, "namespace": namespace,
+                "live_metrics_server_verified": checks["hpa_status_available"],
+                "live_rollout_rollback_verified": False,
+                "checks": {**checks, "original_revision_captured": False},
+                "evidence": evidence, "passed": False,
+            }
         bad_image = f"idea-validator-gateway:rollback-probe-{uuid4().hex[:8]}"
-        set_bad = _run_kubectl(
+        set_bad = run(
             [
                 "-n",
                 namespace,
@@ -140,7 +190,7 @@ def verify_live_rollout(
             ],
             timeout_seconds=timeout_seconds,
         )
-        failed_rollout = _run_kubectl(
+        failed_rollout = run(
             [
                 "-n",
                 namespace,
@@ -153,11 +203,13 @@ def verify_live_rollout(
             ],
             timeout_seconds=timeout_seconds,
         )
-        rollback = _run_kubectl(
-            ["-n", namespace, "rollout", "undo", "deployment/gateway"],
+        rollback = run(
+            ["-n", namespace, "rollout", "undo", "deployment/gateway", f"--to-revision={revision}"],
             timeout_seconds=timeout_seconds,
-        )
-        recovered = _run_kubectl(
+        ) if set_bad["returncode"] == 0 else {
+            "returncode": 1, "output": "No successful mutation; rollback not performed",
+        }
+        recovered = run(
             [
                 "-n",
                 namespace,
@@ -168,23 +220,13 @@ def verify_live_rollout(
             ],
             timeout_seconds=timeout_seconds,
         )
-        smoke = _run_kubectl(
+        smoke = run(
             [
                 "-n",
                 namespace,
-                "run",
-                f"rollout-smoke-{uuid4().hex[:8]}",
-                "--rm",
-                "--attach",
-                "--restart=Never",
-                "--image=curlimages/curl:8.11.1",
-                "--command",
-                "--",
-                "curl",
-                "-fsS",
-                "--max-time",
-                "10",
-                "http://gateway:8000/health",
+                "exec", "deployment/gateway", "--", "python", "-c",
+                'import urllib.request; urllib.request.urlopen("http://gateway:8000/health", '
+                'timeout=10).read()',
             ],
             timeout_seconds=timeout_seconds,
         )
@@ -200,6 +242,7 @@ def verify_live_rollout(
         evidence.update(
             {
                 "bad_image": bad_image,
+                "original_revision": revision,
                 "set_bad_image": set_bad,
                 "failed_rollout": failed_rollout,
                 "rollback": rollback,
@@ -209,6 +252,7 @@ def verify_live_rollout(
         )
     return {
         "mode": "live",
+        "context": context,
         "namespace": namespace,
         "exercise_rollback": exercise_rollback,
         "observe_hpa": observe_hpa,
@@ -230,12 +274,49 @@ def verify_live_rollout(
     }
 
 
+def _load_job(name: str, namespace: str, image: str, seconds: int) -> dict[str, Any]:
+    code = """
+import time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.request import ProxyHandler, build_opener
+deadline = time.monotonic() + DURATION
+def worker(_):
+    opener = build_opener(ProxyHandler({}))
+    while time.monotonic() < deadline:
+        try:
+            with opener.open('http://gateway:8000/health', timeout=2) as response:
+                response.read()
+        except OSError:
+            pass
+with ThreadPoolExecutor(max_workers=32) as pool:
+    list(pool.map(worker, range(32)))
+""".replace("DURATION", str(seconds + 15))
+    return {
+        "apiVersion": "batch/v1", "kind": "Job",
+        "metadata": {"name": name, "namespace": namespace},
+        "spec": {
+            "activeDeadlineSeconds": seconds + 60, "backoffLimit": 0,
+            "ttlSecondsAfterFinished": 300,
+            "template": {"metadata": {"labels": {"app": "hpa-load"}}, "spec": {
+                "restartPolicy": "Never", "automountServiceAccountToken": False,
+                "securityContext": {"runAsNonRoot": True, "runAsUser": 1000},
+                "containers": [{
+                    "name": "load", "image": image, "command": ["python", "-c", code],
+                    "resources": {"requests": {"cpu": "100m", "memory": "64Mi"},
+                                  "limits": {"cpu": "1000m", "memory": "128Mi"}},
+                }],
+            }},
+        },
+    }
+
+
 def _observe_hpa(
     *,
     namespace: str,
     initial: dict[str, Any],
     observation_seconds: int,
     timeout_seconds: int,
+    context: str | None = None,
 ) -> dict[str, Any]:
     """Poll HPA status for bounded evidence without mutating the workload."""
 
@@ -247,6 +328,7 @@ def _observe_hpa(
         result = _run_kubectl(
             ["-n", namespace, "get", "hpa", "gateway", "-o", "json"],
             timeout_seconds=timeout_seconds,
+            context=context,
         )
         snapshot = _hpa_snapshot(result)
         if snapshot:
@@ -256,7 +338,6 @@ def _observe_hpa(
         isinstance(baseline, int)
         and any(
             sample.get("current_replicas", 0) > baseline
-            or sample.get("desired_replicas", 0) > baseline
             for sample in samples
         )
     )
@@ -305,21 +386,30 @@ def _hpa_status_available(result: dict[str, Any]) -> bool:
     except json.JSONDecodeError:
         return False
     status = body.get("status", {})
-    return isinstance(status.get("currentReplicas"), int) and isinstance(
-        status.get("desiredReplicas"), int
+    snapshot = _hpa_snapshot(result)
+    return bool(
+        snapshot and isinstance(snapshot.get("cpu_utilization_percent"), int)
+        and any(
+            condition.get("type") == "ScalingActive" and condition.get("status") == "True"
+            for condition in status.get("conditions", [])
+        )
     )
 
 
-def _run_kubectl(arguments: Sequence[str], *, timeout_seconds: int) -> dict[str, Any]:
+def _run_kubectl(
+    arguments: Sequence[str], *, timeout_seconds: int, context: str | None = None,
+    payload: str | None = None,
+) -> dict[str, Any]:
     try:
         result = subprocess.run(
-            ["kubectl", *arguments],
+            ["kubectl", *(["--context", context] if context else []), *arguments],
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
             check=False,
+            input=payload,
         )
-    except FileNotFoundError as exc:
+    except OSError as exc:
         return {"returncode": 127, "output": str(exc)}
     except subprocess.TimeoutExpired as exc:
         return {"returncode": 124, "output": str(exc)}
@@ -416,17 +506,30 @@ def main() -> int:
         help="fail unless the observed window contains a scale-out event",
     )
     parser.add_argument("--namespace", default="idea-validator")
+    parser.add_argument("--context")
+    parser.add_argument(
+        "--load-hpa", action="store_true", help="generate bounded internal HTTP load",
+    )
     args = parser.parse_args()
+    if args.hpa_observation_seconds < 1 or args.hpa_observation_seconds > 600:
+        parser.error("HPA observation must be between 1 and 600 seconds")
+    if args.load_hpa and not (args.live and args.observe_hpa):
+        parser.error("--load-hpa requires --live --observe-hpa")
     report = verify_rollout_policy(load_manifests(args.manifest_dir))
     if args.live:
         live = verify_live_rollout(
             namespace=args.namespace,
+            context=args.context,
             exercise_rollback=args.exercise_rollback,
             observe_hpa=args.observe_hpa,
+            load_hpa=args.load_hpa,
             observation_seconds=args.hpa_observation_seconds,
             require_scale_out=args.require_hpa_scale_out,
         )
         report["live"] = live
+        report["mode"] = "live"
+        report["live_metrics_server_verified"] = live["live_metrics_server_verified"]
+        report["live_rollout_rollback_verified"] = live["live_rollout_rollback_verified"]
         report["passed"] = report["passed"] and live["passed"]
     payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)

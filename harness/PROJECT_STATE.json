@@ -128,7 +128,21 @@
       "screenshots and human contribution confirmation"
     ]
   },
-  "last_verified": "2026-12-04",
+  "architecture_remediation_2026_12_05": {
+    "issue": 113,
+    "branch": "fix/bilal/staging-architecture",
+    "dependency_pr": 112,
+    "status": "Implementation and local verification in progress",
+    "scope": [
+      "Explicit staging contexts and real-workload M5 network probes",
+      "Deployment inventory, HPA metrics and bounded load verification",
+      "Persistent application and CronJob recovery journal",
+      "Pre-promotion nightly evaluation and deferred schedule activation",
+      "Independent kind/Calico cluster bootstrap and execution runbook"
+    ],
+    "runtime": "Isolated kind cluster created; Calico manifest rollout available; application tests pending"
+  },
+  "last_verified": "2026-12-05",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "BILAL-02 local Actions remediation: workflow cancellation for superseded runs, manual recovery dispatch, and pip dependency caching; hosted verification remains blocked by exhausted included minutes",
