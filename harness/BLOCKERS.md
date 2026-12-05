@@ -6,6 +6,10 @@
   and strict configured checks. All three hosted workflows passed at b9477c7.
   Earlier private-plan and quota blockers below are historical.
 - Resolved locally: all ten application images passed configured Trivy scanning.
+- Resolved locally: Calico M5-only denial, complete live inventory, smoke, rollback,
+  automatic PVC-backed retrieval and HPA scale-out all have current evidence. The
+  disposable kind HPA run uses `--kubelet-insecure-tls`; hosted staging still needs
+  a trusted kubelet CA.
 - Pending: hosted Jenkins controller/agent and registry credential setup. A stopped
   local linter on localhost:18502 does not establish hosted delivery. See
   `docs/architecture/STAGING_RUNBOOK.md` for where to find or create those settings.

@@ -22,6 +22,17 @@
   `kind-idea-validator-architecture`. An isolated loopback relay container maps
   127.0.0.1:18443 to that cluster's API with normal TLS validation. Do not change
   or stop the separate pre-existing `iv-m5-check-control-plane` cluster.
+- After Docker resources were raised to 8 GB/4 CPUs, the isolated cluster completed
+  the live acceptance path. Calico M5-only egress passed; all required workloads,
+  storage, services, policies and CronJobs passed inventory; smoke passed; controlled
+  rollback rejected a bad gateway image, undid it and passed smoke. A scheduled
+  retrieval Job completed with `succeeded=1`, 20/20 and `quality_gate=True`; its
+  original suspended schedule was restored. HPA metrics and bounded load observed
+  replicas 2 -> 3 -> 4 -> 5, and the load Job was cleaned up.
+- Metrics-server was installed from the official v0.9.1 manifest. Because kind's
+  kubelet certificate is signed by an unavailable node-specific CA, the disposable
+  cluster used `--kubelet-insecure-tls` after hostname verification also failed.
+  This is explicitly local evidence; hosted staging must use a trusted kubelet CA.
 - A stopped local Jenkins linter maps 127.0.0.1:18502 to port 8080; this is not
   evidence of a delivery controller. The user does not know an existing hosted
   Jenkins/registry setup. The runbook now explains where to find/create settings;

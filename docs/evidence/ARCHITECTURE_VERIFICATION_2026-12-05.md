@@ -56,9 +56,31 @@ The next deployment failed on API/TLS connectivity before mutation. Docker then
 returned HTTP 500 to read-only inspection commands. The engine failure's underlying
 cause is not established; no network-denial result was inferred from this outage.
 
-Current Calico workload policy, complete staging inventory, automatic CronJob
-execution, current HPA and hosted Jenkins promotion/rollback remain pending. Prior
-December 4 evidence is retained separately and is not represented as this run.
+The live Calico policy gate passed: collection and gateway public HTTPS timed out,
+while tool-gateway received HTTP 200; DNS and internal service access passed for all
+three probes. The live inventory gate passed with all 12 Deployments, PostgreSQL,
+Redis, PVC, Services, HPA, NetworkPolicies and CronJobs healthy. Gateway smoke passed.
+
+The controlled bad-rollout exercise rejected an unavailable gateway image, completed
+`kubectl rollout undo`, restored the gateway and passed post-rollback smoke. A later
+HPA run observed actual replica growth 2 -> 3 -> 4 -> 5 under bounded internal load;
+25 samples were captured and the temporary load Job was deleted. Evidence is in
+`network-policy-calico-2026-12-05.json`, `rollout-calico-2026-12-05.json` and
+`hpa-calico-2026-12-05.json`.
+The rollback report's top-level `passed` field is false because its later rerun saw
+the metrics cache temporarily empty; its rollback-specific checks are true. The
+separate HPA report passed all metric and scale-out checks.
+
+The retrieval CronJob was temporarily scheduled every minute in this isolated cluster.
+Job `retrieval-evaluation-29941092` completed with `succeeded=1`, logged 20/20 and
+`quality_gate=True` against the PVC corpus, and its original `47 */6 * * *` suspended
+configuration was restored. Evidence is in `retrieval-scheduled-job-2026-12-05.json`.
+
+Metrics-server required the disposable kind compatibility flag
+`--kubelet-insecure-tls` because the kind node's kubelet certificate is signed by a
+node-specific CA unavailable to the pod. This is local test-cluster configuration;
+hosted staging must mount and use a trusted kubelet CA. Prior December 4 evidence is
+retained separately and is not represented as this run.
 
 ## Jenkins and registry
 

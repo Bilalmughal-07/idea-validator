@@ -141,7 +141,7 @@
       "Pre-promotion nightly evaluation and deferred schedule activation",
       "Independent kind/Calico cluster bootstrap and execution runbook"
     ],
-    "runtime": "Calico installed in a separate kind cluster. All ten application images built and passed configured HIGH/CRITICAL vulnerability and secret scans. Deployment was interrupted by Docker restarts; journal recovery succeeded after reconnect. A subsequent attempt failed before mutation on a TLS/API timeout. Workload policy, scheduled execution and hosted delivery remain unverified.",
+    "runtime": "Calico live policy, complete inventory, smoke, rollback, automatic PVC-backed retrieval and HPA scale-out passed in the separate kind cluster. All ten application images passed configured HIGH/CRITICAL vulnerability and secret scans. HPA used kind-only --kubelet-insecure-tls because the node CA is not exposed to metrics-server; hosted staging must use a trusted kubelet CA. Hosted Jenkins/registry remains unverified.",
     "checks": {
       "python_tests": 175,
       "latest_platform_tests": 32,
