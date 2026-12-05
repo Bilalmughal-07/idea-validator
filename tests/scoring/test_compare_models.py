@@ -52,3 +52,12 @@ def test_model_comparison_rejects_inconsistent_expected_labels() -> None:
 
     assert report["comparison_complete"] is False
     assert report["inconsistent_cases"] == ["case-1"]
+
+
+def test_model_comparison_does_not_count_empty_citations() -> None:
+    base = _row("base", 2)
+    base["predicted_evidence_ids"] = []
+
+    report = compare([base, _row("fine_tuned", 2), _row("hosted", 3)])
+
+    assert report["metrics"]["base"]["real_evidence_id_rate"] == 0.0

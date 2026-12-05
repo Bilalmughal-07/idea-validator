@@ -8,10 +8,11 @@
 - M13 now exposes replay outputs from persisted traces. EVAL-001 adds a reviewer-metadata-gated
   verdict confusion matrix and false-GO report. EVAL-002 adds deterministic timeout, budget and
   drift checks for scheduled evaluation.
-- Focused tests pass (37), Ruff passes, and the behavior evaluator passed. A CUDA-backed TinyLlama
-  base-model run executed all 60 held-out dimension cases and wrote raw predictions to the local
-  acceptance workspace. The base output is not a trained artifact and still needs parsed, human-
-  checked labels plus paired fine-tuned and hosted rows before comparison can be accepted.
+- Focused tests pass (37), Ruff passes, and the behavior evaluator passed. Bilal verified all 60
+  held-out records; the audit reports 10 checks per dimension and `ready_for_training=true`. A
+  CUDA-backed QLoRA run completed 720 steps and wrote a real adapter plus manifest. Base and
+  fine-tuned predictions were executed for all 60 held-out cases; hosted rows and the final
+  three-model comparison remain pending because no hosted scorer endpoint is configured.
 
 ## Hanan M10 implementation, 2026-12-05
 
@@ -22,8 +23,8 @@
   LoRA/QLoRA model adapter with one invalid-output retry, hosted-scorer fallback, deterministic
   baseline fallback, and `services/scoring/Dockerfile.ml`.
 - Focused M10 tests pass (19), the full regression suite passes (176), Ruff passes, and
-  documentation verification passes. The guarded training command remains correctly blocked until
-  the real dataset contains 60 explicit hand checks; no trained model artifact is claimed yet.
+  documentation verification passes. The QLoRA manifest records CUDA, a 1,100,048,384-parameter
+  base model, rank 16, learning rate 2e-4, three epochs, batch size 1 and validation loss.
 
 ## Acceptance remediation, 2026-12-04
 

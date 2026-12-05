@@ -84,7 +84,8 @@ def compare(rows: list[dict[str, Any]]) -> dict[str, Any]:
             for row in valid
         ]
         citation_correct = sum(
-            set(str(value) for value in row["predicted_evidence_ids"])
+            bool(row["predicted_evidence_ids"])
+            and set(str(value) for value in row["predicted_evidence_ids"])
             <= set(str(value) for value in row["expected_evidence_ids"])
             for row in model_rows
         )
