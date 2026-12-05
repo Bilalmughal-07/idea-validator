@@ -8,8 +8,10 @@
 - M13 now exposes replay outputs from persisted traces. EVAL-001 adds a reviewer-metadata-gated
   verdict confusion matrix and false-GO report. EVAL-002 adds deterministic timeout, budget and
   drift checks for scheduled evaluation.
-- Focused tests pass (37), Ruff passes, and the behavior evaluator passed. Human labels, trained
-  artifacts, comparison rows, live UI evidence and scheduled hosted evidence remain unclaimed.
+- Focused tests pass (37), Ruff passes, and the behavior evaluator passed. A CUDA-backed TinyLlama
+  base-model run executed all 60 held-out dimension cases and wrote raw predictions to the local
+  acceptance workspace. The base output is not a trained artifact and still needs parsed, human-
+  checked labels plus paired fine-tuned and hosted rows before comparison can be accepted.
 
 ## Hanan M10 implementation, 2026-12-05
 
@@ -19,9 +21,9 @@
 - M10-002 now includes a guarded `scripts.train_lora` command, optional ML dependencies, a local
   LoRA/QLoRA model adapter with one invalid-output retry, hosted-scorer fallback, deterministic
   baseline fallback, and `services/scoring/Dockerfile.ml`.
-- Focused M10 tests pass (18), the full regression suite passes (169), Ruff passes, and
-  documentation verification passes. No human labels, GPU run or trained model artifact is claimed
-  until executed and recorded.
+- Focused M10 tests pass (19), the full regression suite passes (176), Ruff passes, and
+  documentation verification passes. The guarded training command remains correctly blocked until
+  the real dataset contains 60 explicit hand checks; no trained model artifact is claimed yet.
 
 ## Acceptance remediation, 2026-12-04
 

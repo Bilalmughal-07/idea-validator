@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from schemas import DimensionName
+from schemas import DimensionName, DimensionScore
 
 from .scorer import ScoringRequest, ScoringResponse
 
@@ -116,16 +116,42 @@ class LocalFineTunedBackend:
             from peft import PeftModel
 
             model = PeftModel.from_pretrained(model, str(path))
-        self._model = model.eval()
+        self._model = model.eval()  # type: ignore[no-untyped-call]
         self._max_new_tokens = max_new_tokens
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
-        prompt = build_prompt(request)
+        scores: list[DimensionScore] = []
+        for dimension in DimensionName:
+            if request.evidence:
+                scores.append(self._dimension_score(request, dimension))
+        return ScoringResponse(
+            idea_id=request.idea_id, run_id=request.run_id, scores=scores,
+            abstained_dimensions=[] if scores else list(DimensionName),
+            abstention_reason=None if scores else "No citable evidence supplied.",
+            rubric_versions={"m10-lora": request.rubric_version}, backend=self.name,
+        )
+
+    def _dimension_score(self, request: ScoringRequest, dimension: DimensionName) -> DimensionScore:
+        ids = [item.evidence_id for item in request.evidence]
+        payload = {
+            "idea": request.idea, "dimension": dimension.value,
+            "evidence": "\n".join(item.quote for item in request.evidence), "evidence_ids": ids,
+        }
+        prompt = (
+            "<|user|>Return JSON only. Score the requested dimension from 0 to 5 and cite only "
+            "the supplied evidence IDs.\n"
+            f"{json.dumps(payload, sort_keys=True)}\n<|assistant|>"
+        )
         last_error: Exception | None = None
         for _attempt in range(2):
             try:
                 raw = self._generate(prompt)
-                return parse_model_output(raw, request)
+                fields = _extract_json(raw)
+                fields.update(rubric_version=request.rubric_version, model=self.name)
+                score = DimensionScore.model_validate(fields)
+                if score.dimension != dimension or not set(ids).issuperset(score.evidence_ids):
+                    raise LocalScorerError("unexpected dimension or evidence ID")
+                return score
             except (LocalScorerError, ValueError, RuntimeError) as exc:
                 last_error = exc
         raise LocalScorerError(
@@ -144,7 +170,7 @@ class LocalFineTunedBackend:
                 pad_token_id=self._tokenizer.pad_token_id,
             )
         prompt_length = inputs["input_ids"].shape[1]
-        return self._tokenizer.decode(output[0][prompt_length:], skip_special_tokens=True)
+        return str(self._tokenizer.decode(output[0][prompt_length:], skip_special_tokens=True))
 
 
 __all__ = [

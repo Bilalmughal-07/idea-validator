@@ -2,8 +2,14 @@ import json
 
 import pytest
 
+from schemas import DimensionName
 from services.scoring.src.backends import BaselineBackend
-from services.scoring.src.local_model import LocalScorerError, build_prompt, parse_model_output
+from services.scoring.src.local_model import (
+    LocalFineTunedBackend,
+    LocalScorerError,
+    build_prompt,
+    parse_model_output,
+)
 from services.scoring.src.scorer import ScoringRequest
 from tests.scoring.test_scorer import evidence, profile
 
@@ -45,3 +51,22 @@ def test_local_model_prompt_contains_only_request_evidence() -> None:
     assert "Return JSON only" in prompt
     for item in current.evidence:
         assert item.evidence_id in prompt
+
+
+def test_local_model_assembles_one_dimension_generation_per_dimension() -> None:
+    current = request()
+    backend = object.__new__(LocalFineTunedBackend)
+    backend._generate = lambda prompt: json.dumps(
+        {
+            "dimension": prompt.split('"dimension": "', 1)[1].split('"', 1)[0],
+            "score": 3,
+            "confidence": 0.7,
+            "evidence_ids": [current.evidence[0].evidence_id],
+            "reason": "The supplied evidence supports this dimension.",
+        }
+    )
+
+    result = backend.score(current)
+
+    assert [score.dimension for score in result.scores] == list(DimensionName)
+    assert result.abstained_dimensions == []

@@ -31,3 +31,24 @@ def test_model_comparison_reports_required_metrics_and_non_help_case() -> None:
     assert report["comparison_complete"] is True
     assert report["metrics"]["hosted"]["mae"] == 0.0
     assert report["non_help_example"]["fine_tuning_helped"] is False
+
+
+def test_model_comparison_rejects_unpaired_cases() -> None:
+    report = compare([_row("base", 2), _row("fine_tuned", 2), _row("hosted", 3)])
+
+    assert report["comparison_complete"] is True
+
+    report = compare([_row("base", 2), _row("fine_tuned", 2)])
+
+    assert report["comparison_complete"] is False
+    assert report["incomplete_cases"] == ["case-1"]
+
+
+def test_model_comparison_rejects_inconsistent_expected_labels() -> None:
+    hosted = _row("hosted", 3)
+    hosted["expected_score"] = 4
+
+    report = compare([_row("base", 2), _row("fine_tuned", 2), hosted])
+
+    assert report["comparison_complete"] is False
+    assert report["inconsistent_cases"] == ["case-1"]
