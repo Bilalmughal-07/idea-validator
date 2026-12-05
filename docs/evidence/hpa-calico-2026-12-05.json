@@ -1,0 +1,203 @@
+{
+  "checks": {
+    "application_deployments_complete": true,
+    "gateway_hpa_present": true,
+    "hpa_bounds_valid": true,
+    "hpa_cpu_target_valid": true,
+    "hpa_scale_behavior_bounded": true,
+    "probes_and_resources_complete": true,
+    "rolling_update_strategy_valid": true,
+    "selector_template_alignment": true
+  },
+  "deployment_names": [
+    "agentops",
+    "agents",
+    "collection",
+    "gateway",
+    "guardrails",
+    "orchestration",
+    "profile",
+    "redis",
+    "retrieval",
+    "scoring",
+    "tool-gateway",
+    "verdict"
+  ],
+  "hpa_names": [
+    "gateway"
+  ],
+  "live": {
+    "checks": {
+      "gateway_rollout_healthy": true,
+      "hpa_load_cleanup": true,
+      "hpa_observation_available": true,
+      "hpa_scale_out_observed": true,
+      "hpa_status_available": true
+    },
+    "context": "kind-idea-validator-architecture",
+    "evidence": {
+      "gateway_rollout": {
+        "output": "deployment \"gateway\" successfully rolled out",
+        "returncode": 0
+      },
+      "hpa": {
+        "output": "{\n    \"apiVersion\": \"autoscaling/v2\",\n    \"kind\": \"HorizontalPodAutoscaler\",\n    \"metadata\": {\n        \"annotations\": {\n            \"kubectl.kubernetes.io/last-applied-configuration\": \"{\\\"apiVersion\\\":\\\"autoscaling/v2\\\",\\\"kind\\\":\\\"HorizontalPodAutoscaler\\\",\\\"metadata\\\":{\\\"annotations\\\":{},\\\"name\\\":\\\"gateway\\\",\\\"namespace\\\":\\\"idea-validator\\\"},\\\"spec\\\":{\\\"behavior\\\":{\\\"scaleDown\\\":{\\\"policies\\\":[{\\\"periodSeconds\\\":60,\\\"type\\\":\\\"Percent\\\",\\\"value\\\":25}],\\\"stabilizationWindowSeconds\\\":300},\\\"scaleUp\\\":{\\\"policies\\\":[{\\\"periodSeconds\\\":60,\\\"type\\\":\\\"Percent\\\",\\\"value\\\":100}],\\\"stabilizationWindowSeconds\\\":0}},\\\"maxReplicas\\\":5,\\\"metrics\\\":[{\\\"resource\\\":{\\\"name\\\":\\\"cpu\\\",\\\"target\\\":{\\\"averageUtilization\\\":70,\\\"type\\\":\\\"Utilization\\\"}},\\\"type\\\":\\\"Resource\\\"}],\\\"minReplicas\\\":2,\\\"scaleTargetRef\\\":{\\\"apiVersion\\\":\\\"apps/v1\\\",\\\"kind\\\":\\\"Deployment\\\",\\\"name\\\":\\\"gateway\\\"}}}\\n\"\n        },\n        \"creationTimestamp\": \"2026-12-04T19:46:05Z\",\n        \"name\": \"gateway\",\n        \"namespace\": \"idea-validator\",\n        \"resourceVersion\": \"16404\",\n        \"uid\": \"f4971ab9-3b6a-4024-9546-8fda63f1c1bb\"\n    },\n    \"spec\": {\n        \"behavior\": {\n            \"scaleDown\": {\n                \"policies\": [\n                    {\n                        \"periodSeconds\": 60,\n                        \"type\": \"Percent\",\n                        \"value\": 25\n                    }\n                ],\n                \"selectPolicy\": \"Max\",\n                \"stabilizationWindowSeconds\": 300\n            },\n            \"scaleUp\": {\n                \"policies\": [\n                    {\n                        \"periodSeconds\": 60,\n                        \"type\": \"Percent\",\n                        \"value\": 100\n                    }\n                ],\n                \"selectPolicy\": \"Max\",\n                \"stabilizationWindowSeconds\": 0\n            }\n        },\n        \"maxReplicas\": 5,\n        \"metrics\": [\n            {\n                \"resource\": {\n                    \"name\": \"cpu\",\n                    \"target\": {\n                        \"averageUtilization\": 70,\n                        \"type\": \"Utilization\"\n                    }\n                },\n                \"type\": \"Resource\"\n            }\n        ],\n        \"minReplicas\": 2,\n        \"scaleTargetRef\": {\n            \"apiVersion\": \"apps/v1\",\n            \"kind\": \"Deployment\",\n            \"name\": \"gateway\"\n        }\n    },\n    \"status\": {\n        \"conditions\": [\n            {\n                \"lastTransitionTime\": \"2026-12-05T09:51:18Z\",\n                \"message\": \"recommended size matches current size\",\n                \"reason\": \"ReadyForNewScale\",\n                \"status\": \"True\",\n                \"type\": \"AbleToScale\"\n            },\n            {\n                \"lastTransitionTime\": \"2026-12-05T10:07:51Z\",\n                \"message\": \"the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)\",\n                \"reason\": \"ValidMetricFound\",\n                \"status\": \"True\",\n                \"type\": \"ScalingActive\"\n            },\n            {\n                \"lastTransitionTime\": \"2026-12-05T10:07:51Z\",\n                \"message\": \"the desired replica count is less than the minimum replica count\",\n                \"reason\": \"TooFewReplicas\",\n                \"status\": \"True\",\n                \"type\": \"ScalingLimited\"\n            }\n        ],\n        \"currentMetrics\": [\n            {\n                \"resource\": {\n                    \"current\": {\n                        \"averageUtilization\": 2,\n                        \"averageValue\": \"2m\"\n                    },\n                    \"name\": \"cpu\"\n                },\n                \"type\": \"Resource\"\n            }\n        ],\n        \"currentReplicas\": 2,\n        \"desiredReplicas\": 2\n    }\n}",
+        "returncode": 0
+      },
+      "hpa_observation": {
+        "observation_seconds": 180,
+        "passed": true,
+        "sample_count": 25,
+        "samples": [
+          {
+            "cpu_utilization_percent": 2,
+            "current_replicas": 2,
+            "desired_replicas": 2
+          },
+          {
+            "cpu_utilization_percent": 2,
+            "current_replicas": 2,
+            "desired_replicas": 2
+          },
+          {
+            "cpu_utilization_percent": 2,
+            "current_replicas": 2,
+            "desired_replicas": 2
+          },
+          {
+            "cpu_utilization_percent": 3,
+            "current_replicas": 2,
+            "desired_replicas": 2
+          },
+          {
+            "cpu_utilization_percent": 3,
+            "current_replicas": 2,
+            "desired_replicas": 2
+          },
+          {
+            "cpu_utilization_percent": 3,
+            "current_replicas": 2,
+            "desired_replicas": 2
+          },
+          {
+            "cpu_utilization_percent": 91,
+            "current_replicas": 2,
+            "desired_replicas": 3
+          },
+          {
+            "cpu_utilization_percent": 91,
+            "current_replicas": 2,
+            "desired_replicas": 3
+          },
+          {
+            "cpu_utilization_percent": 91,
+            "current_replicas": 2,
+            "desired_replicas": 3
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 435,
+            "current_replicas": 3,
+            "desired_replicas": 4
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          },
+          {
+            "cpu_utilization_percent": 190,
+            "current_replicas": 4,
+            "desired_replicas": 5
+          }
+        ],
+        "scale_out_observed": true
+      },
+      "load_cleanup": {
+        "output": "job.batch \"hpa-load-9228c62f\" deleted from idea-validator namespace",
+        "returncode": 0
+      },
+      "load_start": {
+        "output": "job.batch/hpa-load-9228c62f created",
+        "returncode": 0
+      }
+    },
+    "exercise_rollback": false,
+    "live_metrics_server_verified": true,
+    "live_rollout_rollback_verified": false,
+    "mode": "live",
+    "namespace": "idea-validator",
+    "observe_hpa": true,
+    "passed": true,
+    "require_scale_out": true
+  },
+  "live_metrics_server_verified": true,
+  "live_rollout_rollback_verified": false,
+  "missing_checks": [],
+  "mode": "live",
+  "passed": true
+}

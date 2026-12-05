@@ -3,6 +3,26 @@
 This log is updated for every meaningful AI-assisted contribution. It records what was requested,
 what the members changed, and why.
 
+On 2026-12-05, Codex implemented issue #113's platform architecture corrections on
+Bilal's branch: consistent staging contexts, M5-only workload probes, cluster inventory
+checks, HPA load/cleanup, deployment and CronJob recovery, nightly promotion gates,
+Calico bootstrap and an execution runbook. Codex ran the tests and runtime checks
+recorded in the architecture evidence; human review and hosted runs are tracked separately.
+
+The same session rebuilt and scanned all ten application images, fixed six earlier
+OpenSSL findings by refreshing OS packages, preserved before/after Trivy reports,
+and verified public-repository branch rules and hosted workflow results. Codex also
+documented Jenkins setup locations after the user reported no known URL or credential
+IDs. Docker/API failures prevented current staging acceptance; no human inspection,
+registry publication or successful hosted Jenkins execution is claimed.
+
+After the user applied the WSL2 resource limit, Codex resumed the isolated Calico
+cluster and verified M5-only public egress, complete inventory, smoke, rollback,
+automatic PVC-backed retrieval and HPA scale-out. The local HPA run used the
+disposable-kind `--kubelet-insecure-tls` compatibility option because the node CA
+was not available to metrics-server; hosted staging still requires trusted kubelet
+certificates. No hosted Jenkins or human review was fabricated.
+
 On 2026-12-02, Codex diagnosed and fixed the M6 hashed-vector collision found in a live browser
 check. Codex ran the API regression, retrieval gate, and before/after browser check. Member review
 is pending. The fix prevents an unrelated source from being counted as decision evidence.

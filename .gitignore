@@ -20,6 +20,9 @@ dist/
 # Local runtime data
 tmp/
 data/local/
+.staging-state/
+staging-release/
+ci-artifacts/
 traces/local/
 eval/results/local/
 *.sqlite3

@@ -153,7 +153,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4.2.2
       - name: Build service image
-        run: docker build --file services/${{ matrix.service }}/Dockerfile --tag idea-validator-${{ matrix.service }}:${{ github.sha }} .
+        run: docker build --build-arg SECURITY_REFRESH=${{ github.run_id }}-${{ github.run_attempt }} --file services/${{ matrix.service }}/Dockerfile --tag idea-validator-${{ matrix.service }}:${{ github.sha }} .
       - name: Scan service image
         uses: aquasecurity/trivy-action@v0.36.0
         with:

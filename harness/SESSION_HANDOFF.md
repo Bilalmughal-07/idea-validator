@@ -1,5 +1,60 @@
 # Session Handoff
 
+## Architecture remediation, 2026-12-05
+
+- Current work is draft PR #114, issue #113, branch `fix/bilal/staging-architecture`.
+  Dependency PR #112 is still open. At `b9477c7`, all three hosted workflows passed.
+  Full Python regression passed 175 tests; latest platform rerun passed 32, Ruff
+  and mypy passed. Follow-up edits require fresh hosted checks.
+- All ten rebuilt application images passed the configured Trivy HIGH/CRITICAL
+  vulnerability and secret scan. An earlier gateway scan found six fixable OpenSSL
+  findings; full before/after reports are retained. Dockerfiles refresh OS packages,
+  with per-build refresh keys in Jenkins and Actions to prevent stale package layers.
+- Effective GitHub rules for both main/dev are now verified: one approval, strict
+  required checks, PRs, deletion and force-push protection. The repo is public.
+  Historical private-plan and exhausted-minutes entries below are superseded.
+- Local runtime remains incomplete: Docker restarted during deployment/scanning.
+  Recovery using `.staging-state/architecture-secure-release.json` later succeeded,
+  deleting only applications introduced by that failed release and retaining PVCs.
+  The next deployment failed before mutation on a TLS/API timeout. No Calico
+  workload-denial, current automatic schedule or hosted delivery success is claimed.
+- Private kubeconfig is `.staging-state/architecture-kubeconfig`, context
+  `kind-idea-validator-architecture`. An isolated loopback relay container maps
+  127.0.0.1:18443 to that cluster's API with normal TLS validation. Do not change
+  or stop the separate pre-existing `iv-m5-check-control-plane` cluster.
+- After Docker resources were raised to 8 GB/4 CPUs, the isolated cluster completed
+  the live acceptance path. Calico M5-only egress passed; all required workloads,
+  storage, services, policies and CronJobs passed inventory; smoke passed; controlled
+  rollback rejected a bad gateway image, undid it and passed smoke. A scheduled
+  retrieval Job completed with `succeeded=1`, 20/20 and `quality_gate=True`; its
+  original suspended schedule was restored. HPA metrics and bounded load observed
+  replicas 2 -> 3 -> 4 -> 5, and the load Job was cleaned up.
+- Metrics-server was installed from the official v0.9.1 manifest. Because kind's
+  kubelet certificate is signed by an unavailable node-specific CA, the disposable
+  cluster used `--kubelet-insecure-tls` after hostname verification also failed.
+  This is explicitly local evidence; hosted staging must use a trusted kubelet CA.
+- A stopped local Jenkins linter maps 127.0.0.1:18502 to port 8080; this is not
+  evidence of a delivery controller. The user does not know an existing hosted
+  Jenkins/registry setup. The runbook now explains where to find/create settings;
+  proposed GHCR prefix is `ghcr.io/bilalmughal-07/idea-validator`. No registry
+  publication is claimed and no credentials were requested or exposed.
+
+- Issue #113 tracks `fix/bilal/staging-architecture`, based on PR #112's current
+  implementation. PR #112 remains open as of this session's API readback.
+- Implemented explicit Kubernetes context selection throughout Jenkins and runtime
+  verifiers, actual-workload M5-only probes, complete deployment inventory validation,
+  strict HPA metrics/replica evidence, bounded load generation and cleanup, and a
+  persistent deployment/CronJob recovery journal. Nightly evaluation blocks promotion;
+  schedules activate only after runtime gates. Scan reports are archived.
+- Added `deploy/kind-calico.yaml`, a safe separate-cluster bootstrap, and
+  `docs/architecture/STAGING_RUNBOOK.md`. The initial operator installation hit an
+  admission API mismatch; the supported manifest installation recovered and Calico's
+  node DaemonSet became available. Application enforcement tests remain unverified.
+- Initial regression passed 173 Python tests; the final rerun passed 175. Live
+  Jenkins/registry and automatic scheduling evidence remain pending; image scans
+  have now executed and passed. User-modified AGENTS.md and the
+  pre-existing rollout-policy evidence remain unstaged.
+
 ## Acceptance remediation, 2026-12-04
 
 - Current branch `devops/bilal/acceptance-evidence` is based on merged `dev` and contains a

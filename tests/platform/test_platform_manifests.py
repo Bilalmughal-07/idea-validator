@@ -55,6 +55,7 @@ def test_kubernetes_manifests_have_workload_probes_and_default_deny() -> None:
     for deployment in app_deployments:
         container = deployment["spec"]["template"]["spec"]["containers"][0]
         assert "readinessProbe" in container
+        assert container["startupProbe"]["httpGet"]["path"] == "/health"
         assert "livenessProbe" in container
         assert "resources" in container
         assert deployment["spec"]["strategy"]["type"] == "RollingUpdate"
@@ -79,7 +80,7 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "aquasecurity/trivy-action@v0.36.0" in workflow
     assert 'exit-code: "1"' in workflow
     assert "cron('H 2 * * *')" in jenkinsfile
-    assert "rollout undo deployment/${service}" in jenkinsfile
+    assert "--rollback --state" in jenkinsfile
     assert "python scripts/verify_network_policy.py --live" in jenkinsfile
     assert "python scripts/verify_cluster.py --namespace idea-validator" in jenkinsfile
     assert (
@@ -97,15 +98,19 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "actions/upload-artifact@v4.6.2" in workflow
     assert "git rev-parse --verify HEAD" in jenkinsfile
     assert "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
-    assert "${REGISTRY}/${image_service}:${IMAGE_TAG}" in jenkinsfile
+    assert (
+        'scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG"'
+        in jenkinsfile
+    )
     assert "DEPLOYMENTS" in jenkinsfile
     assert "tool-gateway" in jenkinsfile
     assert "name: 'FAILURE_MODE'" in jenkinsfile
     assert "Controlled scan failure: promotion must stop before registry push" in jenkinsfile
-    assert "Controlled deployment failure: staging promotion must roll back" in jenkinsfile
-    assert "Controlled smoke failure: staging promotion must roll back" in jenkinsfile
-    assert "rollout undo deployment/${service}" in jenkinsfile
-    assert "previous-revisions.tsv" in jenkinsfile
+    staging = (ROOT / "scripts" / "deploy_staging_release.py").read_text(encoding="utf-8")
+    assert "Controlled deployment failure: staging promotion must roll back" in staging
+    assert "Controlled smoke failure: staging promotion must roll back" in staging
+    assert '"rollout", "undo", resource' in staging
+    assert ".staging-state/$BUILD_NUMBER.json" in jenkinsfile
     assert "env.DEPLOYMENT_STARTED == 'true'" in jenkinsfile
 
 
@@ -200,7 +205,7 @@ def test_delivery_contract_requires_dev_ci_and_protection_scope(tmp_path: Path) 
     assert "main_and_dev_ruleset_scope" in report["missing_checks"]
 
 
-def test_network_policy_verifier_limits_wide_egress_to_collection() -> None:
+def test_network_policy_verifier_limits_wide_egress_to_m5() -> None:
     import scripts.verify_network_policy as network_policy
 
     report = network_policy.verify_network_policy(network_policy.load_policies())

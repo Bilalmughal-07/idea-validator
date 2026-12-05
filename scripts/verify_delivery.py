@@ -95,16 +95,16 @@ def verify_delivery(
         "jenkins_nightly": _stage_present(jenkinsfile, "Nightly evaluation")
         and "TimerTrigger" in jenkinsfile
         and "archiveArtifacts" in jenkinsfile,
-        "jenkins_rollback": "rollout undo deployment/${service}" in jenkinsfile,
+        "jenkins_rollback": '"rollout", "undo", resource' in staging
+        and '--rollback --state' in jenkinsfile,
         "jenkins_requires_commit_sha": (
             "git rev-parse --verify HEAD" in jenkinsfile
             and "Jenkins requires a full commit SHA" in jenkinsfile
         ),
         "jenkins_deploys_commit_sha_images": (
-            "kubectl -n idea-validator set image deployment/${service}" in jenkinsfile
-            and "${REGISTRY}/${image_service}:${IMAGE_TAG}" in jenkinsfile
-            and "DEPLOYMENTS" in jenkinsfile
-            and "tool-gateway" in jenkinsfile
+            'scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG"'
+            in jenkinsfile
+            and 'cluster.apply(release / "deployments.yaml")' in staging
         ),
         "jenkins_network_policy_live_probe": (
             "python scripts/verify_network_policy.py --live" in jenkinsfile
@@ -143,12 +143,12 @@ def verify_delivery(
             "stage('Push')",
         ),
         "jenkins_deploy_failure_rolls_back": (
-            "Controlled deployment failure: staging promotion must roll back" in jenkinsfile
-            and "rollout undo deployment/${service}" in jenkinsfile
+            "Controlled deployment failure: staging promotion must roll back" in staging
+            and "recover(cluster, state_path)" in staging
         ),
         "jenkins_smoke_failure_rolls_back": (
-            "Controlled smoke failure: staging promotion must roll back" in jenkinsfile
-            and "rollout undo deployment/${service}" in jenkinsfile
+            "Controlled smoke failure: staging promotion must roll back" in staging
+            and "recover(cluster, state_path)" in staging
         ),
         "jenkins_nightly_contract": (
             (
@@ -162,8 +162,29 @@ def verify_delivery(
         "jenkins_rollback_is_deployment_scoped": (
             "DEPLOYMENT_STARTED = 'false'" in jenkinsfile
             and "env.DEPLOYMENT_STARTED = 'true'" in jenkinsfile
-            and "previous-revisions.tsv" in jenkinsfile
+            and '".staging-state/$BUILD_NUMBER.json"' in jenkinsfile
             and "env.DEPLOYMENT_STARTED == 'true'" in jenkinsfile
+            and 'state.get("mutation_started")' in staging
+        ),
+        "jenkins_requires_explicit_context": (
+            '${IV_STAGING_CONTEXT:?Configure the explicit staging context}' in jenkinsfile
+            and 'kubectl apply -f k8s/' not in jenkinsfile
+            and '--live --context "$IV_STAGING_CONTEXT"' in jenkinsfile
+            and '--namespace idea-validator --context "$IV_STAGING_CONTEXT"' in jenkinsfile
+        ),
+        "jenkins_nightly_blocks_promotion": _ordered(
+            jenkinsfile, "stage('Nightly evaluation')", "stage('Build')"
+        ) and 'scripts.audit_corpus "$CORPUS_SNAPSHOT"' in jenkinsfile,
+        "jenkins_scan_reports_archived": '--output "ci-artifacts/trivy-${service}.json"'
+        in jenkinsfile,
+        "jenkins_recovery_journal_not_archived": (
+            "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
+            and "archiveArtifacts artifacts: '**'" not in jenkinsfile
+        ),
+        "jenkins_schedules_activate_after_gates": (
+            "--suspend-schedules" in jenkinsfile
+            and "--activate-schedules" in jenkinsfile
+            and _ordered(jenkinsfile, "stage('Smoke')", "stage('Activate schedules')")
         ),
     }
     missing = sorted(name for name, passed in checks.items() if not passed)
