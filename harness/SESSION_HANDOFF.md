@@ -25,6 +25,10 @@
 - Focused M10 tests pass (19), the full regression suite passes (176), Ruff passes, and
   documentation verification passes. The QLoRA manifest records CUDA, a 1,100,048,384-parameter
   base model, rank 16, learning rate 2e-4, three epochs, batch size 1 and validation loss.
+- The hosted comparison runner is now implemented in `scripts/capture_hosted_predictions.py` and
+  requires only an authorized `M10_HOSTED_SCORER_URL`; the token, if needed, stays in the runtime
+  environment. The deterministic AgenticOps behavior report passed timeout, budget and drift checks
+  locally; scheduled/nightly execution remains external evidence.
 
 ## Acceptance remediation, 2026-12-04
 

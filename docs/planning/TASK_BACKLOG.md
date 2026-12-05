@@ -26,9 +26,9 @@ existence alone.
 | M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Implemented but unverified |
 | M8-001 | Implement ideator/gap analyst/skeptic loop | Bilal | Hanan | feat/bilal/m8-ideation-agents | M6-001,M7-001,M5-001 | Bounded evidence-backed debate replay | Implemented but unverified |
 | M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | feat/hanan/m9-validation-scorers | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Implemented; integrated evidence pending |
-| M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Implementation complete; human labels pending |
-| M10-002 | Train/serve LoRA or QLoRA 1B-3B scorer | Hanan | Bilal | feat/hanan/m10-lora-scorer | M10-001 | Container /score, /health, /ready | Implementation complete; GPU run and artifact pending |
-| M10-003 | Compare base/fine-tuned/hosted models | Hanan | Bilal | eval/hanan/model-comparison | M10-002 | Required metrics and non-help example | Implementation complete; executed model rows pending |
+| M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Verified locally: 300 examples, 60 Bilal-reviewed held-out rows, 10 per dimension |
+| M10-002 | Train/serve LoRA or QLoRA 1B-3B scorer | Hanan | Bilal | feat/hanan/m10-lora-scorer | M10-001 | Container /score, /health, /ready | QLoRA training completed on CUDA; adapter and manifest recorded; hosted runtime mount remains pending |
+| M10-003 | Compare base/fine-tuned/hosted models | Hanan | Bilal | eval/hanan/model-comparison | M10-002 | Required metrics and non-help example | Base and fine-tuned rows executed; hosted rows and non-help case remain pending |
 | M12-001 | Implement claim checking and input rails | Bilal | Hanan | feat/bilal/m12-guardrails | M5-001,M6-001 | Injection and unsupported-claim tests | Implemented but unverified |
 | M3-001 | Implement Discover/Validate state machines | Hanan | Bilal | feat/hanan/m3-orchestrator | M1M2-002,M11-002,M12-001 | Retries/timeouts/budget stop traced | Implemented; integrated runtime evidence pending |
 | M13-001 | Implement trace, budget, replay and metrics | Hanan | Bilal | feat/hanan/m13-agentops | M3-001 | JSONL traces/replay/metrics tests | Implemented; persistent/runtime evidence pending |
@@ -52,7 +52,7 @@ existence alone.
 | RAG-005 | Add deterministic niche tagging | Bilal | Hanan | rag/bilal/trend-report | M6-001 | Tag coverage and fallback tests | Implemented but unverified |
 | RAG-006 | Build corpus-backed M7 trend report | Bilal | Hanan | rag/bilal/trend-report | RAG-005 | Monthly trend evidence | Implemented but unverified |
 | EVAL-001 | Build human-labelled verdict set and matrices | Hanan | Bilal | eval/hanan/verdict-labels | M11-003 | Before/after confusion matrices | Implementation complete; human labels pending |
-| EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Implementation complete; scheduled/runtime evidence pending |
+| EVAL-002 | Add agent behaviour/drift evaluation job | Hanan | Bilal | eval/hanan/agent-evaluation | M13-001 | Required behaviour cases/nightly job | Deterministic timeout/budget/drift checks passed locally; scheduled/runtime evidence pending |
 | FINAL-001 | Capture evidence and final audit | Bilal/Hanan | each other | docs/shared/final-audit | all prior | Report, screenshots, logs, signed table | Pending |
 
 ## Bilal remaining-work plan

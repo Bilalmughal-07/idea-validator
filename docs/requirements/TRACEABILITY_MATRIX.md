@@ -27,9 +27,9 @@ Status values: `Pending`, `In progress`, `Implemented but unverified`, `Testing 
 | M7-001 | Project p4 | Named niches, monthly series, rising/flat/saturated and gaps | Analytics | Mandatory | Bilal | 6 | M6 | Trend tests and UI evidence | Testing |
 | M8-001 | Project p4 | Ideator, gap analyst and skeptic with bounded evidence debate | Agents | Mandatory | Bilal | 7 | M6,M7,M12 | Debate API, bounded-turn, and replay-determinism tests | Testing |
 | M9-001 | Project p4 | Four parallel scorers with rubrics, features, evidence IDs and abstention | Agents/AI | Mandatory | Hanan | 7 | M6,M10,M12 | Schema, parallelism and evidence tests | Implemented but unverified |
-| M10-001 | Project p4 | Fine-tuned 1B-3B LoRA/QLoRA scorer in own container | ML | Mandatory | Hanan | 7 | M9,M10t | Training and serving evidence | Pending |
-| M10-002 | Guide p4 | >=300 examples, all dims/levels; >=60 hand-checked; split by idea | ML/Evaluation | Mandatory | Hanan | 7 | M6 | Dataset audit and labels | In progress |
-| M10-003 | Guide p4 | Compare base/fine-tuned/hosted on MAE, within-1, JSON, evidence, latency, cost | Evaluation | Mandatory | Hanan | 10 | M10 | Comparison table and non-help example | Pending |
+| M10-001 | Project p4 | Fine-tuned 1B-3B LoRA/QLoRA scorer in own container | ML | Mandatory | Hanan | 7 | M9,M10t | Training and serving evidence | Trained locally on CUDA; runtime container evidence pending |
+| M10-002 | Guide p4 | >=300 examples, all dims/levels; >=60 hand-checked; split by idea | ML/Evaluation | Mandatory | Hanan | 7 | M6 | Dataset audit and labels | Verified locally; 300 examples and 60 held-out reviews recorded |
+| M10-003 | Guide p4 | Compare base/fine-tuned/hosted on MAE, within-1, JSON, evidence, latency, cost | Evaluation | Mandatory | Hanan | 10 | M10 | Comparison table and non-help example | Base/fine-tuned executed; hosted rows and non-help example pending |
 | M11-001 | Project p4-6 | Deterministic six-dimension verdict engine; no LLM verdict | Core logic | Mandatory | Hanan | 3 | Schemas/config | Unit and reproducibility tests | Implemented but unverified |
 | M11-002 | Project p5 | Four hard gates and exact failure outcomes | Core logic | Mandatory | Hanan | 3 | M11-001 | Boundary tests for every gate | Implemented but unverified |
 | M11-003 | Project p5 | Weights, thresholds, floor, confidence, challenge, sensitivity, what-if | Core logic | Mandatory | Hanan | 3 | M11-001 | Threshold/sensitivity tests and worked example | Implemented but unverified |
