@@ -1,0 +1,50 @@
+{
+  "checks": {
+    "default_deny_present": true,
+    "exactly_one_wide_internet_policy": true,
+    "internal_allow_present": true,
+    "internal_dns_and_service_ports_bounded": true,
+    "m5_internet_ports_bounded": true,
+    "non_m5_workloads_have_no_wide_egress": true,
+    "wide_internet_policy_is_m5": true
+  },
+  "live": {
+    "cluster_ready": true,
+    "live_cni_enforcement_verified": false,
+    "mode": "live",
+    "passed": false,
+    "probes": {
+      "collection_public_https_allowed": {
+        "expected_success": true,
+        "passed": true,
+        "returncode": 0,
+        "stderr": "All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.\nIf you don't see a command prompt, try pressing enter.",
+        "stdout": "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>\npod \"network-policy-probe-abc978da\" deleted from idea-validator namespace"
+      },
+      "non_collection_internal_allowed": {
+        "expected_success": true,
+        "passed": true,
+        "returncode": 0,
+        "stderr": "All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.\nIf you don't see a command prompt, try pressing enter.",
+        "stdout": "{\"service\":\"retrieval\",\"status\":\"ok\",\"version\":\"m6-m7@v1\"}pod \"network-policy-probe-3d5a2a1e\" deleted from idea-validator namespace"
+      },
+      "non_collection_public_denied": {
+        "expected_success": false,
+        "passed": false,
+        "returncode": 0,
+        "stderr": "All commands and output from this session will be recorded in container logs, including credentials and sensitive information passed through the command prompt.\nIf you don't see a command prompt, try pressing enter.",
+        "stdout": "<!doctype html><html lang=en><head><meta charset=utf-8><link rel=icon href=data:,><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Example Domain</title><style>html{color-scheme:light dark;background:light-dark(#eee,#222)}body{font:16px/1.6 system-ui,sans-serif;max-width:26em;margin:auto;padding:25vh 2em 2em;text-align:center}</style></head><body><p>This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes.</p><script src=/s.js></script></body></html>\npod \"network-policy-probe-8dc4b765\" deleted from idea-validator namespace"
+      }
+    }
+  },
+  "live_cni_enforcement_verified": false,
+  "missing_checks": [],
+  "mode": "manifest-only",
+  "passed": false,
+  "policy_count": 3,
+  "policy_names": [
+    "allow-dns-and-internal-services",
+    "collection-internet-egress",
+    "default-deny-egress"
+  ]
+}

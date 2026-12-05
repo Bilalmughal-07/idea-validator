@@ -49,6 +49,7 @@ def test_hybrid_retrieval_returns_citations_and_applies_filters() -> None:
     assert len(hits) == 1
     assert hits[0].evidence_id.endswith(":c0")
     assert hits[0].url == "https://example.com/education"
+    assert "Student education tool" in hits[0].text
     assert hits[0].score > 0
 
 
@@ -107,3 +108,65 @@ def test_retrieval_builds_keyword_and_sparse_embedding_indexes() -> None:
     assert retriever.index_stats.card_count == 3
     assert retriever.index_stats.vector_count == 3
     assert retriever.search("climate planning")[0].source == "new"
+
+
+def test_retrieval_top_k_covers_distinct_query_terms() -> None:
+    service = CardIngestionService(chunk_size=1_000)
+    service.ingest(
+        [
+            SourceItem(
+                source="fixture",
+                external_id="career",
+                title="Career planning",
+                summary="Career planning guidance",
+                url="https://example.com/career",
+                text="career planning guidance",
+            ),
+            SourceItem(
+                source="fixture",
+                external_id="skills",
+                title="Skills portfolio",
+                summary="Skills portfolio builder",
+                url="https://example.com/skills",
+                text="skills portfolio builder",
+            ),
+        ]
+    )
+    retriever = HybridRetriever(service.store)
+
+    hits = retriever.search("career skills", top_k=2)
+
+    text = " ".join(hit.text for hit in hits)
+    assert "career" in text
+    assert "skills" in text
+
+
+def test_retrieval_matches_common_inflections() -> None:
+    service = CardIngestionService(chunk_size=1_000)
+    service.ingest(
+        [
+            SourceItem(
+                source="fixture",
+                external_id="food",
+                title="Food planning",
+                summary="Food waste reduction",
+                url="https://example.com/food",
+                text="Food planning",
+            ),
+            SourceItem(
+                source="fixture",
+                external_id="creator",
+                title="Creators analytics",
+                summary="Audience analytics",
+                url="https://example.com/creator",
+                text="Audience analytics",
+            ),
+        ]
+    )
+    retriever = HybridRetriever(service.store)
+
+    food_hits = retriever.search("food waste", top_k=2)
+    creator_hits = retriever.search("creator analytics", top_k=2)
+
+    assert "Food waste reduction" in " ".join(hit.text for hit in food_hits)
+    assert "Creators analytics" in " ".join(hit.text for hit in creator_hits)

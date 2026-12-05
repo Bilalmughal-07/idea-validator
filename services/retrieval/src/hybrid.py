@@ -39,7 +39,8 @@ class KeywordIndex:
     def rebuild(self, store: InMemoryIngestionStore) -> None:
         postings: defaultdict[str, set[str]] = defaultdict(set)
         for chunk in store.chunks.values():
-            for token in _tokens(chunk.text):
+            card = store.cards[chunk.card_id]
+            for token in _tokens(_searchable_text(card, chunk.text)):
                 postings[token].add(chunk.chunk_id)
         self.postings = dict(postings)
 
@@ -181,7 +182,7 @@ class HybridRetriever:
             card = self.store.cards[chunk.card_id]
             if not _matches(card, active_filters):
                 continue
-            searchable = f"{card.title} {card.summary} {chunk.text}"
+            searchable = _searchable_text(card, chunk.text)
             lexical = _lexical_score(query_tokens, searchable)
             if self.semantic_scorer is None and lexical == 0:
                 # A shared hash bucket can raise cosine similarity for two unrelated terms.
@@ -200,7 +201,9 @@ class HybridRetriever:
                     card_id=card.card_id,
                     source=card.source,
                     url=chunk.url,
-                    text=chunk.text,
+                    # Return the same normalized content used for scoring so
+                    # title/summary evidence is not lost at the API boundary.
+                    text=searchable,
                     score=score,
                     lexical_score=lexical,
                     semantic_score=semantic,
@@ -211,13 +214,36 @@ class HybridRetriever:
                 )
             )
         hits.sort(key=lambda hit: (-hit.score, hit.card_id, hit.evidence_id))
-        result = tuple(hits[:top_k])
+        result = tuple(_select_diverse_hits(hits, query_tokens, top_k))
         self.cache.put(key, result)
         return list(result)
 
 
 def _tokens(value: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", value.casefold()))
+    tokens: set[str] = set()
+    for token in re.findall(r"[a-z0-9]+", value.casefold()):
+        tokens.update(_token_forms(token))
+    return tokens
+
+
+def _searchable_text(card: CardRecord, chunk_text: str) -> str:
+    return f"{card.title} {card.summary} {chunk_text}"
+
+
+def _token_forms(token: str) -> set[str]:
+    """Return bounded lexical forms for common English inflections."""
+
+    forms = {token}
+    if len(token) > 4 and token.endswith("s"):
+        forms.add(token[:-1])
+    if len(token) > 5 and token.endswith("ies"):
+        forms.add(token[:-3] + "y")
+    if len(token) > 5 and token.endswith("ed"):
+        forms.add(token[:-1])
+        forms.add(token[:-2])
+    if len(token) > 5 and token.endswith("ing"):
+        forms.add(token[:-3])
+    return forms
 
 
 def _hashed_vector(value: str, dimension: int) -> tuple[float, ...]:
@@ -241,6 +267,34 @@ def _lexical_score(query_tokens: set[str], text: str) -> float:
     if not query_tokens:
         return 0.0
     return len(query_tokens & _tokens(text)) / len(query_tokens)
+
+
+def _select_diverse_hits(
+    hits: list[EvidenceHit], query_tokens: set[str], top_k: int
+) -> list[EvidenceHit]:
+    """Prefer result sets that cover distinct query terms before score ties.
+
+    A lexical/semantic ranker can otherwise fill the whole top-k with records
+    matching only the most common term. Greedy coverage keeps the result set
+    useful for multi-concept queries while retaining score as the tie-breaker.
+    """
+
+    remaining = list(hits)
+    selected: list[EvidenceHit] = []
+    covered: set[str] = set()
+    while remaining and len(selected) < top_k:
+        best_index = max(
+            range(len(remaining)),
+            key=lambda index: (
+                len((_tokens(remaining[index].text) & query_tokens) - covered),
+                remaining[index].score,
+                -index,
+            ),
+        )
+        best = remaining.pop(best_index)
+        selected.append(best)
+        covered.update(_tokens(best.text) & query_tokens)
+    return selected
 
 
 def _matches(card: CardRecord, filters: RetrievalFilters) -> bool:
