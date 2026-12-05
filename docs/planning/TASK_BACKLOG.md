@@ -9,14 +9,14 @@ existence alone.
 | BASE-001 | Add baseline docs, harness and checklists | Hanan | Bilal | docs/hanan/requirements-harness | none | Docs render, JSON parses, status recorded | In progress |
 | BASE-002 | Add repo remote, branch strategy and PR templates | Bilal | Hanan | ci/bilal/repository-foundation | BASE-001 | Remote, templates and workflow documented | Pending |
 | BASE-003 | Protect main and configure required checks | Bilal | Hanan | workflow-github-state | BASE-002 | Settings screenshot and API readback | Blocked by GitHub plan |
-| CONTRACT-001 | Define shared JSON/Pydantic schemas | Hanan | Bilal | feat/hanan/shared-contracts | BASE-001 | All guide examples validate; contract tests | In progress |
-| CONTRACT-002 | Define OpenAPI and internal service contracts | Hanan | Bilal | feat/hanan/api-contracts | CONTRACT-001 | Endpoints and error shapes documented | In progress |
-| M11-001 | Implement score/dimension/config types | Hanan | Bilal | feat/hanan/m11-types | CONTRACT-001 | Input validation and versioned config | Implemented but unverified |
-| M11-002 | Implement deterministic gates and verdict mapping | Hanan | Bilal | feat/hanan/m11-verdict | M11-001 | Every gate/threshold boundary tested | Implemented but unverified |
-| M11-003 | Implement confidence, sensitivity, challenge and what-if | Hanan | Bilal | feat/hanan/m11-stability | M11-002 | Worked example and reproducibility pass | Implemented but unverified |
-| M1M2-001 | Create gateway/profile service skeleton | Hanan | Bilal | feat/hanan/core-service-skeleton | CONTRACT-002 | Health/readiness and config tests | Implemented but unverified |
-| M1M2-002 | Implement auth, profile and migrations | Hanan | Bilal | feat/hanan/auth-profile | M1M2-001 | Register/login/profile integration pass | Implemented but unverified |
-| M1M2-003 | Implement Redis cache keys/invalidation/history | Hanan | Bilal | feat/hanan/cache-history | M1M2-002 | Profile/rubric-aware cache tests | Implemented but unverified |
+| CONTRACT-001 | Define shared JSON/Pydantic schemas | Hanan | Bilal | feat/hanan/shared-contracts | BASE-001 | All guide examples validate; contract tests | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| CONTRACT-002 | Define OpenAPI and internal service contracts | Hanan | Bilal | feat/hanan/api-contracts | CONTRACT-001 | Endpoints and error shapes documented | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| M11-001 | Implement score/dimension/config types | Hanan | Bilal | feat/hanan/m11-types | CONTRACT-001 | Input validation and versioned config | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| M11-002 | Implement deterministic gates and verdict mapping | Hanan | Bilal | feat/hanan/m11-verdict | M11-001 | Every gate/threshold boundary tested | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| M11-003 | Implement confidence, sensitivity, challenge and what-if | Hanan | Bilal | feat/hanan/m11-stability | M11-002 | Worked example and reproducibility pass | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| M1M2-001 | Create gateway/profile service skeleton | Hanan | Bilal | feat/hanan/core-service-skeleton | CONTRACT-002 | Health/readiness and config tests | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| M1M2-002 | Implement auth, profile and migrations | Hanan | Bilal | feat/hanan/auth-profile | M1M2-001 | Register/login/profile integration pass | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
+| M1M2-003 | Implement Redis cache keys/invalidation/history | Hanan | Bilal | feat/hanan/cache-history | M1M2-002 | Profile/rubric-aware cache tests | Verified locally; see `docs/evidence/HANAN_CORE_ACCEPTANCE_2026-12-05.md` |
 | M5-001 | Implement allow-list, rate limit, robots and sanitizer | Bilal | Hanan | feat/bilal/m5-tool-policy | CONTRACT-001 | Security/poisoned-text tests | Implemented but unverified |
 | M4-001 | Implement Hacker News connector via official API | Bilal | Hanan | feat/bilal/m4-hackernews-scout | M5-001 | Fixture, retry and provenance tests | Implemented but unverified |
 | M4-002 | Add GitHub and third permitted source connectors | Bilal | Hanan | feat/bilal/m4-source-connectors | M4-001 | Three-source collection contract | Implemented but unverified |
