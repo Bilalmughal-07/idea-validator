@@ -1,0 +1,155 @@
+"""Optional local LoRA scorer for the M10 model-serving boundary."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from schemas import DimensionName
+
+from .scorer import ScoringRequest, ScoringResponse
+
+
+class LocalScorerError(RuntimeError):
+    """The local fine-tuned model could not produce a safe response."""
+
+
+def _extract_json(raw: str) -> dict[str, Any]:
+    candidate = raw.strip()
+    if candidate.startswith("```"):
+        candidate = candidate.strip("`")
+        if candidate.startswith("json"):
+            candidate = candidate[4:].lstrip()
+    try:
+        value = json.loads(candidate)
+    except json.JSONDecodeError:
+        start, end = candidate.find("{"), candidate.rfind("}")
+        if start < 0 or end <= start:
+            raise LocalScorerError("fine-tuned model did not return JSON") from None
+        try:
+            value = json.loads(candidate[start : end + 1])
+        except json.JSONDecodeError as exc:
+            raise LocalScorerError("fine-tuned model returned invalid JSON") from exc
+    if not isinstance(value, dict):
+        raise LocalScorerError("fine-tuned model JSON must be an object")
+    return value
+
+
+def parse_model_output(raw: str, request: ScoringRequest) -> ScoringResponse:
+    """Validate model JSON and enforce request identity and citation boundaries."""
+
+    payload = _extract_json(raw)
+    payload.setdefault("idea_id", request.idea_id)
+    payload.setdefault("run_id", request.run_id)
+    payload.setdefault(
+        "rubric_versions",
+        {"m10-lora": request.rubric_version},
+    )
+    try:
+        response = ScoringResponse.model_validate(payload)
+    except ValueError as exc:
+        raise LocalScorerError("fine-tuned model JSON failed the scoring schema") from exc
+    if response.idea_id != request.idea_id or response.run_id != request.run_id:
+        raise LocalScorerError("fine-tuned model changed request identity")
+    scored = {score.dimension for score in response.scores}
+    abstained = set(response.abstained_dimensions)
+    if scored & abstained or scored | abstained != set(DimensionName):
+        raise LocalScorerError("fine-tuned model must account for all six dimensions")
+    allowed_evidence = {item.evidence_id for item in request.evidence}
+    if any(not allowed_evidence.issuperset(score.evidence_ids) for score in response.scores):
+        raise LocalScorerError("fine-tuned model cited evidence outside the request")
+    return response.model_copy(update={"backend": "fine-tuned-lora@m10", "fallback_used": False})
+
+
+def build_prompt(request: ScoringRequest) -> str:
+    evidence = [
+        {"evidence_id": item.evidence_id, "quote": item.quote}
+        for item in request.evidence
+    ]
+    return (
+        "Return JSON only. Produce six dimension entries or explicit abstentions. "
+        "Every score must cite only supplied evidence IDs; do not determine a final verdict.\n"
+        + json.dumps(
+            {
+                "idea_id": request.idea_id,
+                "run_id": request.run_id,
+                "idea": request.idea,
+                "evidence": evidence,
+                "rubric_version": request.rubric_version,
+            },
+            sort_keys=True,
+        )
+    )
+
+
+class LocalFineTunedBackend:
+    """Load a trained adapter lazily and retry invalid output exactly once."""
+
+    name = "fine-tuned-lora@m10"
+
+    def __init__(
+        self,
+        model_path: str,
+        *,
+        base_model: str = "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        max_new_tokens: int = 512,
+    ) -> None:
+        try:
+            import torch
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+        except ImportError as exc:
+            raise LocalScorerError(
+                "local M10 serving dependencies are not installed; install requirements-ml.txt"
+            ) from exc
+
+        path = Path(model_path)
+        if not path.exists():
+            raise LocalScorerError(f"M10 model path does not exist: {model_path}")
+        self._torch = torch
+        self._tokenizer = AutoTokenizer.from_pretrained(str(path), use_fast=True)
+        if self._tokenizer.pad_token is None:
+            self._tokenizer.pad_token = self._tokenizer.eos_token
+        model_source = base_model if (path / "adapter_config.json").exists() else str(path)
+        model = AutoModelForCausalLM.from_pretrained(model_source)
+        if model_source == base_model:
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(model, str(path))
+        self._model = model.eval()
+        self._max_new_tokens = max_new_tokens
+
+    def score(self, request: ScoringRequest) -> ScoringResponse:
+        prompt = build_prompt(request)
+        last_error: Exception | None = None
+        for _attempt in range(2):
+            try:
+                raw = self._generate(prompt)
+                return parse_model_output(raw, request)
+            except (LocalScorerError, ValueError, RuntimeError) as exc:
+                last_error = exc
+        raise LocalScorerError(
+            "fine-tuned model failed twice; caller must use fallback"
+        ) from last_error
+
+    def _generate(self, prompt: str) -> str:
+        inputs = self._tokenizer(prompt, return_tensors="pt")
+        device = next(self._model.parameters()).device
+        inputs = {key: value.to(device) for key, value in inputs.items()}
+        with self._torch.no_grad():
+            output = self._model.generate(
+                **inputs,
+                do_sample=False,
+                max_new_tokens=self._max_new_tokens,
+                pad_token_id=self._tokenizer.pad_token_id,
+            )
+        prompt_length = inputs["input_ids"].shape[1]
+        return self._tokenizer.decode(output[0][prompt_length:], skip_special_tokens=True)
+
+
+__all__ = [
+    "LocalFineTunedBackend",
+    "LocalScorerError",
+    "build_prompt",
+    "parse_model_output",
+]

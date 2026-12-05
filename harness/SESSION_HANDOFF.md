@@ -1,5 +1,17 @@
 # Session Handoff
 
+## Hanan M10 implementation, 2026-12-05
+
+- M10-001 now accepts real evidence-backed labels and an explicit hand-check manifest. The audit
+  records source provenance, evidence coverage, all six dimensions and score levels, idea-isolated
+  splits, and hand-check metadata. Synthetic starter rows remain deliberately not training-ready.
+- M10-002 now includes a guarded `scripts.train_lora` command, optional ML dependencies, a local
+  LoRA/QLoRA model adapter with one invalid-output retry, hosted-scorer fallback, deterministic
+  baseline fallback, and `services/scoring/Dockerfile.ml`.
+- Focused M10 tests pass (18), the full regression suite passes (169), Ruff passes, and
+  documentation verification passes. No human labels, GPU run or trained model artifact is claimed
+  until executed and recorded.
+
 ## Acceptance remediation, 2026-12-04
 
 - Current branch `devops/bilal/acceptance-evidence` is based on merged `dev` and contains a

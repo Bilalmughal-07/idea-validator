@@ -26,8 +26,8 @@ existence alone.
 | M7-001 | Implement niche clustering and time series | Bilal | Hanan | feat/bilal/m7-trend-analysis | M6-001 | Rising/flat/saturated/gaps tests | Implemented but unverified |
 | M8-001 | Implement ideator/gap analyst/skeptic loop | Bilal | Hanan | feat/bilal/m8-ideation-agents | M6-001,M7-001,M5-001 | Bounded evidence-backed debate replay | Implemented but unverified |
 | M9-001 | Implement four scorer rubrics and schema | Hanan | Bilal | feat/hanan/m9-validation-scorers | CONTRACT-001,M6-001 | Parallel scores cite evidence or abstain | Pending |
-| M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Pending |
-| M10-002 | Train/serve LoRA or QLoRA 1B-3B scorer | Hanan | Bilal | feat/hanan/m10-lora-scorer | M10-001 | Container /score, /health, /ready | Pending |
+| M10-001 | Build >=300-example dataset with >=60 checks | Hanan | Bilal | feat/hanan/m10-training-data | M6-001,M9-001 | Split by idea and audit report | Implementation complete; human labels pending |
+| M10-002 | Train/serve LoRA or QLoRA 1B-3B scorer | Hanan | Bilal | feat/hanan/m10-lora-scorer | M10-001 | Container /score, /health, /ready | Implementation complete; GPU run and artifact pending |
 | M10-003 | Compare base/fine-tuned/hosted models | Hanan | Bilal | eval/hanan/model-comparison | M10-002 | Required metrics and non-help example | Pending |
 | M12-001 | Implement claim checking and input rails | Bilal | Hanan | feat/bilal/m12-guardrails | M5-001,M6-001 | Injection and unsupported-claim tests | Implemented but unverified |
 | M3-001 | Implement Discover/Validate state machines | Hanan | Bilal | feat/hanan/m3-orchestrator | M1M2-002,M11-002,M12-001 | Retries/timeouts/budget stop traced | Pending |

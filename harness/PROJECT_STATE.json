@@ -86,7 +86,7 @@
     "FINAL-001/DOC-001/SCREEN-001/BILAL-16: final audit package assembled; hosted, screenshot, training, NetworkPolicy, branch-protection and human-signoff evidence remain pending",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
     "M3/M9/M13: Hanan orchestration, scoring, approval and AgenticOps integration",
-    "M10: synthetic dataset starter and remote contract adapter. Human checks and trained artifacts remain pending."
+    "M10-001/M10-002: real labeled-input and hand-check manifest gate, fail-closed LoRA/QLoRA training command, local model parser, hosted-then-baseline fallback routing and model-serving Dockerfile implemented; human labels, GPU training run and trained artifact remain pending."
   ],
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
@@ -100,7 +100,7 @@
     "Activate and verify the dev/main ruleset after the repository becomes eligible",
     "Open the release PR from dev to main only after remaining acceptance evidence is complete",
     "Record combined gateway and platform runtime evidence for issue #7",
-    "Obtain genuine human labels and verify actual model training, serving and comparison"
+    "Obtain genuine human labels, run the M10 GPU training command, mount the resulting artifact and verify model serving/comparison"
   ],
   "acceptance_evidence_2026_12_04": {
     "branch": "devops/bilal/acceptance-evidence",

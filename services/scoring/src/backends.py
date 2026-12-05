@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 from schemas import DimensionName
 
+from .local_model import LocalFineTunedBackend, LocalScorerError
 from .scorer import ParallelScoringService, ScoringRequest, ScoringResponse
 
 
@@ -102,23 +103,54 @@ class ModelRouter:
         self,
         *,
         primary: ScoringBackend | None = None,
+        hosted: ScoringBackend | None = None,
         fallback: ScoringBackend | None = None,
         primary_configuration_error: str | None = None,
     ) -> None:
         self.primary = primary
+        self.hosted = hosted
         self.fallback = fallback or BaselineBackend()
         self.primary_configuration_error = primary_configuration_error
 
     @classmethod
     def from_environment(cls) -> ModelRouter:
         raw_url = os.getenv("M10_SCORER_URL", "").strip()
+        hosted_url = os.getenv("M10_HOSTED_SCORER_URL", "").strip()
+        hosted: ScoringBackend | None = None
+        hosted_error: str | None = None
+        if hosted_url:
+            try:
+                hosted = RemoteScorerBackend(
+                    hosted_url,
+                    timeout_seconds=float(os.getenv("M10_HOSTED_SCORER_TIMEOUT_SECONDS", "5")),
+                )
+            except ValueError as exc:
+                hosted_error = str(exc)
         if not raw_url:
-            return cls()
+            model_path = os.getenv("M10_MODEL_PATH", "").strip()
+            if not model_path:
+                return cls(hosted=hosted, primary_configuration_error=hosted_error)
+            try:
+                primary = LocalFineTunedBackend(
+                    model_path,
+                    base_model=os.getenv(
+                        "M10_BASE_MODEL", "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+                    ),
+                )
+                return cls(primary=primary, hosted=hosted)
+            except LocalScorerError as exc:
+                return cls(
+                    hosted=hosted,
+                    primary_configuration_error=str(exc),
+                )
         try:
             timeout_seconds = float(os.getenv("M10_SCORER_TIMEOUT_SECONDS", "5"))
-            return cls(primary=RemoteScorerBackend(raw_url, timeout_seconds=timeout_seconds))
+            return cls(
+                primary=RemoteScorerBackend(raw_url, timeout_seconds=timeout_seconds),
+                hosted=hosted,
+            )
         except ValueError as exc:
-            return cls(primary_configuration_error=str(exc))
+            return cls(hosted=hosted, primary_configuration_error=str(exc))
 
     def model_status(self) -> dict[str, str | bool]:
         """Describe primary-model availability without overstating baseline readiness."""
@@ -127,28 +159,60 @@ class ModelRouter:
             return {
                 "primary_configured": True,
                 "primary_backend": self.primary.name,
+                "hosted_configured": self.hosted is not None,
                 "fallback_backend": self.fallback.name,
                 "mode": "remote_primary_with_fail_closed_fallback",
             }
         return {
             "primary_configured": False,
             "primary_backend": "unconfigured",
+            "hosted_configured": self.hosted is not None,
             "fallback_backend": self.fallback.name,
-            "mode": "baseline_fallback_only",
+            "mode": "hosted_then_baseline" if self.hosted else "baseline_fallback_only",
             "primary_configuration_error": self.primary_configuration_error or "not configured",
         }
 
     def score(self, request: ScoringRequest) -> BackendResult:
         if self.primary is None:
+            if self.hosted is not None:
+                try:
+                    response = self.hosted.score(request)
+                    return BackendResult(
+                        response=response.model_copy(
+                            update={
+                                "fallback_used": True,
+                                "fallback_reason": "primary scorer is unavailable",
+                            }
+                        ),
+                        backend=self.hosted.name,
+                        fallback_used=True,
+                        fallback_reason="primary scorer is unavailable",
+                    )
+                except Exception as hosted_exc:  # noqa: BLE001 - continue to baseline
+                    hosted_error = str(hosted_exc) or hosted_exc.__class__.__name__
+                else:
+                    hosted_error = None
+            else:
+                hosted_error = None
             response = self.fallback.score(request)
             return BackendResult(
                 response=response.model_copy(
-                    update={"backend": self.fallback.name, "fallback_used": True}
+                    update={
+                        "backend": self.fallback.name,
+                        "fallback_used": True,
+                        "fallback_reason": (
+                            self.primary_configuration_error
+                            or (f"hosted scorer failed: {hosted_error}" if hosted_error else None)
+                            or "no fine-tuned backend is configured"
+                        ),
+                    }
                 ),
                 backend=self.fallback.name,
                 fallback_used=True,
                 fallback_reason=(
-                    self.primary_configuration_error or "no fine-tuned backend is configured"
+                    self.primary_configuration_error
+                    or (f"hosted scorer failed: {hosted_error}" if hosted_error else None)
+                    or "no fine-tuned backend is configured"
                 ),
             )
         try:
@@ -163,14 +227,35 @@ class ModelRouter:
                 fallback_used=False,
             )
         except Exception as exc:  # noqa: BLE001 - backend boundary must fail closed
+            primary_error = str(exc) or exc.__class__.__name__
+            if self.hosted is not None:
+                try:
+                    response = self.hosted.score(request)
+                    return BackendResult(
+                        response=response.model_copy(
+                            update={
+                                "fallback_used": True,
+                                "fallback_reason": f"primary failed: {primary_error}",
+                            }
+                        ),
+                        backend=self.hosted.name,
+                        fallback_used=True,
+                        fallback_reason=f"primary failed: {primary_error}",
+                    )
+                except Exception as hosted_exc:  # noqa: BLE001 - continue to deterministic fallback
+                    primary_error = f"{primary_error}; hosted failed: {hosted_exc}"
             response = self.fallback.score(request)
             return BackendResult(
                 response=response.model_copy(
-                    update={"backend": self.fallback.name, "fallback_used": True}
+                    update={
+                        "backend": self.fallback.name,
+                        "fallback_used": True,
+                        "fallback_reason": primary_error,
+                    }
                 ),
                 backend=self.fallback.name,
                 fallback_used=True,
-                fallback_reason=str(exc) or exc.__class__.__name__,
+                fallback_reason=primary_error,
             )
 
 
