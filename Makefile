@@ -76,6 +76,13 @@ build:
 eval-rag:
 	$(PYTHON) -m scripts.evaluate_retrieval
 
-test-e2e eval-agents eval-model deploy smoke-test rollback:
+eval-agents:
+	$(PYTHON) -m scripts.evaluate_agent_behavior --output eval/results/agent-behavior.json
+
+eval-model:
+	@test -n "$(M10_COMPARISON_INPUT)" || (echo "Set M10_COMPARISON_INPUT to executed base/fine_tuned/hosted rows" && exit 1)
+	$(PYTHON) scripts/compare_models.py --input "$(M10_COMPARISON_INPUT)" --output eval/results/model-comparison.json
+
+test-e2e deploy smoke-test rollback:
 	@echo "Target '$@' is pending its phase implementation; it will fail closed until then."
 	@exit 1

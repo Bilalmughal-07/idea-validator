@@ -85,8 +85,9 @@
     "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
     "FINAL-001/DOC-001/SCREEN-001/BILAL-16: final audit package assembled; hosted, screenshot, training, NetworkPolicy, branch-protection and human-signoff evidence remain pending",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
-    "M3/M9/M13: Hanan orchestration, scoring, approval and AgenticOps integration",
-    "M10-001/M10-002: real labeled-input and hand-check manifest gate, fail-closed LoRA/QLoRA training command, local model parser, hosted-then-baseline fallback routing and model-serving Dockerfile implemented; human labels, GPU training run and trained artifact remain pending."
+    "M3/M9/M13/E2E: Hanan orchestration, scoring, approval, replay, metrics and Discover/Validate boundaries implemented; integrated runtime evidence remains pending",
+    "M10-001/M10-002/M10-003: real labeled-input and hand-check manifest gate, fail-closed LoRA/QLoRA training command, local model parser, hosted-then-baseline fallback routing, model-serving Dockerfile and comparison evaluator implemented; human labels, GPU training run, trained artifact and comparison rows remain pending",
+    "EVAL-001/EVAL-002: human-label confusion-matrix evaluator and deterministic AgenticOps behavior/drift evaluator implemented; human-labeled and scheduled evidence remain pending"
   ],
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
@@ -100,7 +101,7 @@
     "Activate and verify the dev/main ruleset after the repository becomes eligible",
     "Open the release PR from dev to main only after remaining acceptance evidence is complete",
     "Record combined gateway and platform runtime evidence for issue #7",
-    "Obtain genuine human labels, run the M10 GPU training command, mount the resulting artifact and verify model serving/comparison"
+    "Obtain genuine human labels, run the M10 GPU training command, mount the resulting artifact and produce executed model-comparison rows"
   ],
   "acceptance_evidence_2026_12_04": {
     "branch": "devops/bilal/acceptance-evidence",

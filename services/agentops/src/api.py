@@ -64,6 +64,16 @@ def get_trace(run_id: str) -> list[TraceRecord]:
     return _records[run_id]
 
 
+@app.get("/runs/{run_id}/replay")
+def replay(run_id: str) -> list[object]:
+    """Return persisted outputs in step order without invoking tools or models."""
+
+    records = get_trace(run_id)
+    if [record.step_id for record in records] != list(range(1, len(records) + 1)):
+        raise HTTPException(status_code=409, detail="trace sequence is not replayable")
+    return [record.output for record in records]
+
+
 @app.get("/totals")
 def totals() -> RunTotals:
     if repository is not None:

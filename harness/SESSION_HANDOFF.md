@@ -1,5 +1,16 @@
 # Session Handoff
 
+## Remaining Hanan implementation, 2026-12-05
+
+- M10-003 now has a comparison evaluator for executed base, fine-tuned and hosted rows. It refuses
+  incomplete model sets and reports MAE, within-one, JSON validity, citation correctness, latency,
+  cost and non-help cases.
+- M13 now exposes replay outputs from persisted traces. EVAL-001 adds a reviewer-metadata-gated
+  verdict confusion matrix and false-GO report. EVAL-002 adds deterministic timeout, budget and
+  drift checks for scheduled evaluation.
+- Focused tests pass (37), Ruff passes, and the behavior evaluator passed. Human labels, trained
+  artifacts, comparison rows, live UI evidence and scheduled hosted evidence remain unclaimed.
+
 ## Hanan M10 implementation, 2026-12-05
 
 - M10-001 now accepts real evidence-backed labels and an explicit hand-check manifest. The audit
