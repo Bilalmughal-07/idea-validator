@@ -32,6 +32,28 @@ before the HPA gate. These credentials must never enter Git or public evidence.
 
 ## Jenkins controller and Linux agent
 
+### Where to find the connection settings
+
+The Jenkins URL is the address used to open the Jenkins dashboard. If Jenkins has
+not been installed, there is no existing URL or credential ID to retrieve. A local
+installation commonly uses `http://localhost:8080`; confirm the configured port
+instead of assuming that address exists.
+
+Open **Manage Jenkins > Credentials > System > Global credentials** to find
+credential IDs. This pipeline expects a username/password entry with ID
+`idea-validator-registry`; create that entry in Jenkins if it is absent. For GHCR,
+the username is the authorized GitHub account and the password field holds its
+registry credential. Enter secrets directly in Jenkins, never in chat or Git.
+
+For this repository, the proposed GHCR image prefix is
+`ghcr.io/bilalmughal-07/idea-validator`; individual images append `/gateway`,
+`/profile`, and the other service names. This is a proposed destination, not proof
+that images have been published. GitHub profile **Packages** shows existing
+packages. Configure the registry credential and agent before a publication run.
+
+References: [Jenkins credentials](https://www.jenkins.io/doc/book/using/using-credentials/),
+[GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+
 Configure a Pipeline from SCM using this repository, the reviewed integration/release
 branch, and the root `Jenkinsfile`. Use a Linux agent with Python dependencies from
 `requirements-dev.txt`, Node/npm, Docker, kubectl and Trivy installed. An SCM polling

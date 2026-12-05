@@ -91,7 +91,7 @@ pipeline {
                 sh '''
                     set -eu
                     for service in ${SERVICES}; do
-                      docker build --file "services/${service}/Dockerfile" \
+                      docker build --build-arg SECURITY_REFRESH="$BUILD_TAG" --file "services/${service}/Dockerfile" \
                         --tag "${REGISTRY}/${service}:${IMAGE_TAG}" .
                     done
                 '''

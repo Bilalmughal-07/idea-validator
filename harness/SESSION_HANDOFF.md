@@ -2,6 +2,32 @@
 
 ## Architecture remediation, 2026-12-05
 
+- Current work is draft PR #114, issue #113, branch `fix/bilal/staging-architecture`.
+  Dependency PR #112 is still open. At `b9477c7`, all three hosted workflows passed.
+  Full Python regression passed 175 tests; latest platform rerun passed 32, Ruff
+  and mypy passed. Follow-up edits require fresh hosted checks.
+- All ten rebuilt application images passed the configured Trivy HIGH/CRITICAL
+  vulnerability and secret scan. An earlier gateway scan found six fixable OpenSSL
+  findings; full before/after reports are retained. Dockerfiles refresh OS packages,
+  with per-build refresh keys in Jenkins and Actions to prevent stale package layers.
+- Effective GitHub rules for both main/dev are now verified: one approval, strict
+  required checks, PRs, deletion and force-push protection. The repo is public.
+  Historical private-plan and exhausted-minutes entries below are superseded.
+- Local runtime remains incomplete: Docker restarted during deployment/scanning.
+  Recovery using `.staging-state/architecture-secure-release.json` later succeeded,
+  deleting only applications introduced by that failed release and retaining PVCs.
+  The next deployment failed before mutation on a TLS/API timeout. No Calico
+  workload-denial, current automatic schedule or hosted delivery success is claimed.
+- Private kubeconfig is `.staging-state/architecture-kubeconfig`, context
+  `kind-idea-validator-architecture`. An isolated loopback relay container maps
+  127.0.0.1:18443 to that cluster's API with normal TLS validation. Do not change
+  or stop the separate pre-existing `iv-m5-check-control-plane` cluster.
+- A stopped local Jenkins linter maps 127.0.0.1:18502 to port 8080; this is not
+  evidence of a delivery controller. The user does not know an existing hosted
+  Jenkins/registry setup. The runbook now explains where to find/create settings;
+  proposed GHCR prefix is `ghcr.io/bilalmughal-07/idea-validator`. No registry
+  publication is claimed and no credentials were requested or exposed.
+
 - Issue #113 tracks `fix/bilal/staging-architecture`, based on PR #112's current
   implementation. PR #112 remains open as of this session's API readback.
 - Implemented explicit Kubernetes context selection throughout Jenkins and runtime
@@ -12,10 +38,10 @@
 - Added `deploy/kind-calico.yaml`, a safe separate-cluster bootstrap, and
   `docs/architecture/STAGING_RUNBOOK.md`. The initial operator installation hit an
   admission API mismatch; the supported manifest installation recovered and Calico's
-  node DaemonSet became available. Application enforcement tests are still in progress.
-- Initial regression passed 173 Python tests; later seed/schedule-activation changes
-  require final reruns. Live Jenkins/registry, image scanning and automatic scheduling
-  evidence must remain pending until executed. User-modified AGENTS.md and the
+  node DaemonSet became available. Application enforcement tests remain unverified.
+- Initial regression passed 173 Python tests; the final rerun passed 175. Live
+  Jenkins/registry and automatic scheduling evidence remain pending; image scans
+  have now executed and passed. User-modified AGENTS.md and the
   pre-existing rollout-policy evidence remain unstaged.
 
 ## Acceptance remediation, 2026-12-04

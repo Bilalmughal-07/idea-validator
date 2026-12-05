@@ -25,7 +25,7 @@ class StagingCluster:
 
     def run(self, *args: str, capture: bool = False, payload: str | None = None) -> str:
         process = subprocess.run(
-            [*self.command, *args], check=True, timeout=150,
+            [*self.command, *args], check=True, timeout=330,
             text=True, stdout=subprocess.PIPE if capture else None, input=payload,
         )
         return process.stdout if capture else ""
@@ -52,7 +52,7 @@ class StagingCluster:
         return revisions
 
     def wait(self, resource: str) -> None:
-        self.run("rollout", "status", resource, "--timeout=120s")
+        self.run("rollout", "status", resource, "--timeout=300s")
 
     def rollback(self, revisions: dict[str, str | None]) -> None:
         errors = []

@@ -1,5 +1,20 @@
 # Blockers and Human Actions
 
+## Current architecture readback, 2026-12-05
+
+- Resolved: repository is public; effective main/dev rules require PRs, one approval
+  and strict configured checks. All three hosted workflows passed at b9477c7.
+  Earlier private-plan and quota blockers below are historical.
+- Resolved locally: all ten application images passed configured Trivy scanning.
+- Pending: hosted Jenkins controller/agent and registry credential setup. A stopped
+  local linter on localhost:18502 does not establish hosted delivery. See
+  `docs/architecture/STAGING_RUNBOOK.md` for where to find or create those settings.
+- Pending: stable Docker/isolated-cluster API for Calico workload, current scheduled
+  execution and staging verification. Interrupted application mutation was recovered
+  using its journal; PVCs were retained. No API outage was treated as proof of deny.
+- Pending: latest-head review/CI on PR #114, dependency PR #112, M10 evidence,
+  screenshots and genuine final human confirmation.
+
 | ID | Blocker/action | Impact | Workaround/status |
 |---|---|---|---|
 | B-001 | Authenticate Hanan's GitHub session and confirm username/roll numbers | Hanan-owned commits cannot receive a Hanan-authored PR until authenticated | Use verified stored account `ranahananshafique` provisionally; Bilal PR #14 follows the Bilal rule |
