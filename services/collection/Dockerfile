@@ -12,6 +12,7 @@ WORKDIR /app
 COPY --from=build /install /usr/local
 COPY schemas/ ./schemas/
 COPY services/collection/ ./services/collection/
+COPY services/scoring/src/ ./services/scoring/src/
 COPY scripts/ ./scripts/
 USER app
 EXPOSE 8000

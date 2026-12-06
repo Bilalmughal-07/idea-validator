@@ -57,6 +57,8 @@ services:
         condition: service_healthy
       agentops:
         condition: service_healthy
+      guardrails:
+        condition: service_healthy
     healthcheck: &app-health
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -131,11 +133,13 @@ services:
       RUN_DATABASE_URL: &run-database postgresql://idea_validator:compose-development-only@postgres:5432/idea_validator
       RETRIEVAL_URL: http://retrieval:8000
       SCORING_SERVICE_URL: http://scoring:8000
+      AGENTS_SERVICE_URL: http://agents:8000
       VERDICT_SERVICE_URL: http://verdict:8000
     depends_on:
       profile: {condition: service_healthy}
       retrieval: {condition: service_healthy}
       scoring: {condition: service_healthy}
+      agents: {condition: service_healthy}
       verdict: {condition: service_healthy}
     healthcheck: *app-health
 

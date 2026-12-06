@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from threading import Lock
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, field_validator
@@ -21,6 +22,8 @@ from .rails import (
 app = FastAPI(title="Idea Validator Guardrails", version="m12@v1")
 rail = InputRail()
 checker = ClaimChecker()
+_metrics_lock = Lock()
+_blocked_injections = 0
 
 
 def _configured_budget() -> float:
@@ -81,7 +84,18 @@ def ready() -> dict[str, str]:
 
 @app.post("/input/check")
 def check_input(payload: InputCheckRequest) -> InputRailResult:
-    return rail.validate(payload.text)
+    global _blocked_injections
+    result = rail.validate(payload.text)
+    if "prompt-injection marker detected" in result.reasons:
+        with _metrics_lock:
+            _blocked_injections += 1
+    return result
+
+
+@app.get("/metrics")
+def metrics() -> dict[str, int]:
+    with _metrics_lock:
+        return {"blocked_injections": _blocked_injections}
 
 
 @app.post("/check", response_model=ClaimCheckResponse)

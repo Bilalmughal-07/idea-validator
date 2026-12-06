@@ -111,6 +111,7 @@ class LocalFineTunedBackend:
         self._tokenizer = AutoTokenizer.from_pretrained(str(path), use_fast=True)
         if self._tokenizer.pad_token is None:
             self._tokenizer.pad_token = self._tokenizer.eos_token
+        self._tokenizer.padding_side = "left"
         model_source = base_model if (path / "adapter_config.json").exists() else str(path)
         dtype_name = os.getenv("M10_TORCH_DTYPE", "float32").strip().lower()
         dtype = getattr(torch, dtype_name, None)
@@ -157,12 +158,19 @@ class LocalFineTunedBackend:
             model = model.to(self._device)
         self._model = model.eval()
         self._max_new_tokens = max_new_tokens
+        self._batch = os.getenv("M10_BATCH_DIMENSIONS", "0") == "1"
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
         scores: list[DimensionScore] = []
-        for index, dimension in enumerate(DimensionName):
-            if request.evidence:
-                scores.append(self._dimension_score(request, dimension, index))
+        dimensions = list(DimensionName) if request.evidence else []
+        initial: list[str | None] = [None] * len(dimensions)
+        if dimensions and getattr(self, "_batch", False):
+            initial = list(self._generate_many([
+                self._dimension_prompt(request, dimension, index)[0]
+                for index, dimension in enumerate(dimensions)
+            ]))
+        for index, (dimension, raw) in enumerate(zip(dimensions, initial, strict=True)):
+            scores.append(self._dimension_score(request, dimension, index, initial_raw=raw))
         return ScoringResponse(
             idea_id=request.idea_id, run_id=request.run_id, scores=scores,
             abstained_dimensions=[] if scores else list(DimensionName),
@@ -170,15 +178,16 @@ class LocalFineTunedBackend:
             rubric_versions={"m10-lora": request.rubric_version}, backend=self.name,
         )
 
-    def _dimension_score(
-        self, request: ScoringRequest, dimension: DimensionName, index: int = 0,
-    ) -> DimensionScore:
+    @staticmethod
+    def _dimension_prompt(
+        request: ScoringRequest, dimension: DimensionName, index: int,
+    ) -> tuple[str, list[str]]:
         # The adapter was trained on one short evidence excerpt per dimension. Rotate through
         # the ranked evidence so different dimensions can cite different public sources.
         evidence = request.evidence[index % len(request.evidence)]
         ids = [evidence.evidence_id]
         payload = {
-            "idea": request.idea, "dimension": dimension.value,
+            "idea": request.idea[:400], "dimension": dimension.value,
             "evidence": evidence.quote[:240], "evidence_ids": ids,
         }
         prompt = (
@@ -186,11 +195,20 @@ class LocalFineTunedBackend:
             "the supplied evidence IDs.\n"
             f"{json.dumps(payload, sort_keys=True)}\n<|assistant|>"
         )
+        return prompt, ids
+
+    def _dimension_score(
+        self, request: ScoringRequest, dimension: DimensionName, index: int = 0,
+        *, initial_raw: str | None = None,
+    ) -> DimensionScore:
+        prompt, ids = self._dimension_prompt(request, dimension, index)
         last_error: Exception | None = None
         last_raw = ""
-        for _attempt in range(2):
+        for attempt in range(2):
             try:
-                raw = self._generate(prompt)
+                raw = initial_raw if attempt == 0 and initial_raw is not None else (
+                    self._generate(prompt)
+                )
                 last_raw = raw
                 fields = _extract_json(raw)
                 fields.update(rubric_version=request.rubric_version, model=self.name)
@@ -208,7 +226,10 @@ class LocalFineTunedBackend:
         ) from last_error
 
     def _generate(self, prompt: str) -> str:
-        inputs = self._tokenizer(prompt, return_tensors="pt")
+        return self._generate_many([prompt])[0]
+
+    def _generate_many(self, prompts: list[str]) -> list[str]:
+        inputs = self._tokenizer(prompts, padding=True, return_tensors="pt")
         inputs = {key: value.to(self._device) for key, value in inputs.items()}
         with self._torch.no_grad():
             output = self._model.generate(
@@ -220,7 +241,11 @@ class LocalFineTunedBackend:
                 tokenizer=self._tokenizer,
             )
         prompt_length = inputs["input_ids"].shape[1]
-        return str(self._tokenizer.decode(output[0][prompt_length:], skip_special_tokens=True))
+        return [
+            str(value) for value in self._tokenizer.batch_decode(
+                output[:, prompt_length:], skip_special_tokens=True,
+            )
+        ]
 
 
 __all__ = [

@@ -1,0 +1,40 @@
+{
+  "dimension": "learning",
+  "version": 1,
+  "scale": "0-5",
+  "output_schema": "dimension-score",
+  "anchors": {
+    "0": "No connection to the student's learning or portfolio goal is evident.",
+    "1": "The work largely repeats a skill the student already demonstrates.",
+    "2": "It exercises one desired skill with little visible output.",
+    "3": "It exercises a desired skill and produces a demonstrable artifact.",
+    "4": "The project develops several desired skills with a clear technical demonstration.",
+    "5": "It demonstrates substantial intended skills, tradeoffs, measurable outcomes and evidence of independent work."
+  },
+  "examples": [
+    {
+      "scenario": "The idea repeats a template outside the goal skills.",
+      "score": 0
+    },
+    {
+      "scenario": "The work copies an existing assignment with trivial edits.",
+      "score": 1
+    },
+    {
+      "scenario": "The student practises one library but has no usable demo.",
+      "score": 2
+    },
+    {
+      "scenario": "The student makes a working UI and learns API integration.",
+      "score": 3
+    },
+    {
+      "scenario": "The student can demonstrate schema validation, CI and release recovery.",
+      "score": 4
+    },
+    {
+      "scenario": "The portfolio can show deployment, performance evidence and decisions across multiple desired skills.",
+      "score": 5
+    }
+  ]
+}

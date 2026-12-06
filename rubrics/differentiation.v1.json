@@ -1,0 +1,40 @@
+{
+  "dimension": "differentiation",
+  "version": 1,
+  "scale": "0-5",
+  "output_schema": "dimension-score",
+  "anchors": {
+    "0": "The proposal duplicates the same-user workflow.",
+    "1": "The change is cosmetic or a new name.",
+    "2": "A small convenience is missing from existing products.",
+    "3": "A concrete workflow gap is evidenced and the proposed feature fills it.",
+    "4": "The gap creates a clear measurable advantage for the target user.",
+    "5": "The proposed capability solves a documented unmet need with a defensible advantage."
+  },
+  "examples": [
+    {
+      "scenario": "The same audience gets a renamed link shortener.",
+      "score": 0
+    },
+    {
+      "scenario": "A recoloured scheduler duplicates all actions.",
+      "score": 1
+    },
+    {
+      "scenario": "A keyboard shortcut removes one click in a known workflow.",
+      "score": 2
+    },
+    {
+      "scenario": "The prototype can produce evidence of equipment handoff missing from alternatives.",
+      "score": 3
+    },
+    {
+      "scenario": "The proposed import eliminates a measured manual reconciliation step.",
+      "score": 4
+    },
+    {
+      "scenario": "A documented offline accessibility gap is met by a capability the reviewed tools cannot provide.",
+      "score": 5
+    }
+  ]
+}

@@ -36,7 +36,9 @@ class RemoteScorerBackend:
 
     name = "m10-remote"
 
-    def __init__(self, base_url: str, *, timeout_seconds: float = 5.0) -> None:
+    def __init__(
+        self, base_url: str, *, timeout_seconds: float = 5.0, bearer_token: str = "",
+    ) -> None:
         normalized = base_url.rstrip("/")
         if not normalized.startswith(("http://", "https://")):
             raise ValueError("M10_SCORER_URL must use http or https")
@@ -44,13 +46,17 @@ class RemoteScorerBackend:
             raise ValueError("M10_SCORER_TIMEOUT_SECONDS must be greater than zero")
         self.base_url = normalized
         self.timeout_seconds = timeout_seconds
+        self.bearer_token = bearer_token
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
         payload = request.model_dump(mode="json")
+        headers = {"content-type": "application/json", "accept": "application/json"}
+        if self.bearer_token:
+            headers["authorization"] = f"Bearer {self.bearer_token}"
         outbound = Request(
             f"{self.base_url}/score",
             data=json.dumps(payload).encode("utf-8"),
-            headers={"content-type": "application/json", "accept": "application/json"},
+            headers=headers,
             method="POST",
         )
         try:
@@ -116,13 +122,17 @@ class ModelRouter:
     def from_environment(cls) -> ModelRouter:
         raw_url = os.getenv("M10_SCORER_URL", "").strip()
         hosted_url = os.getenv("M10_HOSTED_SCORER_URL", "").strip()
+        hosted_token = os.getenv("M10_HOSTED_SCORER_TOKEN", "").strip()
+        if not hosted_url and hosted_token and os.getenv("M10_M5_FALLBACK") == "1":
+            hosted_url = "http://tool-gateway:8000"
         hosted: ScoringBackend | None = None
         hosted_error: str | None = None
         if hosted_url:
             try:
                 hosted = RemoteScorerBackend(
                     hosted_url,
-                    timeout_seconds=float(os.getenv("M10_HOSTED_SCORER_TIMEOUT_SECONDS", "5")),
+                    timeout_seconds=float(os.getenv("M10_HOSTED_SCORER_TIMEOUT_SECONDS", "20")),
+                    bearer_token=hosted_token,
                 )
             except ValueError as exc:
                 hosted_error = str(exc)

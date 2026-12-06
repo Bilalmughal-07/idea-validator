@@ -14,11 +14,13 @@ from pydantic import BaseModel, Field
 
 from .connectors import ConnectorError, M5Transport, SourceItem
 from .fetcher import FetchResult, PolicyFetcher
+from .hosted_scorer import hosted_score
 from .metrics import CollectionMetrics
 from .policy import PolicyViolation, SourcePolicy
 
 app = FastAPI(title="Idea Validator Collection Service", version="m4-m5-m6@v1")
 tool_app = FastAPI(title="Idea Validator Tool Gateway", version="m5@v1")
+tool_app.post("/score")(hosted_score)
 CORPUS_OUTPUT_PATH = Path(
     os.getenv("CORPUS_OUTPUT_PATH", "/var/lib/idea-validator/corpus/cards.jsonl")
 )

@@ -12,6 +12,7 @@ import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from time import monotonic
 from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urldefrag
@@ -38,7 +39,7 @@ from schemas import (
     VerdictWeights,
 )
 from services.agentops.src.tracing import TraceRecorder
-from services.gateway.src.internal import VerdictClient
+from services.gateway.src.internal import AgentsClient, DebateRequest, VerdictClient
 from services.scoring.src.backends import BackendResult, ModelRouter, RemoteScorerBackend
 from services.scoring.src.scorer import ScoringRequest
 from services.verdict.src.engine import MIN_EVIDENCE_PLATFORMS, MIN_EVIDENCE_SOURCES, VerdictEngine
@@ -114,6 +115,7 @@ class PipelineDependencies:
     verdict_engine: VerdictBoundary
     estimated_build_hours: float = 24.0
     verdict_thresholds: VerdictThresholds = field(default_factory=VerdictThresholds)
+    agents: AgentsClient | None = None
 
 
 class ScoringBoundary(Protocol):
@@ -140,6 +142,7 @@ def default_dependencies() -> PipelineDependencies:
     scoring_url = os.getenv("SCORING_SERVICE_URL", "").strip()
     verdict_url = os.getenv("VERDICT_SERVICE_URL", "").strip()
     thresholds = os.getenv("VERDICT_THRESHOLDS_JSON", "{}")
+    agents_url = os.getenv("AGENTS_SERVICE_URL", "").strip()
     provider: EvidenceProvider = (
         RetrievalHTTPProvider(retrieval_url) if retrieval_url else EmptyEvidenceProvider()
     )
@@ -155,6 +158,7 @@ def default_dependencies() -> PipelineDependencies:
         verdict_engine=VerdictClient(verdict_url) if verdict_url else VerdictEngine(),
         estimated_build_hours=float(os.getenv("DEFAULT_BUILD_HOURS", "24")),
         verdict_thresholds=VerdictThresholds.model_validate_json(thresholds),
+        agents=AgentsClient(agents_url) if agents_url else None,
     )
 
 
@@ -215,8 +219,13 @@ class GatewayPipeline:
                 if kind == RunKind.DISCOVER
                 else _title_for(idea)
             )
+            if not isinstance(request, ValidateRequest) and not self._debate(
+                idea_id, evidence[index - 1], evidence, trace, on_tool,
+            ):
+                continue
             if on_tool is not None:
                 on_tool("scoring", "score")
+            started = monotonic()
             scoring_result = self.dependencies.scorer.score(
                 ScoringRequest(
                     idea_id=idea_id,
@@ -242,8 +251,10 @@ class GatewayPipeline:
                             dimension.value
                             for dimension in scoring_result.response.abstained_dimensions
                         ],
+                        "fallback_used": scoring_result.fallback_used,
                     },
                     model=scoring_result.backend,
+                    latency_ms=round((monotonic() - started) * 1000),
                     cache_hit=False,
                 )
             backend_by_idea[idea_id] = _backend_metadata(scoring_result)
@@ -304,6 +315,11 @@ class GatewayPipeline:
                 )
             )
 
+        if not candidates:
+            return RunResult(
+                outcome="insufficient_evidence", query=query, candidates=[], evidence=evidence,
+                reason="No proposed idea survived the evidence debate.",
+            )
         candidates.sort(key=_candidate_merit)
         ranked = [idea.model_copy(update={"rank": rank}) for rank, idea in enumerate(candidates, 1)]
         best = ranked[0]
@@ -323,7 +339,35 @@ class GatewayPipeline:
             ),
         )
 
+    def _debate(
+        self, idea_id: str, claim: EvidenceItem, evidence: list[EvidenceItem],
+        trace: TraceRecorder | None, on_tool: Callable[[str, str], None] | None,
+    ) -> bool:
+        agents = self.dependencies.agents
+        if agents is None or len(evidence) < MIN_EVIDENCE_SOURCES:
+            return True  # M11 explains thin evidence using the same gate as Validate.
+        statement = _compact_excerpt(claim.quote, 160)
+        if not statement:
+            return False
+        by_id = {item.evidence_id: item.quote for item in evidence}
+        if on_tool is not None:
+            on_tool("agents", "debate")
+        started = monotonic()
+        result = agents.debate(DebateRequest(
+            idea_id=idea_id, statement=statement,
+            evidence_ids=list(by_id), evidence=by_id,
+        ))
+        if trace is not None:
+            trace.record(
+                agent="agents", kind=TraceKind.TOOL_CALL, tool="debate",
+                input={"idea_id": idea_id, "evidence_ids": list(by_id)},
+                output=result.model_dump(mode="json"),
+                latency_ms=round((monotonic() - started) * 1000),
+            )
+        return result.status == "ACCEPTED"
+
     def _search(self, query: str, *, trace: TraceRecorder | None = None) -> list[EvidenceItem]:
+        started = monotonic()
         try:
             evidence = self.dependencies.evidence_provider.search(query, top_k=5)
             if trace is not None:
@@ -333,6 +377,7 @@ class GatewayPipeline:
                     tool="search_kb",
                     input={"query": query, "top_k": 5},
                     output={"evidence_ids": [item.evidence_id for item in evidence]},
+                    latency_ms=round((monotonic() - started) * 1000),
                 )
             return evidence
         except (RetrievalHTTPError, KeyError, TypeError, ValueError):
@@ -344,6 +389,7 @@ class GatewayPipeline:
                     input={"query": query, "top_k": 5},
                     output={"evidence_ids": []},
                     error="retrieval service is unavailable",
+                    latency_ms=round((monotonic() - started) * 1000),
                 )
             return []
 

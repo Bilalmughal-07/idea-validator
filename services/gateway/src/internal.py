@@ -159,8 +159,38 @@ class AgentOpsClient(ModuleHttp):
     def totals(self) -> RunTotals:
         return TypeAdapter(RunTotals).validate_python(self.request("GET", "/totals"))
 
+    def overview(self) -> dict[str, Any]:
+        return TypeAdapter(dict[str, Any]).validate_python(self.request("GET", "/overview"))
+
+
+class DebateRequest(BaseModel):
+    idea_id: str
+    statement: str
+    evidence_ids: list[str]
+    evidence: dict[str, str]
+
+
+class DebateResult(BaseModel):
+    status: str
+    rounds: int
+    reason: str
+    replay_digest: str
+
+
+class AgentsClient(ModuleHttp):
+    def debate(self, payload: DebateRequest) -> DebateResult:
+        return DebateResult.model_validate(self.request("POST", "/debate", payload))
+
 
 class GuardrailsClient(ModuleHttp):
+    def check_input(self, payload: BaseModel) -> dict[str, Any]:
+        return TypeAdapter(dict[str, Any]).validate_python(
+            self.request("POST", "/input/check", payload),
+        )
+
+    def metrics(self) -> dict[str, int]:
+        return TypeAdapter(dict[str, int]).validate_python(self.request("GET", "/metrics"))
+
     def challenge(self, request: ChallengeRequest) -> ChallengeResponse:
         return ChallengeResponse.model_validate(self.request("POST", "/challenge", request))
 

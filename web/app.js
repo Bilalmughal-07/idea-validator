@@ -80,6 +80,53 @@ async function request(path, options = {}, { allowMissing = false } = {}) {
   return body;
 }
 
+const refreshOps = document.getElementById("refresh-ops");
+refreshOps?.addEventListener("click", async () => {
+  const summary = requiredElement("ops-status", window.HTMLElement);
+  const list = requiredElement("ops-metrics", window.HTMLDListElement);
+  summary.textContent = "Loading metrics…";
+  list.replaceChildren();
+  try {
+    const response = await request("/ops/overview");
+    if (!response || typeof response !== "object") throw new Error("Missing metrics");
+    const data = /** @type {Record<string, unknown>} */ (response);
+    const drift = /** @type {Record<string, unknown> | null} */ (data.ingestion_drift);
+    /** @type {[string, unknown][]} */
+    const rows = [
+      ["Recent runs sampled", data.sample_runs],
+      ["Cost per verdict (USD)", data.cost_per_verdict_usd],
+      ["Trace cache hit rate", data.trace_cache_hit_rate],
+      ["Model fallbacks", data.model_fallbacks],
+      ["Runs requiring approval", data.runs_requiring_approval],
+      ["Blocked injections since guardrail start", data.blocked_injections],
+    ];
+    if (data.mean_latency_ms && typeof data.mean_latency_ms === "object") {
+      for (const [agent, value] of Object.entries(data.mean_latency_ms)) {
+        rows.push([`${agent} mean latency (ms)`, value]);
+      }
+    }
+    if (drift) {
+      rows.push(
+        ["Corpus freshness (hours)", drift.freshness_hours],
+        ["Covered niches", drift.covered_niches],
+        ["Verdict distribution shift", drift.distribution_shift],
+        ["Verdict distribution", JSON.stringify(drift.verdict_distribution)],
+      );
+    }
+    for (const [label, value] of rows) {
+      const term = document.createElement("dt");
+      const count = document.createElement("dd");
+      term.textContent = label;
+      count.textContent = value == null ? "Unavailable" : String(value);
+      list.append(term, count);
+    }
+    summary.textContent = drift ? "Latest run metrics and ingestion report." :
+      "Latest run metrics. The ingestion report is unavailable.";
+  } catch {
+    summary.textContent = "Metrics are temporarily unavailable.";
+  }
+});
+
 /** @returns {ProfileFields} */
 function profileFields() {
   return {

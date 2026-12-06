@@ -1,5 +1,13 @@
 # M10 dataset gate
 
+For the optional Kubernetes hosted fallback, configure the existing staging namespace with a
+`hosted-scoring` Secret containing `GROQ_API_KEY` and a random `M10_HOSTED_SCORER_TOKEN`.
+Only tool-gateway receives the provider key. The scorer sends its bounded fallback request to
+the internal M5 service and validates dimension coverage and citation IDs before using it.
+M5 uses a fixed Groq endpoint, omits student identity and forwards only bounded idea text,
+profile constraints and public excerpts. Enable this option only where hosted inference is
+approved. With no Secret, the scorer continues to use its deterministic fallback.
+
 `scripts/build_finetuning_dataset.py` supports two modes. With no `--input`, it creates 300
 reproducible synthetic starter examples from 50 distinct ideas for pipeline tests only. With
 `--input`, it loads real evidence-backed JSONL labels and can apply an explicit hand-check manifest:

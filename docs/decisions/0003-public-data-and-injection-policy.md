@@ -1,6 +1,6 @@
 # ADR-0003: Public data and injection policy
 
-Status: Proposed
+Status: Accepted
 
 Context: Scouts need public ideas from at least three platforms, while the guide requires official
 APIs first, terms/robots/rate compliance, provenance, snapshots and treating fetched text as data.

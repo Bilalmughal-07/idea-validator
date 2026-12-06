@@ -1,0 +1,40 @@
+{
+  "dimension": "feasibility",
+  "version": 1,
+  "scale": "0-5",
+  "output_schema": "dimension-score",
+  "anchors": {
+    "0": "Required hours or resources exceed the profile with no credible reduction.",
+    "1": "Delivery needs unavailable access, hardware or specialist skills.",
+    "2": "Several dependencies are unresolved given the profile.",
+    "3": "A constrained prototype fits with a small margin.",
+    "4": "The scope fits the skill, time and compute budget with tested dependencies.",
+    "5": "A small implementation fits with ample margin and a verified deployment path."
+  },
+  "examples": [
+    {
+      "scenario": "A solo beginner proposes rebuilding a campus portal in 12 hours.",
+      "score": 0
+    },
+    {
+      "scenario": "The model needs paid GPUs unavailable to the student.",
+      "score": 1
+    },
+    {
+      "scenario": "The team lacks access to its only data source.",
+      "score": 2
+    },
+    {
+      "scenario": "A Python student can build a single-format checker inside a semester.",
+      "score": 3
+    },
+    {
+      "scenario": "The team already has a working parse library and a narrow output.",
+      "score": 4
+    },
+    {
+      "scenario": "A local file checker with existing fixtures and packaging fits comfortably on a laptop.",
+      "score": 5
+    }
+  ]
+}

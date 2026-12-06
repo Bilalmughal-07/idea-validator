@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 from schemas import (
@@ -26,6 +27,7 @@ from schemas import (
     VerdictRequest,
     WhatIfApplication,
 )
+from services.agentops.src.overview import read_overview
 from services.agentops.src.tracing import TraceRecorder
 from services.gateway.src.internal import ApprovalConflict as ApprovalConflict
 from services.gateway.src.internal import (
@@ -79,6 +81,9 @@ class RunLifecycle:
 
     def totals(self) -> RunTotals:
         return self.repository.totals()
+
+    def overview(self) -> dict[str, Any]:
+        return read_overview(self.repository)
 
     def status(self, run_id: str) -> RunStatusResponse | None:
         run = self.get(run_id)
