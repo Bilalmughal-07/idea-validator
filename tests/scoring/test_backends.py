@@ -48,6 +48,7 @@ def test_primary_failure_falls_back_without_silently_returning_empty_scores() ->
     assert result.fallback_used is True
     assert result.fallback_reason == "model server timed out"
     assert len(result.response.scores) == 6
+    assert result.response.fallback_reason == "model server timed out"
 
 
 class FakeHTTPResponse:

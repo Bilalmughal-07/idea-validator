@@ -1,0 +1,7 @@
+{
+  "dataset_sha256": "94346e6afdeafa2cd4ec27c9275f4f0d8bb2961542323b6559581ea41bb3892f",
+  "local_predictions_sha256": "5bfcc814996081e668579350ece4bd2cb6613ed9bfc78394bcb80b05c7c52d38",
+  "model": "openai/gpt-oss-20b",
+  "hosted_token_budget": 1024,
+  "local_token_budget": 96
+}

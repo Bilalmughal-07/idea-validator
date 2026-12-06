@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "budget_stops": true,
+    "drift_report": true,
+    "timeout_stops": true
+  },
+  "format": "agent-behavior-evaluation@v1",
+  "passed": true
+}

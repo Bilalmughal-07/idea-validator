@@ -1,0 +1,7 @@
+# Optional M10 training environment. Keep these out of the API image unless a model image is built.
+accelerate>=0.33,<2
+bitsandbytes>=0.43,<1
+datasets>=2.20,<5
+peft>=0.12,<1
+torch>=2.4,<3
+transformers>=4.44,<5

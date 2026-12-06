@@ -1,0 +1,42 @@
+{
+  "corpus_source_counts": {
+    "dev_to": 120,
+    "github": 90,
+    "hacker_news": 90
+  },
+  "dimension_count": 6,
+  "dimensions": [
+    "demand_pain",
+    "competition",
+    "differentiation",
+    "feasibility",
+    "risk",
+    "learning"
+  ],
+  "evidence_backed_count": 300,
+  "example_count": 300,
+  "format": "m10-corpus-audit@v1",
+  "hand_checked_count": 60,
+  "hand_checked_evaluation_count": 60,
+  "hand_checked_target": 60,
+  "idea_count": 50,
+  "ready_for_training": true,
+  "score_levels": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "source_counts": {
+    "deterministic_baseline_draft": 240,
+    "human_verified_draft": 60
+  },
+  "split_counts": {
+    "test": 30,
+    "train": 240,
+    "validation": 30
+  },
+  "split_idea_overlap_count": 0
+}
