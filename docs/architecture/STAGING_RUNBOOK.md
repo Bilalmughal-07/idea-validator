@@ -128,4 +128,5 @@ an automatically scheduled Job and a Jenkins timer build separately for final ev
 
 Record one passing Jenkins run and controlled failing scan/deploy/smoke runs, registry
 digests, rollout revisions, rollback recovery, network probes and scheduled reports.
-Local evidence does not establish a hosted Jenkins or registry run.
+The [Project Guide](../../Project_Guide.pdf) (§8) permits a local Jenkins controller with SCM
+polling. Configure its delivery job for the integration branch and record the merged commit SHA.

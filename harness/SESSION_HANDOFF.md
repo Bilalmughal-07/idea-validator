@@ -9,14 +9,15 @@
 - The pipeline now archives per-image pushes and live pod image IDs, checks the promoted tags,
   and probes all eleven applications. Structural delivery checks and 32 platform tests passed.
 - The fresh Calico run verified eleven deployments and public HTTPS from M5 only. The HPA run
-  measured 2, 4, and 5 actual replicas and removed the load job. Raw results and a screenshot
-  of the report are checked in. The local Jenkins image now includes Timestamper, a dependency
+  measured 2, 4, and 5 actual replicas and removed the load job. The raw results are checked in,
+  and the screenshot is in the local archive. The local Jenkins image includes Timestamper, a dependency
   identified by the controller's live Jenkinsfile validator.
   See `docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md`.
 - Local Jenkins build #4 passed image scanning and publication, promotion, smoke and rollback,
   and 20 of 20 on-demand retrieval cases. Clean-artifact builds #8, #9 and #10 verified the
   controlled scan, deployment and smoke failure gates. Timer-triggered build #13 passed all 20
-  retrieval cases. Hosted Jenkins remains pending. Captions and screenshot sources are in
+  retrieval cases. The course guide permits local Jenkins with SCM polling. After the staging PRs
+  merge, verify a delivery run from the merged `dev` SHA. Captions and screenshot sources are in
   `docs/evidence/SCREENSHOTS_2026-12-06.md`.
 
 ## Architecture remediation, 2026-12-05

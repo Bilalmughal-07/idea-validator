@@ -3,13 +3,18 @@
 This branch builds on Bilal's [staging PR #114](https://github.com/Bilalmughal-07/idea-validator/pull/114).
 Evidence below identifies the environment and the run date.
 
-| Requirement | Latest execution evidence | Pending proof |
+The [Project Guide](../../Project_Guide.pdf) (§8, pages 5–6) assigns pull-request checks to GitHub
+Actions and delivery and nightly evaluation to Jenkins. It permits running Jenkins locally with
+SCM polling. The runs below exercised Bilal's feature branch. After the staging PRs merge, point
+the delivery job at `dev` and verify that polling builds the merged SHA.
+
+| Requirement | Latest execution evidence | Follow-up |
 |---|---|---|
 | M5-only public egress | December 6 Calico probe. All eleven deployments resolved DNS and reached internal retrieval. Tool gateway received HTTP 200 from the public endpoint, and HTTPS timed out from the other ten deployments. | |
 | HPA scale-out | December 6 gateway load test. Actual replicas grew from 2 to 4 to 5. The verifier removed the load job. | |
-| Staging registry | December 6 pushed ten distinct application images tagged with `3e53581fae61815e35574df781360b2b5f7fa57d` to the isolated local registry. Tool gateway shares the collection image. | A hosted registry publish and staging promotion still require hosted infrastructure. |
-| Staging smoke and rollback | Local Jenkins build #4 passed smoke and controlled rollback. Builds #8, #9, and #10 exercised controlled scan, deployment, and smoke failures. | Hosted Jenkins execution. |
-| Nightly evaluation | Local Jenkins build #4 passed 20/20 on demand, and timer-triggered build #13 passed 20/20 on the audited corpus. December 5's automatic Kubernetes CronJob also passed 20/20. | Hosted Jenkins execution. |
+| Staging registry | Local Jenkins build #4 pushed ten application images and verified eleven deployment tags against `49bd7d59a9fceb827261f39e8a300b9b62734e4a`. Tool gateway shares the collection image. | Verify promotion of the merged `dev` SHA. |
+| Staging smoke and rollback | Local Jenkins build #4 passed smoke and controlled rollback. Builds #8, #9, and #10 exercised controlled scan, deployment, and smoke failures. | Verify the post-merge delivery run. |
+| Nightly evaluation | Local Jenkins build #4 passed 20/20 on demand, and timer-triggered build #13 passed 20/20 on the audited corpus. December 5's automatic Kubernetes CronJob also passed 20/20. | |
 
 The December 5 evidence is in [NetworkPolicy](network-policy-calico-2026-12-05.json),
 [HPA](hpa-calico-2026-12-05.json), [rollback](rollout-calico-2026-12-05.json), and the
@@ -83,4 +88,4 @@ The [Jenkins run record](jenkins-local-2026-12-06.json) includes the observed re
 artifact listings. Jenkins build #13 started from a one-time local calendar trigger, audited all
 1,500 cards, and passed 20 of 20 retrieval cases with full citation coverage. The regular Jenkins
 schedule was restored after the exercise. The [caption index](SCREENSHOTS_2026-12-06.md) describes
-the Jenkins images in the local screenshot archive. A hosted Jenkins run remains pending.
+the Jenkins images in the local screenshot archive.
