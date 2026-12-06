@@ -1,8 +1,7 @@
 # Hosted comparison with Groq
 
-Groq exposes a standard chat API, so the comparison does not need a separately
-deployed `/score` service. This runner is for offline evaluation; it does not change
-the production scorer's custom `/score` contract or Kubernetes egress rules.
+The offline comparison runner calls Groq's chat API directly with the project's
+HTTPX client. The production scorer uses a separate `/score` contract.
 
 ## One-time account step
 
@@ -30,19 +29,18 @@ Expected scores and human-review metadata are not sent to Groq. Credentials are
 never saved in prediction artifacts. Successful predictions are flushed after
 every request; reruns resume them only with matching input hashes and model.
 
-Outputs: `hosted_predictions.jsonl`, `comparison_rows.jsonl`, `comparison.json`,
-and `run_provenance.json`. The full comparison passes only with paired cases and
-consistent reference labels for all three models. No hosted requests were run
-without the account key.
+The run writes `hosted_predictions.jsonl`, `comparison_rows.jsonl`,
+`comparison.json`, and `run_provenance.json`. The comparison requires a response
+from all three models for every case and matching reference labels. Responses
+that fail the scored JSON check remain in the output and count toward the validity rate.
 
 ## Interpretation
 
-The local evaluator's JSON-valid metric checks a parsed object, a score in range
-and nonempty citations; it does not prove full scorer-schema validity. The hosted
-runner uses the same metric. The hosted reasoning model receives a 1024-token
-budget (including reasoning), while the local models used 96 generated tokens;
-latency must be interpreted with this difference. Dollar cost is zero only when
-the account uses Groq's free plan; local hardware/electricity is excluded.
+All three runs apply the same JSON check for a parsed object, a score in range,
+and nonempty citations. The hosted reasoning model has a 1024-token budget
+including reasoning. The local models had a 96-token budget. Latency covers
+these different budgets and the hosted network round trip. The cost figures
+assume free plan usage and exclude local hardware and electricity.
 The reference labels are Hanan-accepted deterministic drafts, and the 240 training
 labels are weak labels. This is a small project evaluation, not independent
 evidence of general scoring accuracy.

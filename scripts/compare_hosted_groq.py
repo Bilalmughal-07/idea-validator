@@ -14,8 +14,8 @@ import os
 import time
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+
+import httpx
 
 from scripts.compare_models import compare
 from scripts.evaluate_m10_local_models import parse_output, prompt, read_rows
@@ -49,24 +49,18 @@ def capture(row: dict[str, Any], model: str, key: str) -> dict[str, Any]:
     }
     if model.startswith("openai/gpt-oss-"):
         payload["reasoning_effort"] = "low"
-    request = Request(
-        API_URL,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
-        method="POST",
-    )
+    headers = {"Authorization": f"Bearer {key}"}
     started = time.perf_counter()
     for attempt in range(5):
-        try:
-            with urlopen(request, timeout=60) as response:  # noqa: S310
-                envelope = json.load(response)
+        response = httpx.post(API_URL, json=payload, headers=headers, timeout=60)
+        if response.is_success:
+            envelope = response.json()
             break
-        except HTTPError as exc:
-            if exc.code not in {429, 500, 502, 503, 504} or attempt == 4:
-                # Never print request headers or the provider's response body.
-                raise RuntimeError(f"Hosted request failed with HTTP {exc.code}") from None
-            delay = min(60, 5 * 2**attempt)
-            time.sleep(delay)
+        if response.status_code not in {429, 500, 502, 503, 504} or attempt == 4:
+            raise RuntimeError(f"Hosted request failed with HTTP {response.status_code}")
+        retry_after = response.headers.get("retry-after", "")
+        delay = int(retry_after) if retry_after.isdecimal() else 5 * 2**attempt
+        time.sleep(min(60, delay))
     raw = envelope["choices"][0]["message"]["content"] or ""
     parsed = parse_output(raw)
     score = None
@@ -88,6 +82,7 @@ def capture(row: dict[str, Any], model: str, key: str) -> dict[str, Any]:
         "provider": "groq",
         "provider_model": envelope.get("model", model),
         "provider_request_id": envelope.get("id"),
+        "finish_reason": envelope["choices"][0].get("finish_reason"),
         "expected_score": row["score"],
         "predicted_score": score,
         "json_valid": valid,
@@ -96,7 +91,7 @@ def capture(row: dict[str, Any], model: str, key: str) -> dict[str, Any]:
         "predicted_evidence_ids": citations,
         "latency_ms": round((time.perf_counter() - started) * 1000, 4),
         "cost_usd": 0.0,
-        "cost_basis": "Groq free plan; no paid tier authorized; electricity excluded",
+        "cost_basis": "Groq free-plan assumption, not a billing measurement",
         "raw_output": raw,
         "usage": envelope.get("usage", {}),
         "prompt_sha256": hashlib.sha256(text.encode()).hexdigest(),
@@ -110,7 +105,7 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--env-file", type=Path, default=Path(".env"))
     parser.add_argument("--model", default="openai/gpt-oss-20b")
-    parser.add_argument("--interval", type=float, default=12.0)
+    parser.add_argument("--interval", type=float, default=4.0)
     args = parser.parse_args()
     key = api_key(args.env_file)
     held_out = read_rows(args.dataset, None)

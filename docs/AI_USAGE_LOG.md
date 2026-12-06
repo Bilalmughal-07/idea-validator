@@ -3,9 +3,10 @@
 Hosted comparison update, 2026-12-06: Codex verified Groq's official free-plan documentation,
 prepared a direct API comparison runner, and ran eight focused tests plus Ruff and mypy checks.
 The runner uses the same held-out inputs as the local comparison, preserves raw responses/usage,
-and reads credentials only from the environment or ignored `.env`. No hosted execution or metrics
-are claimed until the user creates a Groq key. The guide records weak-label provenance, metric
-limitations, and different output-token budgets for the hosted reasoning model.
+and reads credentials from the environment or ignored `.env`. After Hanan saved a key, Codex
+switched the runner to HTTPX to resolve Cloudflare error 1010, executed 60 hosted cases, and
+verified all 180 paired responses. The evidence records weak-label provenance, metric
+limitations, and the different output-token budgets.
 
 This log is updated for every meaningful AI-assisted contribution. It records what was requested,
 what the members changed, and why.

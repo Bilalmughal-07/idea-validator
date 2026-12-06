@@ -1,7 +1,7 @@
 import json
-from io import BytesIO
 from unittest.mock import patch
 
+import httpx
 import pytest
 
 from scripts.compare_hosted_groq import api_key, capture
@@ -34,8 +34,8 @@ def test_hosted_prediction_preserves_usage_and_reference_labels():
             "score": 3, "evidence_ids": ["card-1"],
         })}}], "usage": {"total_tokens": 200},
     }
-    with patch("scripts.compare_hosted_groq.urlopen", return_value=BytesIO(
-        json.dumps(envelope).encode()
+    with patch("scripts.compare_hosted_groq.httpx.post", return_value=httpx.Response(
+        200, json=envelope
     )) as request:
         result = capture(case(), "test-model", "test-placeholder")
     assert result["json_valid"] is True
@@ -44,15 +44,15 @@ def test_hosted_prediction_preserves_usage_and_reference_labels():
     assert result["usage"] == {"total_tokens": 200}
     assert result["model"] == "hosted"
     assert "test-placeholder" not in json.dumps(result)
-    sent = json.loads(request.call_args.args[0].data)
+    sent = request.call_args.kwargs["json"]
     assert sent["temperature"] == 0
     assert sent["max_tokens"] == 1024
 
 
 def test_invalid_response_is_recorded_as_invalid():
     envelope = {"choices": [{"message": {"content": "Not JSON"}}]}
-    with patch("scripts.compare_hosted_groq.urlopen", return_value=BytesIO(
-        json.dumps(envelope).encode()
+    with patch("scripts.compare_hosted_groq.httpx.post", return_value=httpx.Response(
+        200, json=envelope
     )):
         result = capture(case(), "test-model", "test-placeholder")
     assert result["json_valid"] is False

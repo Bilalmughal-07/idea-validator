@@ -280,13 +280,11 @@ cross-member review before merging.
 
 ### Hosted model comparison update (2026-12-06)
 
-The Groq free-plan runner `scripts/compare_hosted_groq.py` is ready and eight focused tests pass.
-Official docs verified `openai/gpt-oss-20b` on the free plan. No hosted inference executed:
-`GROQ_API_KEY` is absent. The user was asked to create a key at https://console.groq.com/keys
-and save it in the ignored repository `.env` file. Once available, run the command in
-`docs/architecture/M10_GROQ_COMPARISON.md` to capture the same 60 held-out cases and combine
-them with the existing executed local predictions. Resume is bound to dataset/local-file hashes.
-Metric caveats and reasoning-token budgets are documented in the guide.
+The Groq runner completed 60 hosted calls to `openai/gpt-oss-20b` after switching to HTTPX.
+The comparison confirms 180 responses across 60 matched cases and preserves all scoring failures.
+Eight focused tests, lint, and type checks passed. Results and hashes are documented in
+`docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md`. The base emitted zero scorable outputs, which
+prevents a numeric accuracy comparison with base. The credential is in the ignored `.env`.
 
 1. Obtain Hanan review for consolidated Bilal PR #79 and the remaining Bilal-authored PRs; correct GitHub default/protected main.
 2. Collect fresh Kubernetes runtime evidence for the updated integration in Hanan PR #86.
