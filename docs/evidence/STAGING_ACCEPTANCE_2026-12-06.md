@@ -9,7 +9,7 @@ Evidence below identifies the environment and the run date.
 | HPA scale-out | December 6 gateway load test. Actual replicas grew from 2 to 4 to 5. The verifier removed the load job. | |
 | Staging registry | December 6 pushed ten distinct application images tagged with `3e53581fae61815e35574df781360b2b5f7fa57d` to the isolated local registry. Tool gateway shares the collection image. | A hosted registry publish and staging promotion still require hosted infrastructure. |
 | Staging smoke and rollback | Local Jenkins build #4 passed smoke and controlled rollback. Builds #8, #9, and #10 exercised controlled scan, deployment, and smoke failures. | Hosted Jenkins execution. |
-| Nightly evaluation | Local Jenkins build #4 ran the evaluation stage on demand and passed 20/20. December 5's Kubernetes CronJob also passed 20/20 on its automatic schedule. | A Jenkins timer-triggered build on the audited corpus. |
+| Nightly evaluation | Local Jenkins build #4 passed 20/20 on demand, and timer-triggered build #13 passed 20/20 on the audited corpus. December 5's automatic Kubernetes CronJob also passed 20/20. | Hosted Jenkins execution. |
 
 The December 5 evidence is in [NetworkPolicy](network-policy-calico-2026-12-05.json),
 [HPA](hpa-calico-2026-12-05.json), [rollback](rollout-calico-2026-12-05.json), and the
@@ -80,6 +80,7 @@ reached the intended deployment and smoke failures and each rolled back all elev
 An independent readback after build #10 found all eleven ready at the build #4 SHA. Both
 Kubernetes CronJobs were active and the gateway readiness endpoint returned HTTP 200.
 The [Jenkins run record](jenkins-local-2026-12-06.json) includes the observed results and
-artifact listings. The [caption index](SCREENSHOTS_2026-12-06.md) describes the original green
-and red Jenkins result pages in the local screenshot archive. A hosted run and Jenkins timer
-trigger remain pending.
+artifact listings. Jenkins build #13 started from a one-time local calendar trigger, audited all
+1,500 cards, and passed 20 of 20 retrieval cases with full citation coverage. The regular Jenkins
+schedule was restored after the exercise. The [caption index](SCREENSHOTS_2026-12-06.md) describes
+the Jenkins images in the local screenshot archive. A hosted Jenkins run remains pending.

@@ -218,5 +218,22 @@
       ],
       "observed_failure": "Controlled smoke failure: staging promotion must roll back"
     }
-  ]
+  ],
+  "timer_run": {
+    "build_number": 13,
+    "cause": "Jenkins TimerTrigger",
+    "scheduled_utc": "2026-12-06T15:29:00+00:00",
+    "commit_sha": "557b8697d7fe8def87299436806fa47e19bf8b7b",
+    "result": "SUCCESS",
+    "duration_ms": 82475,
+    "workspace_corpus": "data/local/corpus/cards.jsonl",
+    "card_count": 1500,
+    "corpus_sha256": "8dec805e8c65408618e999405174ed3b831fa249aee5e49c5bf9fbe7fd44cb9e",
+    "retrieval": {
+      "passed_cases": 20,
+      "total_cases": 20,
+      "citation_coverage": 1.0
+    },
+    "regular_cron": "H 2 * * *"
+  }
 }

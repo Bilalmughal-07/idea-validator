@@ -25,5 +25,8 @@ The screenshots are stored in the local acceptance archive. GitHub, Jenkins, and
 | Live metrics | The staging gateway reports the observed run, trace, cost, cache, and error counters. |
 | Retrieval result | The on-demand Jenkins evaluation passes 20 of 20 retrieval cases with full citation coverage. |
 | Fine-tuning comparison | The three M10 scorers are compared on the same 60 reviewed cases, with validity and latency reported alongside score error. |
+| Staging metrics dashboard | The local dashboard reads live gateway counters and shows the observed validation traces. |
+| Staging drift check | Two four-case validation batches measure freshness, niche coverage, and verdict distribution against the same audited corpus. |
+| Jenkins timer run | Local Jenkins build #13 was started by its timer and passed the audited retrieval evaluation. |
 
-The live metrics endpoint supplies the metrics evidence. A dedicated application dashboard and a drift report screenshot remain outstanding.
+The dashboard and drift check use the local staging environment and the controlled validation sample.

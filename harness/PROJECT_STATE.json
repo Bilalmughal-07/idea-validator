@@ -17,7 +17,8 @@
     "local_jenkins_staging_passed": true,
     "local_jenkins_controlled_failure_builds": {"scan": 8, "deploy": 9, "smoke": 10},
     "local_jenkins_on_demand_evaluation_cases_passed": 20,
-    "local_jenkins_timer_run_verified": false,
+    "local_jenkins_timer_run_verified": true,
+    "local_jenkins_timer_build": 13,
     "screenshot_index": "docs/evidence/SCREENSHOTS_2026-12-06.md",
     "hosted_jenkins_executed": false,
     "previous_runtime_blocker": "Windows ran out of disk space before the first staging deploy attempt. Docker and staging recovered."
