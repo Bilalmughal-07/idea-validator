@@ -31,6 +31,9 @@ pipeline {
     stages {
         stage('Prepare') {
             steps {
+                dir('ci-artifacts') {
+                    deleteDir()
+                }
                 script {
                     sh 'mkdir -p ci-artifacts'
                     env.DEPLOYMENT_STARTED = 'false'

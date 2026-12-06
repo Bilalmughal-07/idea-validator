@@ -138,6 +138,10 @@ def verify_delivery(
             and "ci-artifacts/hpa-live.json" in jenkinsfile
         ),
         "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
+        "jenkins_clears_previous_evidence": (
+            re.search(r"dir\('ci-artifacts'\)\s*\{\s*deleteDir\(\)\s*\}", jenkinsfile) is not None
+            and _ordered(jenkinsfile, "deleteDir()", "mkdir -p ci-artifacts")
+        ),
         "jenkins_failure_mode_parameter": "name: 'FAILURE_MODE'" in jenkinsfile,
         "jenkins_scan_failure_stops_push": _ordered(
             jenkinsfile,
