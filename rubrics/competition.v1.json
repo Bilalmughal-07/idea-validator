@@ -1,0 +1,40 @@
+{
+  "dimension": "competition",
+  "version": 1,
+  "scale": "0-5",
+  "output_schema": "dimension-score",
+  "anchors": {
+    "0": "Established tools serve the same users and cover the proposed workflow.",
+    "1": "Many active alternatives offer the key features.",
+    "2": "Several viable competitors cover most needs.",
+    "3": "Alternatives exist, but important constraints rule out some of them.",
+    "4": "Only narrow or weak alternatives serve the target audience.",
+    "5": "Search across independent sources finds no credible direct option for the specified niche."
+  },
+  "examples": [
+    {
+      "scenario": "Three established products already cover identical classroom booking.",
+      "score": 0
+    },
+    {
+      "scenario": "Several active booking products work for the same campus staff.",
+      "score": 1
+    },
+    {
+      "scenario": "Two viable tools meet most of the needs.",
+      "score": 2
+    },
+    {
+      "scenario": "Generic booking tools exist but campus inventory rules limit them.",
+      "score": 3
+    },
+    {
+      "scenario": "Only a discontinued niche tool covers device handoff.",
+      "score": 4
+    },
+    {
+      "scenario": "A source review finds no direct offline lab checkout product within the target constraints.",
+      "score": 5
+    }
+  ]
+}

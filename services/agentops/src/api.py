@@ -1,6 +1,7 @@
 """Internal M13 trace read and metrics boundary."""
 
 import os
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -8,6 +9,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from schemas import RunStatus, TraceRecord
 from services.profile.src.run_repository import RunTotals, default_run_repository
+
+from .overview import read_overview
 
 app = FastAPI(title="Idea Validator AgenticOps", version="m13@v1")
 _records: dict[str, list[TraceRecord]] = {}
@@ -97,3 +100,8 @@ def metrics() -> dict[str, int | float | str]:
         "cache_hits": counts.trace_cache_hits,
         "errors": counts.trace_errors,
     }
+
+
+@app.get("/overview")
+def overview() -> dict[str, Any]:
+    return read_overview(repository if repository is not None else default_run_repository())

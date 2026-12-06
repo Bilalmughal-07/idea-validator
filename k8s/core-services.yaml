@@ -55,6 +55,11 @@ spec:
         - name: scoring
           image: idea-validator-scoring:ci
           ports: [{containerPort: 8000}]
+          env:
+            - {name: M10_M5_FALLBACK, value: "1"}
+            - name: M10_HOSTED_SCORER_TOKEN
+              valueFrom:
+                secretKeyRef: {name: hosted-scoring, key: M10_HOSTED_SCORER_TOKEN, optional: true}
           startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
@@ -113,6 +118,7 @@ spec:
   template:
     metadata: {labels: {app: agentops}}
     spec:
+      securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
       containers:
         - name: agentops
           image: idea-validator-agentops:ci
@@ -120,6 +126,7 @@ spec:
           envFrom:
             - configMapRef: {name: idea-validator-config}
           env:
+            - {name: INGESTION_DRIFT_REPORT, value: /var/lib/idea-validator/eval/ingestion-drift.json}
             - {name: RUN_DATABASE_URL, value: postgresql://idea_validator@postgres:5432/idea_validator}
             - name: PGPASSWORD
               valueFrom:
@@ -128,6 +135,11 @@ spec:
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+          volumeMounts:
+            - {name: corpus-artifacts, mountPath: /var/lib/idea-validator, readOnly: true}
+      volumes:
+        - name: corpus-artifacts
+          persistentVolumeClaim: {claimName: corpus-artifacts}
 ---
 apiVersion: v1
 kind: Service

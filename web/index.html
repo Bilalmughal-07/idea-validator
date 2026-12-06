@@ -91,6 +91,12 @@
         <div class="actions"><button id="compare-ideas" type="button">Compare ideas</button></div>
         <div id="comparison" class="result" aria-live="polite" hidden></div>
       </section>
+      <details class="card">
+        <summary>Operations dashboard</summary>
+        <p id="ops-status" role="status">Load metrics from the latest runs.</p>
+        <button id="refresh-ops" type="button" class="secondary">Refresh metrics</button>
+        <dl id="ops-metrics" class="result-metrics"></dl>
+      </details>
     </main>
     <script src="app.js" type="module"></script>
   </body>

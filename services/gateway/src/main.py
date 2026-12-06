@@ -192,11 +192,25 @@ def _authenticated_owner(authorization: str | None, profile_user_id: str) -> str
 
 
 def _start(kind: RunKind, request: RunRequest, tasks: BackgroundTasks) -> RunStartedResponse:
+    raw_text = request.idea if isinstance(request, ValidateRequest) else request.niche
+    if raw_text:
+        _check_user_text(raw_text)
     if request.live_events and isinstance(runs, RunLifecycle):
         started = runs.enqueue(kind, request)
         tasks.add_task(runs.execute_queued, started.run_id)
         return started
     return runs.start(kind, request)
+
+
+def _check_user_text(raw_text: str) -> None:
+    from services.guardrails.src.api import InputCheckRequest, check_input
+
+    check = InputCheckRequest(text=raw_text)
+    accepted = check_input(check).accepted if guardrails is None else (
+        guardrails.check_input(check).get("accepted") is True
+    )
+    if not accepted:
+        raise HTTPException(status_code=422, detail="The text was blocked by the input guardrail")
 
 
 @app.get("/runs/{run_id}", response_model=RunStatusResponse)
@@ -481,3 +495,18 @@ def metrics() -> dict[str, int | float | str]:
         "trace_cache_hits": totals.trace_cache_hits,
         "trace_errors": totals.trace_errors,
     }
+
+
+@app.get("/ops/overview")
+def ops_overview() -> dict[str, Any]:
+    from services.guardrails.src.api import metrics as local_guardrail_metrics
+
+    data = observability.overview()
+    try:
+        guardrail_counts = (
+            guardrails.metrics() if guardrails is not None else local_guardrail_metrics()
+        )
+        data["blocked_injections"] = guardrail_counts.get("blocked_injections")
+    except InternalServiceError:
+        data["blocked_injections"] = None
+    return data

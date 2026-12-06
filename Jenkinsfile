@@ -265,7 +265,7 @@ pipeline {
                     set -eu
                     kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec -i deployment/gateway -- python - < scripts/smoke_ingress.py > ci-artifacts/ingress-smoke.json
                     if [ -n "${RELEASE_MODEL_DIR:-}" ]; then
-                      kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec deployment/scoring -- python -c 'import json, urllib.request; status = json.load(urllib.request.urlopen("http://127.0.0.1:8000/model-status", timeout=10)); print(json.dumps(status)); assert status["primary_configured"]' > ci-artifacts/m10-status.json
+                      python -m scripts.smoke_scoring_model --context "$IV_STAGING_CONTEXT" > ci-artifacts/m10-status.json
                     fi
                 '''
             }

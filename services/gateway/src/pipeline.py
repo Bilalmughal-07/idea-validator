@@ -12,6 +12,7 @@ import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from time import monotonic
 from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urldefrag
@@ -217,6 +218,7 @@ class GatewayPipeline:
             )
             if on_tool is not None:
                 on_tool("scoring", "score")
+            started = monotonic()
             scoring_result = self.dependencies.scorer.score(
                 ScoringRequest(
                     idea_id=idea_id,
@@ -242,8 +244,10 @@ class GatewayPipeline:
                             dimension.value
                             for dimension in scoring_result.response.abstained_dimensions
                         ],
+                        "fallback_used": scoring_result.fallback_used,
                     },
                     model=scoring_result.backend,
+                    latency_ms=round((monotonic() - started) * 1000),
                     cache_hit=False,
                 )
             backend_by_idea[idea_id] = _backend_metadata(scoring_result)
@@ -324,6 +328,7 @@ class GatewayPipeline:
         )
 
     def _search(self, query: str, *, trace: TraceRecorder | None = None) -> list[EvidenceItem]:
+        started = monotonic()
         try:
             evidence = self.dependencies.evidence_provider.search(query, top_k=5)
             if trace is not None:
@@ -333,6 +338,7 @@ class GatewayPipeline:
                     tool="search_kb",
                     input={"query": query, "top_k": 5},
                     output={"evidence_ids": [item.evidence_id for item in evidence]},
+                    latency_ms=round((monotonic() - started) * 1000),
                 )
             return evidence
         except (RetrievalHTTPError, KeyError, TypeError, ValueError):
@@ -344,6 +350,7 @@ class GatewayPipeline:
                     input={"query": query, "top_k": 5},
                     output={"evidence_ids": []},
                     error="retrieval service is unavailable",
+                    latency_ms=round((monotonic() - started) * 1000),
                 )
             return []
 

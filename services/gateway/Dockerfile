@@ -14,6 +14,8 @@ COPY schemas/ ./schemas/
 COPY services/__init__.py ./services/__init__.py
 COPY services/agentops/ ./services/agentops/
 COPY services/gateway/ ./services/gateway/
+COPY services/guardrails/ ./services/guardrails/
+COPY services/collection/src/ ./services/collection/src/
 COPY services/orchestration/ ./services/orchestration/
 COPY services/profile/ ./services/profile/
 COPY services/scoring/ ./services/scoring/

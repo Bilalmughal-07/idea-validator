@@ -69,6 +69,8 @@ class RunRepository(Protocol):
 
     def totals(self) -> RunTotals: ...
 
+    def recent(self, limit: int) -> list[RunData]: ...
+
     def check(self) -> None: ...
 
 
@@ -141,6 +143,11 @@ class MemoryRunRepository:
 
     def check(self) -> None:
         pass
+
+    def recent(self, limit: int) -> list[RunData]:
+        with self._lock:
+            runs = sorted(self._runs.values(), key=lambda run: run.updated_at, reverse=True)
+            return [run.data for run in runs[:limit]]
 
 
 class SqlRunRepository:
@@ -247,6 +254,13 @@ class SqlRunRepository:
     def check(self) -> None:
         with self._sessions() as session:
             session.execute(select(RunStateRecord.run_id).limit(1))
+
+    def recent(self, limit: int) -> list[RunData]:
+        statement = select(RunStateRecord.payload).order_by(
+            RunStateRecord.updated_at.desc(), RunStateRecord.run_id.desc(),
+        ).limit(limit)
+        with self._sessions() as session:
+            return [RunData.model_validate(row) for row in session.scalars(statement)]
 
 
 def default_run_repository() -> RunRepository:
