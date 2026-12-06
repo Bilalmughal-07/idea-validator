@@ -139,7 +139,7 @@ class ModelRouter:
                     max_new_tokens=int(os.getenv("M10_MAX_NEW_TOKENS", "128")),
                 )
                 return cls(primary=primary, hosted=hosted)
-            except LocalScorerError as exc:
+            except (LocalScorerError, OSError, ValueError, RuntimeError) as exc:
                 return cls(
                     hosted=hosted,
                     primary_configuration_error=str(exc),
@@ -162,7 +162,11 @@ class ModelRouter:
                 "primary_backend": self.primary.name,
                 "hosted_configured": self.hosted is not None,
                 "fallback_backend": self.fallback.name,
-                "mode": "remote_primary_with_fail_closed_fallback",
+                "mode": (
+                    "local_primary_with_fail_closed_fallback"
+                    if isinstance(self.primary, LocalFineTunedBackend)
+                    else "remote_primary_with_fail_closed_fallback"
+                ),
             }
         return {
             "primary_configured": False,

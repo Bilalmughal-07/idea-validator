@@ -1,0 +1,262 @@
+{
+  "before_thresholds": {
+    "t_go": 70,
+    "t_no": 50,
+    "floor": 1.5,
+    "min_confidence": 0.5
+  },
+  "selected_thresholds": {
+    "t_go": 65.0,
+    "t_no": 45.0,
+    "floor": 1.0,
+    "min_confidence": 0.5
+  },
+  "tune": {
+    "before": {
+      "format": "human-verdict-evaluation@v1",
+      "case_count": 8,
+      "labels": [
+        "GO",
+        "NO-GO",
+        "PIVOT",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "confusion_matrix": {
+        "GO": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 3,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "NO-GO": {
+          "GO": 0,
+          "NO-GO": 1,
+          "PIVOT": 2,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "PIVOT": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        }
+      },
+      "false_go_cases": [],
+      "false_go_count": 0,
+      "reviewers": [
+        "Hanan"
+      ]
+    },
+    "after": {
+      "format": "human-verdict-evaluation@v1",
+      "case_count": 8,
+      "labels": [
+        "GO",
+        "NO-GO",
+        "PIVOT",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "confusion_matrix": {
+        "GO": {
+          "GO": 0,
+          "NO-GO": 2,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "NO-GO": {
+          "GO": 0,
+          "NO-GO": 3,
+          "PIVOT": 0,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "PIVOT": {
+          "GO": 0,
+          "NO-GO": 1,
+          "PIVOT": 0,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "GO": 0,
+          "NO-GO": 1,
+          "PIVOT": 0,
+          "INSUFFICIENT_EVIDENCE": 0
+        }
+      },
+      "false_go_cases": [],
+      "false_go_count": 0,
+      "reviewers": [
+        "Hanan"
+      ]
+    },
+    "no_go_as_go_before": 0,
+    "no_go_as_go_after": 0,
+    "cases": [
+      {
+        "idea_id": "V01",
+        "human": "GO",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V02",
+        "human": "NO-GO",
+        "before": "NO-GO",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V03",
+        "human": "GO",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V04",
+        "human": "INSUFFICIENT_EVIDENCE",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V05",
+        "human": "NO-GO",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V06",
+        "human": "GO",
+        "before": "PIVOT",
+        "after": "PIVOT"
+      },
+      {
+        "idea_id": "V07",
+        "human": "PIVOT",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V08",
+        "human": "NO-GO",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      }
+    ]
+  },
+  "holdout": {
+    "before": {
+      "format": "human-verdict-evaluation@v1",
+      "case_count": 4,
+      "labels": [
+        "GO",
+        "NO-GO",
+        "PIVOT",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "confusion_matrix": {
+        "GO": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "NO-GO": {
+          "GO": 0,
+          "NO-GO": 1,
+          "PIVOT": 0,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "PIVOT": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        }
+      },
+      "false_go_cases": [],
+      "false_go_count": 0,
+      "reviewers": [
+        "Hanan"
+      ]
+    },
+    "after": {
+      "format": "human-verdict-evaluation@v1",
+      "case_count": 4,
+      "labels": [
+        "GO",
+        "NO-GO",
+        "PIVOT",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "confusion_matrix": {
+        "GO": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "NO-GO": {
+          "GO": 0,
+          "NO-GO": 1,
+          "PIVOT": 0,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "PIVOT": {
+          "GO": 0,
+          "NO-GO": 0,
+          "PIVOT": 1,
+          "INSUFFICIENT_EVIDENCE": 0
+        },
+        "INSUFFICIENT_EVIDENCE": {
+          "GO": 0,
+          "NO-GO": 1,
+          "PIVOT": 0,
+          "INSUFFICIENT_EVIDENCE": 0
+        }
+      },
+      "false_go_cases": [],
+      "false_go_count": 0,
+      "reviewers": [
+        "Hanan"
+      ]
+    },
+    "no_go_as_go_before": 0,
+    "no_go_as_go_after": 0,
+    "cases": [
+      {
+        "idea_id": "V09",
+        "human": "GO",
+        "before": "PIVOT",
+        "after": "PIVOT"
+      },
+      {
+        "idea_id": "V10",
+        "human": "NO-GO",
+        "before": "NO-GO",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V11",
+        "human": "INSUFFICIENT_EVIDENCE",
+        "before": "PIVOT",
+        "after": "NO-GO"
+      },
+      {
+        "idea_id": "V12",
+        "human": "PIVOT",
+        "before": "PIVOT",
+        "after": "PIVOT"
+      }
+    ]
+  }
+}

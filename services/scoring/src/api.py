@@ -1,6 +1,8 @@
 """M9 parallel scoring HTTP boundary."""
 
-from fastapi import FastAPI
+import os
+
+from fastapi import FastAPI, HTTPException
 
 from .backends import ModelRouter
 from .scorer import ScoringRequest, ScoringResponse
@@ -16,7 +18,8 @@ def health() -> dict[str, str]:
 
 @app.get("/ready")
 def ready() -> dict[str, str]:
-    # Baseline scoring is an explicit supported mode; this must not be read as M10-model readiness.
+    if os.getenv("M10_REQUIRE_PRIMARY") == "1" and router.primary is None:
+        raise HTTPException(status_code=503, detail="required M10 primary is unavailable")
     return {"service": "scoring", "status": "ready", "version": "m9-m10@v1"}
 
 
