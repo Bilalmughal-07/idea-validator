@@ -53,8 +53,8 @@ The smoke request returned six scores, five evidence items, seven trace records,
 - The [HPA report](hpa-live-2026-12-06.json) records 37 samples over 180 seconds, five actual
   gateway replicas at peak, CPU utilization peaking at 353% of the CPU request against a 70%
   target, and successful load-job cleanup.
-- The [screenshot of the verification report](iv-staging-networkpolicy-hpa-2026-12-06.png) shows
-  both results in an HTML page rendered from the two live JSON reports.
+- The local screenshot archive includes a browser capture of the verification report rendered
+  from the two live JSON reports.
 
 ## Jenkins rehearsal
 
@@ -80,5 +80,6 @@ reached the intended deployment and smoke failures and each rolled back all elev
 An independent readback after build #10 found all eleven ready at the build #4 SHA. Both
 Kubernetes CronJobs were active and the gateway readiness endpoint returned HTTP 200.
 The [Jenkins run record](jenkins-local-2026-12-06.json) includes the observed results and
-artifact listings. The [captioned screenshots](SCREENSHOTS_2026-12-06.md) include the original
-green and red Jenkins result pages. A hosted run and Jenkins timer trigger remain pending.
+artifact listings. The [caption index](SCREENSHOTS_2026-12-06.md) describes the original green
+and red Jenkins result pages in the local screenshot archive. A hosted run and Jenkins timer
+trigger remain pending.
