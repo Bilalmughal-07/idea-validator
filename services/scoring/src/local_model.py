@@ -216,6 +216,8 @@ class LocalFineTunedBackend:
                 do_sample=False,
                 max_new_tokens=self._max_new_tokens,
                 pad_token_id=self._tokenizer.pad_token_id,
+                stop_strings=["}"],
+                tokenizer=self._tokenizer,
             )
         prompt_length = inputs["input_ids"].shape[1]
         return str(self._tokenizer.decode(output[0][prompt_length:], skip_special_tokens=True))

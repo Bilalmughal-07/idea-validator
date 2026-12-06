@@ -6,10 +6,14 @@ import hashlib
 import json
 import math
 import re
+import sqlite3
+import struct
 from collections import defaultdict
 from collections.abc import Sequence
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 from typing import Protocol
 
 from services.collection.src.ingestion import CardRecord, InMemoryIngestionStore
@@ -59,18 +63,63 @@ class KeywordIndex:
 class SparseEmbeddingIndex:
     """Credential-free, deterministic hashed-vector index for semantic-compatible scoring."""
 
-    def __init__(self, store: InMemoryIngestionStore, *, dimension: int = 256) -> None:
+    def __init__(
+        self, store: InMemoryIngestionStore, *, dimension: int = 256,
+        vector_store: Path | None = None,
+    ) -> None:
         if dimension < 32:
             raise ValueError("embedding dimension must be at least 32")
         self.dimension = dimension
+        self.vector_store = vector_store
         self.vectors: dict[str, tuple[float, ...]] = {}
         self.rebuild(store)
 
     def rebuild(self, store: InMemoryIngestionStore) -> None:
+        if self.vector_store is not None:
+            self.vectors = self._load_or_build_vectors(store, self.vector_store)
+            return
         self.vectors = {
             chunk.chunk_id: _hashed_vector(chunk.text, self.dimension)
             for chunk in store.chunks.values()
         }
+
+    def _load_or_build_vectors(
+        self, store: InMemoryIngestionStore, path: Path,
+    ) -> dict[str, tuple[float, ...]]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        packer = struct.Struct(f"<{self.dimension}d")
+        vectors: dict[str, tuple[float, ...]] = {}
+        changes: list[tuple[str, str, bytes]] = []
+        try:
+            with closing(sqlite3.connect(path, timeout=15)) as db, db:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS sparse_vectors ("
+                    "chunk_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, vector BLOB NOT NULL)"
+                )
+                db.execute("BEGIN IMMEDIATE")
+                cached = {
+                    chunk_id: (fingerprint, value) for chunk_id, fingerprint, value in db.execute(
+                        "SELECT chunk_id, fingerprint, vector FROM sparse_vectors"
+                    )
+                }
+                for chunk in store.chunks.values():
+                    fingerprint = hashlib.sha256(
+                        f"hashed-v1:{self.dimension}:{chunk.text}".encode(),
+                    ).hexdigest()
+                    previous = cached.pop(chunk.chunk_id, None)
+                    if previous and previous[0] == fingerprint and len(previous[1]) == packer.size:
+                        vector = packer.unpack(previous[1])
+                    else:
+                        vector = _hashed_vector(chunk.text, self.dimension)
+                        changes.append((chunk.chunk_id, fingerprint, packer.pack(*vector)))
+                    vectors[chunk.chunk_id] = vector
+                db.executemany(
+                    "DELETE FROM sparse_vectors WHERE chunk_id = ?", ((key,) for key in cached),
+                )
+                db.executemany("INSERT OR REPLACE INTO sparse_vectors VALUES (?, ?, ?)", changes)
+        except sqlite3.Error as exc:
+            raise OSError("could not update the persistent vector index") from exc
+        return vectors
 
     def score(self, query: str, chunk_id: str) -> float:
         vector = self.vectors.get(chunk_id)
@@ -129,6 +178,7 @@ class HybridRetriever:
         semantic_scorer: SemanticScorer | None = None,
         lexical_weight: float = 0.6,
         cache: RetrievalCache | None = None,
+        vector_store: Path | None = None,
     ) -> None:
         if not 0 <= lexical_weight <= 1:
             raise ValueError("lexical_weight must be between 0 and 1")
@@ -137,7 +187,7 @@ class HybridRetriever:
         self.lexical_weight = lexical_weight
         self.cache = cache or RetrievalCache()
         self.keyword_index = KeywordIndex(store)
-        self.embedding_index = SparseEmbeddingIndex(store)
+        self.embedding_index = SparseEmbeddingIndex(store, vector_store=vector_store)
 
     @property
     def index_stats(self) -> IndexStats:

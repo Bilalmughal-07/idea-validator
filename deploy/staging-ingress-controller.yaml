@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: idea-validator-ingress}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: traefik, namespace: idea-validator-ingress}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: idea-validator-ingress-reader, namespace: idea-validator}
+rules:
+  - apiGroups: [""]
+    resources: [services, secrets]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: idea-validator-ingress-reader, namespace: idea-validator}
+subjects:
+  - kind: ServiceAccount
+    name: traefik
+    namespace: idea-validator-ingress
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: idea-validator-ingress-reader
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: traefik-routes, namespace: idea-validator-ingress}
+data:
+  routes.yaml: |
+    http:
+      middlewares:
+        api-prefix:
+          stripPrefix:
+            prefixes: ["/api"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: traefik, namespace: idea-validator-ingress}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: traefik}}
+  template:
+    metadata: {labels: {app: traefik}}
+    spec:
+      serviceAccountName: traefik
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532}
+      containers:
+        - name: traefik
+          image: traefik:v3.6@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
+          args:
+            - --entrypoints.web.address=:8000
+            - --ping=true
+            - --ping.entrypoint=web
+            - --providers.kubernetesingress=true
+            - --providers.kubernetesingress.ingressclass=idea-validator
+            - --providers.kubernetesingress.namespaces=idea-validator
+            - --providers.kubernetesingress.disableclusterscoperesources=true
+            - --providers.file.filename=/routes/routes.yaml
+          ports: [{name: web, containerPort: 8000}]
+          readinessProbe: {httpGet: {port: web, path: /ping}}
+          livenessProbe: {httpGet: {port: web, path: /ping}}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 300m, memory: 192Mi}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: routes, mountPath: /routes, readOnly: true}
+      volumes:
+        - name: routes
+          configMap: {name: traefik-routes}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: traefik, namespace: idea-validator-ingress}
+spec:
+  selector: {app: traefik}
+  ports: [{name: web, port: 8000, targetPort: web}]

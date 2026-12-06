@@ -1,5 +1,26 @@
 # Staging architecture and acceptance
 
+## Browser entry and model delivery
+
+After creating the application namespace, install the pinned staging Ingress controller
+with `kubectl --context <staging-context> apply -f deploy/staging-ingress-controller.yaml`.
+Jenkins applies the two application Ingress routes during staging and checks the web UI at
+`/` and API readiness at `/api/ready`. For a local browser, forward port 8000 from
+`service/traefik` in the `idea-validator-ingress` namespace. HTTP is local to staging.
+
+To include M10, merge the LoRA adapter using `python -m scripts.merge_m10_adapter` and set
+the Jenkins parameter `M10_MODEL_DIR` to the resulting directory on the Jenkins agent.
+The image build consumes it as a separate Docker context. Use the selected local registry
+for the model image. Jenkins checks that the scoring pod reports a configured primary.
+With no model directory, the release uses the deterministic baseline.
+
+A local job can verify `dev` through **Build with Parameters** and enable staging and
+registry publication. For the job tracking `main`, configure `IV_AUTO_DELIVER_MAIN=1`,
+`IV_STAGING_REGISTRY` and `IV_STAGING_CORPUS` in its trusted environment, and optionally
+`IV_STAGING_MODEL_DIR`. A polled change on `origin/main` enters automatic staging delivery.
+Timer builds run the corpus and retrieval gates, verdict evaluation, and agent behavior checks.
+The retrieval deployment keeps its sparse vectors in a SQLite store on the corpus PVC.
+
 Issue #113 covers the staging corrections after acceptance PR #112. M5 is the
 `tool-gateway` deployment. Collection, gateway and every other application use
 internal services and cannot access public hosts directly.

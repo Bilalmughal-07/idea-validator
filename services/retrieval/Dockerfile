@@ -12,6 +12,13 @@ WORKDIR /app
 COPY --from=build /install /usr/local
 COPY services/collection/ ./services/collection/
 COPY services/retrieval/ ./services/retrieval/
+COPY schemas/ ./schemas/
+COPY services/agentops/ ./services/agentops/
+COPY services/gateway/ ./services/gateway/
+COPY services/orchestration/ ./services/orchestration/
+COPY services/profile/ ./services/profile/
+COPY services/scoring/src/ ./services/scoring/src/
+COPY services/verdict/ ./services/verdict/
 COPY scripts/ ./scripts/
 COPY eval/ ./eval/
 USER app

@@ -23,9 +23,12 @@ def test_render_deployments_and_schedules_with_the_published_sha() -> None:
     for service in REQUIRED_SERVICES:
         assert images[service] == f"{REGISTRY}/{service}:{COMMIT}"
     assert images["tool-gateway"] == images["collection"]
-    for schedule, service in zip(schedules, ("collection", "retrieval"), strict=True):
-        spec = schedule["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-        assert spec["containers"][0]["image"] == images[service]
+    collection, retrieval = (
+        schedule["spec"]["jobTemplate"]["spec"]["template"]["spec"] for schedule in schedules
+    )
+    assert collection["initContainers"][0]["image"] == images["collection"]
+    assert collection["containers"][0]["image"] == images["retrieval"]
+    assert retrieval["containers"][0]["image"] == images["retrieval"]
     assert platform[0]["kind"] == "Namespace"
     assert all(document["kind"] != "Secret" for document in platform)
     assert any(document["kind"] == "Secret" for document in source)

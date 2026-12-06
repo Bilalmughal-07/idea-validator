@@ -370,3 +370,11 @@ prevents a numeric accuracy comparison with base. The credential is in the ignor
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.
 4. Collect live Bilal Jenkins scan/deploy/nightly/rollback evidence and Kubernetes/CNI evidence.
 5. Enable GitHub Pro or make the repository public, then configure protected-main checks before merging feature work.
+# Final release work, 6 December 2026
+
+- Post-merge Jenkins staging build 16 delivered `d3fa07a` with the baseline scorer.
+  The separate staging Ingress check passed for the UI and `/api/ready`.
+- Hanan supplied the 12 verdict labels. The corpus-backed M11 results are in
+  `eval/verdict/calibration.json`. Holdout agreement remains 2/4 and false GO is zero.
+- The release branch adds PVC-backed vectors, post-ingestion drift, expanded scheduled evaluation,
+  and model-image promotion. The latest release requires current-head review and live verification.
