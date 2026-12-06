@@ -1,0 +1,27 @@
+{
+  "mode": "live",
+  "namespace": "idea-validator",
+  "exercise_rollback": true,
+  "checks": {
+    "hpa_status_available": true,
+    "gateway_rollout_healthy": true,
+    "bad_rollout_rejected": true,
+    "rollback_command_succeeded": true,
+    "rollback_recovered": true,
+    "post_rollback_smoke_passed": true
+  },
+  "hpa_observation": {
+    "current_replicas": 2,
+    "desired_replicas": 2,
+    "current_cpu_utilization_percent": 2,
+    "target_cpu_utilization_percent": 70,
+    "scale_out_observed": false
+  },
+  "bad_image": "idea-validator-gateway:rollback-probe-9483e5a3",
+  "smoke_status": "ok",
+  "notes": [
+    "The absent image rollout timed out and was rejected.",
+    "kubectl rollout undo recovered the deployment.",
+    "The low-load run did not trigger HPA scale-out; no scale-out claim is made."
+  ]
+}

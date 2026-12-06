@@ -1,0 +1,89 @@
+{
+  "$comment": "Generated from RunEvent; contract version contracts-v1.",
+  "$defs": {
+    "RunEventKind": {
+      "enum": [
+        "run_started",
+        "agent_started",
+        "tool_call",
+        "clarification_required",
+        "clarification_received",
+        "approval_required",
+        "agent_completed",
+        "run_completed",
+        "run_failed",
+        "run_cancelled"
+      ],
+      "title": "RunEventKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "agent": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Agent"
+    },
+    "cost_usd": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Cost Usd",
+      "type": "number"
+    },
+    "kind": {
+      "$ref": "#/$defs/RunEventKind"
+    },
+    "message": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "tool": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool"
+    }
+  },
+  "required": [
+    "sequence",
+    "run_id",
+    "kind",
+    "message"
+  ],
+  "title": "RunEvent",
+  "type": "object"
+}

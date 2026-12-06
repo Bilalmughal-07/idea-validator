@@ -1,0 +1,133 @@
+{
+  "$comment": "Generated from DiscoverRequest; contract version contracts-v1.",
+  "$defs": {
+    "ComputeAvailability": {
+      "enum": [
+        "laptop",
+        "free_gpu",
+        "paid"
+      ],
+      "title": "ComputeAvailability",
+      "type": "string"
+    },
+    "Goal": {
+      "enum": [
+        "startup",
+        "portfolio",
+        "course_project"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "StudentProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "compute": {
+          "$ref": "#/$defs/ComputeAvailability"
+        },
+        "goal": {
+          "$ref": "#/$defs/Goal"
+        },
+        "hours_per_week": {
+          "maximum": 168,
+          "minimum": 1,
+          "title": "Hours Per Week",
+          "type": "integer"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Interests",
+          "type": "array"
+        },
+        "skills": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Skills",
+          "type": "array"
+        },
+        "team_size": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Team Size",
+          "type": "integer"
+        },
+        "user_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "User Id",
+          "type": "string"
+        },
+        "weeks_available": {
+          "maximum": 520,
+          "minimum": 1,
+          "title": "Weeks Available",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user_id",
+        "skills",
+        "hours_per_week",
+        "weeks_available",
+        "team_size",
+        "compute",
+        "goal"
+      ],
+      "title": "StudentProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "deep_search": {
+      "default": false,
+      "title": "Deep Search",
+      "type": "boolean"
+    },
+    "live_events": {
+      "default": false,
+      "title": "Live Events",
+      "type": "boolean"
+    },
+    "niche": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Niche"
+    },
+    "owner_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner Id"
+    },
+    "profile": {
+      "$ref": "#/$defs/StudentProfile"
+    }
+  },
+  "required": [
+    "profile"
+  ],
+  "title": "DiscoverRequest",
+  "type": "object"
+}

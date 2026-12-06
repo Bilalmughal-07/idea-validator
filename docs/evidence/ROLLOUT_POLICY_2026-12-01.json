@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "application_deployments_complete": true,
+    "gateway_hpa_present": true,
+    "hpa_bounds_valid": true,
+    "hpa_cpu_target_valid": true,
+    "hpa_scale_behavior_bounded": true,
+    "probes_and_resources_complete": true,
+    "rolling_update_strategy_valid": true,
+    "selector_template_alignment": true
+  },
+  "deployment_names": [
+    "agentops",
+    "agents",
+    "collection",
+    "gateway",
+    "guardrails",
+    "orchestration",
+    "profile",
+    "redis",
+    "retrieval",
+    "scoring",
+    "tool-gateway",
+    "verdict"
+  ],
+  "hpa_names": [
+    "gateway"
+  ],
+  "live_metrics_server_verified": false,
+  "live_rollout_rollback_verified": false,
+  "missing_checks": [],
+  "mode": "manifest-only",
+  "passed": true
+}

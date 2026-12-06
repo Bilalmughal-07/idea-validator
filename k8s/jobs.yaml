@@ -1,0 +1,113 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: collection-refresh
+  namespace: idea-validator
+spec:
+  schedule: "17 */6 * * *"
+  timeZone: "Etc/UTC"
+  startingDeadlineSeconds: 300
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: collection
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
+          initContainers:
+            - name: collection-refresh
+              image: idea-validator-collection:ci
+              env:
+                - name: M5_SERVICE_URL
+                  valueFrom:
+                    configMapKeyRef: {name: idea-validator-config, key: M5_SERVICE_URL}
+              command: ["python", "-m", "scripts.collect_corpus"]
+              args:
+                [
+                  "--target",
+                  "1500",
+                  "--min-interval",
+                  "0.25",
+                  "--max-runtime-seconds",
+                  "900",
+                  "--output",
+                  "/var/lib/idea-validator/corpus/cards.jsonl",
+                  "--metrics-output",
+                  "/var/lib/idea-validator/corpus/collection-metrics.json",
+                ]
+              volumeMounts:
+                - name: corpus-artifacts
+                  mountPath: /var/lib/idea-validator
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: 1000m, memory: 1Gi}
+          containers:
+            - name: ingestion-drift
+              image: idea-validator-retrieval:ci
+              command: ["python", "-m", "scripts.report_ingestion_drift"]
+              args: ["--corpus", "/var/lib/idea-validator/corpus/cards.jsonl",
+                     "--output", "/var/lib/idea-validator/eval/ingestion-drift.json"]
+              volumeMounts:
+                - {name: corpus-artifacts, mountPath: /var/lib/idea-validator}
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: 500m, memory: 1Gi}
+          volumes:
+            - name: corpus-artifacts
+              persistentVolumeClaim:
+                claimName: corpus-artifacts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: retrieval-evaluation
+  namespace: idea-validator
+spec:
+  schedule: "47 */6 * * *"
+  timeZone: "Etc/UTC"
+  startingDeadlineSeconds: 300
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app: retrieval
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
+          containers:
+            - name: retrieval-evaluation
+              image: idea-validator-retrieval:ci
+              command: ["sh", "-ec"]
+              args:
+                [
+                  "python -m scripts.evaluate_retrieval --input /var/lib/idea-validator/corpus/cards.jsonl
+                   --report /var/lib/idea-validator/eval/retrieval-baseline.json &&
+                   python -m scripts.calibrate_verdicts --input eval/verdict/reviewed-ideas.jsonl
+                   --corpus /var/lib/idea-validator/corpus/cards.jsonl
+                   --output /var/lib/idea-validator/eval/verdict-calibration.json &&
+                   python -m scripts.evaluate_agent_behavior
+                   --output /var/lib/idea-validator/eval/agent-behavior.json",
+                ]
+              volumeMounts:
+                - name: corpus-artifacts
+                  mountPath: /var/lib/idea-validator
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: 500m, memory: 1Gi}
+          volumes:
+            - name: corpus-artifacts
+              persistentVolumeClaim:
+                claimName: corpus-artifacts

@@ -6,7 +6,6 @@ import json
 import shutil
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -37,7 +36,8 @@ def main() -> int:
     for command in ("python", "git", "docker", "kubectl"):
         location = shutil.which(command)
         print(f"{'OK' if location else 'WARN'} {command}={location or 'not found'}")
-    print("NOTE: optional runtime tools are reported here; implementation checks are added with each phase.")
+    print("NOTE: optional runtime tools are reported here; implementation checks are added")
+    print("      with each phase.")
     return 0
 
 

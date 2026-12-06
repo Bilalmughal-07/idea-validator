@@ -6,6 +6,8 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+node_modules/
+dist/
 
 # Secrets and local configuration
 .env
@@ -18,6 +20,9 @@ venv/
 # Local runtime data
 tmp/
 data/local/
+.staging-state/
+staging-release/
+ci-artifacts/
 traces/local/
 eval/results/local/
 *.sqlite3

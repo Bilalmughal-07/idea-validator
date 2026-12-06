@@ -1,0 +1,40 @@
+{
+  "dimension": "demand_pain",
+  "version": 1,
+  "scale": "0-5",
+  "output_schema": "dimension-score",
+  "anchors": {
+    "0": "No recurring problem appears in the supplied material.",
+    "1": "One user mentions the issue once.",
+    "2": "Several users mention mild friction in one community.",
+    "3": "The same recurring problem appears across independent reports.",
+    "4": "Users repeatedly describe costs or workarounds across platforms.",
+    "5": "Demand recurs across independent platforms and users commit money, time or migration effort."
+  },
+  "examples": [
+    {
+      "scenario": "No public reports of the proposed export problem.",
+      "score": 0
+    },
+    {
+      "scenario": "One issue mentions a confusing export button.",
+      "score": 1
+    },
+    {
+      "scenario": "Three posts on one forum mention export clicks.",
+      "score": 2
+    },
+    {
+      "scenario": "Two separate communities describe weekly manual spreadsheet export.",
+      "score": 3
+    },
+    {
+      "scenario": "Multiple communities report an hour lost per export.",
+      "score": 4
+    },
+    {
+      "scenario": "Independent users describe switching or paying for alternatives to avoid weekly export losses.",
+      "score": 5
+    }
+  ]
+}

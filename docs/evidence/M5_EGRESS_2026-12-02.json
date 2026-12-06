@@ -1,0 +1,37 @@
+{
+  "checks": {
+    "default_deny_present": true,
+    "exactly_one_wide_internet_policy": true,
+    "internal_allow_present": true,
+    "internal_dns_and_service_ports_bounded": true,
+    "m5_internet_ports_bounded": true,
+    "non_m5_workloads_have_no_wide_egress": true,
+    "wide_internet_policy_is_m5": true
+  },
+  "live": {
+    "namespace": "idea-validator-m5-review",
+    "passed": true,
+    "workloads": {
+      "collection": {
+        "dns": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "tool-gateway": {
+        "dns": true,
+        "http": 200,
+        "reachable": true
+      }
+    }
+  },
+  "live_cni_enforcement_verified": true,
+  "missing_checks": [],
+  "mode": "live",
+  "passed": true,
+  "policy_count": 3,
+  "policy_names": [
+    "allow-dns-and-internal-services",
+    "collection-internet-egress",
+    "default-deny-egress"
+  ]
+}

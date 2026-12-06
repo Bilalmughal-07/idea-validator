@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Idea Validator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <p class="eyebrow">Evidence-backed product discovery</p>
+        <h1>Idea Validator</h1>
+        <p class="lede">Describe your constraints, then discover or validate an idea.</p>
+      </header>
+
+      <section class="card">
+        <div class="section-heading"><h2>Account</h2><span id="auth-status" class="pill">Signed out</span></div>
+        <form id="auth-form" class="grid">
+          <label>Email <input id="email" type="email" value="student@example.com" required /></label>
+          <label>Password <input id="password" type="password" minlength="12" required /></label>
+          <div class="actions wide">
+            <button type="button" data-auth="register">Create account</button>
+            <button type="button" data-auth="login" class="secondary">Log in</button>
+            <button type="button" data-auth="save-profile" class="secondary">Save profile</button>
+          </div>
+        </form>
+      </section>
+
+      <form id="run-form" class="card">
+        <section>
+          <h2>Student profile</h2>
+          <div class="grid">
+            <label>User ID <input id="user-id" value="demo-user" required /></label>
+            <label>Skills <input id="skills" value="python, research" required /></label>
+            <label>Hours/week <input id="hours" type="number" min="1" max="168" value="10" required /></label>
+            <label>Weeks available <input id="weeks" type="number" min="1" value="12" required /></label>
+            <label>Team size <input id="team-size" type="number" min="1" value="1" required /></label>
+            <label>Compute
+              <select id="compute"><option value="laptop">Laptop</option><option value="free_gpu">Free GPU</option><option value="paid">Paid</option></select>
+            </label>
+            <label>Goal
+              <select id="goal"><option value="portfolio">Portfolio</option><option value="startup">Startup</option><option value="course_project">Course project</option></select>
+            </label>
+            <label>Interests <input id="interests" value="education" /></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Run request</h2>
+          <div class="grid">
+            <label>Niche <input id="niche" placeholder="education, climate, fintech" /></label>
+            <label class="wide">Idea for validation <textarea id="idea" rows="3" placeholder="Optional for Discover; required for Validate"></textarea></label>
+            <label class="wide checkbox"><input id="deep-search" type="checkbox" /> Request a deep search (requires cost approval)</label>
+          </div>
+          <div class="actions">
+            <button type="button" data-kind="discover">Discover ideas</button>
+            <button type="button" data-kind="validate" class="secondary">Validate idea</button>
+          </div>
+        </section>
+      </form>
+
+      <section class="card" aria-live="polite">
+        <div class="section-heading"><h2>Run activity</h2><span id="status" class="pill">Idle</span></div>
+        <p id="run-spend" hidden></p>
+        <ol id="events" class="events"><li>Start a run to see lifecycle events.</li></ol>
+        <form id="clarification-form" hidden>
+          <h3 id="clarification-question"></h3>
+          <div class="grid">
+            <label>Target users <input id="answer-audience" required minlength="3" maxlength="100" /></label>
+            <label>Problem to solve <input id="answer-problem" required minlength="5" maxlength="250" /></label>
+          </div>
+          <div class="actions"><button type="submit">Continue validation</button></div>
+        </form>
+        <div id="approval-controls" class="actions" hidden>
+          <span id="approval-cost" class="pill"></span>
+          <button type="button" data-approval="approve">Approve deep search</button>
+          <button type="button" data-approval="decline" class="secondary">Decline</button>
+        </div>
+        <div id="result" class="result">No result yet.</div>
+      </section>
+
+      <section class="card" aria-label="Idea history">
+        <div class="section-heading"><h2>Saved ideas and versions</h2><button id="refresh-history" type="button" class="secondary">Refresh history</button></div>
+        <p id="history-status">Log in to view your saved runs.</p>
+        <ol id="history-list" class="result-list"></ol>
+        <div class="grid comparison-controls">
+          <label>First idea <select id="compare-left"></select></label>
+          <label>Second idea <select id="compare-right"></select></label>
+        </div>
+        <div class="actions"><button id="compare-ideas" type="button">Compare ideas</button></div>
+        <div id="comparison" class="result" aria-live="polite" hidden></div>
+      </section>
+      <details class="card">
+        <summary>Operations dashboard</summary>
+        <p id="ops-status" role="status">Load metrics from the latest runs.</p>
+        <button id="refresh-ops" type="button" class="secondary">Refresh metrics</button>
+        <dl id="ops-metrics" class="result-metrics"></dl>
+      </details>
+    </main>
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

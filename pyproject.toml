@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "idea-validator"
+version = "0.1.0"
+description = "Evidence-backed multi-agent idea discovery and validation system"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "fastapi==0.137.1",
+    "pydantic==2.13.4",
+    "uvicorn==0.49.0",
+    "SQLAlchemy==2.0.44",
+    "alembic==1.17.2",
+    "argon2-cffi==25.1.0",
+    "PyJWT==2.14.0",
+    "psycopg[binary]==3.2.12",
+    "redis==6.4.0",
+    "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx==0.28.1",
+    "pytest==8.3.5",
+    "ruff==0.14.10",
+    "mypy==1.18.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true

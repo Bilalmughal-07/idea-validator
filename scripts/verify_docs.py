@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -19,7 +18,12 @@ def main() -> int:
     for source in state["authoritative_sources"]:
         if not (ROOT / source).exists() and source != "Pasted text.txt":
             failures.append(f"missing source: {source}")
-    for marker, content in (("U1", matrix), ("M11-001", matrix), ("M6i-001", matrix), ("BASE-001", backlog)):
+    for marker, content in (
+        ("U1", matrix),
+        ("M11-001", matrix),
+        ("M6i-001", matrix),
+        ("BASE-001", backlog),
+    ):
         if marker not in content:
             failures.append(f"missing marker: {marker}")
     if "U1-U10" not in checks or "M1-M14" not in checks:

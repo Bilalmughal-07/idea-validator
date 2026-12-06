@@ -1,6 +1,6 @@
 # ADR-0002: Deterministic verdict engine
 
-Status: Proposed
+Status: Accepted
 
 Context: The project explicitly states that language models produce evidence-backed scores, but M11
 must decide GO, PIVOT, NO-GO or INSUFFICIENT EVIDENCE using fixed rules.

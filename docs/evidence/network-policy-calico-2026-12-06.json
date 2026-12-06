@@ -1,0 +1,119 @@
+{
+  "checks": {
+    "default_deny_present": true,
+    "exactly_one_wide_internet_policy": true,
+    "internal_allow_present": true,
+    "internal_dns_and_service_ports_bounded": true,
+    "m5_internet_ports_bounded": true,
+    "non_m5_workloads_have_no_wide_egress": true,
+    "wide_internet_policy_is_m5": true
+  },
+  "live": {
+    "cluster_ready": true,
+    "context": "kind-iv-calico-stage",
+    "live_cni_enforcement_verified": true,
+    "mode": "live",
+    "namespace": "idea-validator",
+    "passed": true,
+    "workloads": {
+      "agentops": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "agents": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "collection": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "gateway": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "guardrails": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "orchestration": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "profile": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "retrieval": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "scoring": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      },
+      "tool-gateway": {
+        "blocked": false,
+        "dns": true,
+        "http": 200,
+        "internal": true,
+        "passed": true,
+        "reachable": true
+      },
+      "verdict": {
+        "blocked": true,
+        "dns": true,
+        "internal": true,
+        "passed": true,
+        "reachable": false,
+        "reason": "TimeoutError"
+      }
+    }
+  },
+  "live_cni_enforcement_verified": true,
+  "missing_checks": [],
+  "mode": "live",
+  "passed": true,
+  "policy_count": 3,
+  "policy_names": [
+    "allow-dns-and-internal-services",
+    "collection-internet-egress",
+    "default-deny-egress"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$comment": "Generated from ApprovalRequest; contract version contracts-v1.",
+  "$defs": {
+    "ApprovalDecision": {
+      "enum": [
+        "approve",
+        "decline"
+      ],
+      "title": "ApprovalDecision",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "$ref": "#/$defs/ApprovalDecision"
+    }
+  },
+  "required": [
+    "decision"
+  ],
+  "title": "ApprovalRequest",
+  "type": "object"
+}

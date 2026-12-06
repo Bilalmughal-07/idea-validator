@@ -1,0 +1,40 @@
+{
+  "dimension": "risk",
+  "version": 1,
+  "scale": "0-5",
+  "output_schema": "dimension-score",
+  "anchors": {
+    "0": "A legal or safety blocker prevents pursuing the idea.",
+    "1": "Material exposure remains with no workable mitigation.",
+    "2": "Multiple privacy, platform or operational risks need unresolved controls.",
+    "3": "Risks are identified and a credible mitigation is in scope.",
+    "4": "Remaining risks are limited and reversible after safeguards.",
+    "5": "The scoped use has no material, evidenced safety, legal or operational blocker."
+  },
+  "examples": [
+    {
+      "scenario": "The requested workflow would violate a mandatory data handling rule.",
+      "score": 0
+    },
+    {
+      "scenario": "Raw personal data would be public with no available control.",
+      "score": 1
+    },
+    {
+      "scenario": "A service relies on unstable access and retains identifiers unnecessarily.",
+      "score": 2
+    },
+    {
+      "scenario": "Consent, retention and platform dependency can be addressed in the design.",
+      "score": 3
+    },
+    {
+      "scenario": "Public read-only APIs and limited retention cover remaining risks.",
+      "score": 4
+    },
+    {
+      "scenario": "A local tool running on public inputs has no documented blocker.",
+      "score": 5
+    }
+  ]
+}
