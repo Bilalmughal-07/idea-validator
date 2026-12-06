@@ -7,6 +7,7 @@ import json
 import math
 import re
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
@@ -272,19 +273,31 @@ def _lexical_score(query_tokens: set[str], text: str) -> float:
 def _select_diverse_hits(
     hits: list[EvidenceHit], query_tokens: set[str], top_k: int
 ) -> list[EvidenceHit]:
-    """Prefer result sets that cover distinct query terms before score ties.
+    """Prefer independent sources and distinct query terms before score ties.
 
     A lexical/semantic ranker can otherwise fill the whole top-k with records
-    matching only the most common term. Greedy coverage keeps the result set
-    useful for multi-concept queries while retaining score as the tie-breaker.
+    from one source or matching only the most common term. Source coverage is
+    selected first when the candidate pool permits it, then greedy term
+    coverage keeps the result useful while retaining score as the tie-breaker.
     """
 
     remaining = list(hits)
     selected: list[EvidenceHit] = []
     covered: set[str] = set()
+    selected_sources: set[str] = set()
+    source_target = min(top_k, len({hit.source for hit in hits}))
     while remaining and len(selected) < top_k:
+        candidate_indices: Sequence[int] = range(len(remaining))
+        if len(selected_sources) < source_target:
+            unseen_source_indices = [
+                index
+                for index, hit in enumerate(remaining)
+                if hit.source not in selected_sources
+            ]
+            if unseen_source_indices:
+                candidate_indices = unseen_source_indices
         best_index = max(
-            range(len(remaining)),
+            candidate_indices,
             key=lambda index: (
                 len((_tokens(remaining[index].text) & query_tokens) - covered),
                 remaining[index].score,
@@ -293,6 +306,7 @@ def _select_diverse_hits(
         )
         best = remaining.pop(best_index)
         selected.append(best)
+        selected_sources.add(best.source)
         covered.update(_tokens(best.text) & query_tokens)
     return selected
 
