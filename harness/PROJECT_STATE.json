@@ -13,6 +13,12 @@
     "fresh_hpa_actual_replicas": [2, 4, 5],
     "fresh_hpa_load_job_cleaned_up": true,
     "local_jenkins_controller_started": true,
+    "local_jenkins_staging_build": 4,
+    "local_jenkins_staging_passed": true,
+    "local_jenkins_controlled_failure_builds": {"scan": 8, "deploy": 9, "smoke": 10},
+    "local_jenkins_on_demand_evaluation_cases_passed": 20,
+    "local_jenkins_timer_run_verified": false,
+    "screenshot_index": "docs/evidence/SCREENSHOTS_2026-12-06.md",
     "hosted_jenkins_executed": false,
     "previous_runtime_blocker": "Windows ran out of disk space before the first staging deploy attempt. Docker and staging recovered."
   },

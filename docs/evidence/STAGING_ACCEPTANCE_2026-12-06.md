@@ -8,8 +8,8 @@ Evidence below identifies the environment and the run date.
 | M5-only public egress | December 6 Calico probe. All eleven deployments resolved DNS and reached internal retrieval. Tool gateway received HTTP 200 from the public endpoint, and HTTPS timed out from the other ten deployments. | |
 | HPA scale-out | December 6 gateway load test. Actual replicas grew from 2 to 4 to 5. The verifier removed the load job. | |
 | Staging registry | December 6 pushed ten distinct application images tagged with `3e53581fae61815e35574df781360b2b5f7fa57d` to the isolated local registry. Tool gateway shares the collection image. | A hosted registry publish and staging promotion still require hosted infrastructure. |
-| Staging smoke and rollback | The December 6 redeploy completed the gateway smoke. December 5 recorded a controlled absent-image rollback and post-rollback smoke on Calico. | Jenkins controlled scan, deployment, and smoke failures. |
-| Nightly evaluation | December 5's Kubernetes CronJob created `retrieval-evaluation-29941092`, which succeeded with 20/20 cases. | A Jenkins timer-triggered build on the audited corpus. |
+| Staging smoke and rollback | Local Jenkins build #4 passed smoke and controlled rollback. Builds #8, #9, and #10 exercised controlled scan, deployment, and smoke failures. | Hosted Jenkins execution. |
+| Nightly evaluation | Local Jenkins build #4 ran the evaluation stage on demand and passed 20/20. December 5's Kubernetes CronJob also passed 20/20 on its automatic schedule. | A Jenkins timer-triggered build on the audited corpus. |
 
 The December 5 evidence is in [NetworkPolicy](network-policy-calico-2026-12-05.json),
 [HPA](hpa-calico-2026-12-05.json), [rollback](rollout-calico-2026-12-05.json), and the
@@ -69,5 +69,16 @@ assigned the validated SHA. The same declaration pattern affected the deployment
 The pipeline now validates and records the SHA before exporting it, and sets the rollback flag
 in the stage that owns it. Both contract verifiers were updated to check the revised behavior.
 
-The [staging runbook](../architecture/STAGING_RUNBOOK.md) lists the pipeline success run, the
-controlled failure exercises, and the timer-triggered evaluation needed for Jenkins acceptance.
+Build #4 passed validation, ten image scans and pushes, exact tag checks for eleven deployments,
+smoke, a controlled gateway rollback, and the on-demand evaluation with 20 of 20 cases passing.
+The staging promotion used `49bd7d59a9fceb827261f39e8a300b9b62734e4a`. The pipeline enabled
+both Kubernetes schedules after the gates passed.
+
+Builds #8, #9, and #10 started with fresh evidence directories at
+`1d8ffb76504ce8aa9af3a03b2201de60d98e5b1b`. Build #8 stopped before push. Builds #9 and #10
+reached the intended deployment and smoke failures and each rolled back all eleven deployments.
+An independent readback after build #10 found all eleven ready at the build #4 SHA. Both
+Kubernetes CronJobs were active and the gateway readiness endpoint returned HTTP 200.
+The [Jenkins run record](jenkins-local-2026-12-06.json) includes the observed results and
+artifact listings. The [captioned screenshots](SCREENSHOTS_2026-12-06.md) include the original
+green and red Jenkins result pages. A hosted run and Jenkins timer trigger remain pending.

@@ -13,6 +13,11 @@
   of the report are checked in. The local Jenkins image now includes Timestamper, a dependency
   identified by the controller's live Jenkinsfile validator.
   See `docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md`.
+- Local Jenkins build #4 passed image scanning and publication, promotion, smoke and rollback,
+  and 20 of 20 on-demand retrieval cases. Clean-artifact builds #8, #9 and #10 verified the
+  controlled scan, deployment and smoke failure gates. Hosted Jenkins and a timer-triggered
+  Jenkins run remain pending. Captions and screenshot sources are in
+  `docs/evidence/SCREENSHOTS_2026-12-06.md`.
 
 ## Architecture remediation, 2026-12-05
 
