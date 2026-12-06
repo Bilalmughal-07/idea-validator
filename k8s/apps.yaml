@@ -19,6 +19,7 @@ spec:
           ports: [{containerPort: 8000}]
           envFrom:
             - configMapRef: {name: idea-validator-config}
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
@@ -56,6 +57,7 @@ spec:
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef: {name: idea-validator-secrets, key: POSTGRES_PASSWORD}
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
@@ -94,6 +96,7 @@ spec:
           volumeMounts:
             - name: corpus-artifacts
               mountPath: /var/lib/idea-validator
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
@@ -132,6 +135,7 @@ spec:
           volumeMounts:
             - name: corpus-artifacts
               mountPath: /var/lib/idea-validator
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
@@ -164,6 +168,7 @@ spec:
         - name: guardrails
           image: idea-validator-guardrails:ci
           ports: [{containerPort: 8000}]
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
@@ -192,6 +197,7 @@ spec:
         - name: agents
           image: idea-validator-agents:ci
           ports: [{containerPort: 8000}]
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 5, failureThreshold: 36}
           readinessProbe: {httpGet: {path: /ready, port: 8000}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 20}
           resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}

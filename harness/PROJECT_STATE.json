@@ -1,5 +1,29 @@
 {
   "project": "idea-validator",
+  "staging_acceptance_2026_12_06": {
+    "branch": "devops/bilal/live-staging-acceptance",
+    "evidence": "docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md",
+    "previous_calico_egress_passed": true,
+    "previous_hpa_actual_replicas": [2, 3, 4],
+    "previous_hpa_desired_peak": 5,
+    "local_registry_images_published": 10,
+    "fresh_staging_deployment_passed": true,
+    "fresh_calico_egress_passed": true,
+    "fresh_calico_deployments_probed": 11,
+    "fresh_hpa_actual_replicas": [2, 4, 5],
+    "fresh_hpa_load_job_cleaned_up": true,
+    "local_jenkins_controller_started": true,
+    "local_jenkins_staging_build": 4,
+    "local_jenkins_staging_passed": true,
+    "local_jenkins_controlled_failure_builds": {"scan": 8, "deploy": 9, "smoke": 10},
+    "local_jenkins_on_demand_evaluation_cases_passed": 20,
+    "local_jenkins_timer_run_verified": true,
+    "local_jenkins_timer_build": 13,
+    "post_merge_dev_delivery_verified": false,
+    "screenshot_index": "docs/evidence/SCREENSHOTS_2026-12-06.md",
+    "hosted_jenkins_executed": false,
+    "previous_runtime_blocker": "Windows ran out of disk space before the first staging deploy attempt. Docker and staging recovered."
+  },
   "hosted_comparison_2026_12_06": {
     "provider": "Groq free plan",
     "model": "openai/gpt-oss-20b",
@@ -38,15 +62,15 @@
   ],
   "repository": {
     "url": "https://github.com/Bilalmughal-07/idea-validator.git",
-    "visibility": "private",
+    "visibility": "public",
     "default_branch": "main",
     "integration_branch": "dev",
     "intended_default_branch": "main",
-    "remote_state": "Dev is the integration branch at 2b9e345. PR #90 and the remaining dependency stack #92, #93, #95, #96, #97, #99, #101, #103 and #107 were merged into dev in dependency order after exact-head opposite-member approvals and successful required checks. Documentation PR #109 is open from Hanan on docs/bilal/remaining-work-plan, assigned to Bilal, and linked to issue #108. The private-repository plan prevents ruleset enforcement on both dev and main.",
+    "remote_state": "Public repository. Dev read back at 6b3d0c3. PR #112 remains an open dependency of draft PR #114, which links issue #113. Effective rules for both dev and main were read back on 2026-12-05: pull request, one approval, strict required checks, deletion and non-fast-forward protection. Stale approvals are not automatically dismissed; this workflow still requires exact-head review.",
     "local_branch_at_baseline": "workflow-github-state",
-    "current_head": "refs/heads/ci/bilal/frontend-quality-gate",
-    "active_issue": 108,
-    "active_pull_request": 109
+    "current_head": "refs/heads/fix/bilal/staging-architecture",
+    "active_issue": 113,
+    "active_pull_request": 114
   },
   "members": [
     {
@@ -102,14 +126,14 @@
   ],
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
-    "GitHub returned HTTP 403 when the owner applied the dev/main ruleset. An eligible private-repository plan or an approved visibility change is required. Both branches are unprotected.",
-    "GitHub Actions included minutes are exhausted until the billing-cycle reset or an approved budget change",
-    "Hosted Jenkins, registry, staging cluster, NetworkPolicy-capable CNI and metrics-server access are required for live platform evidence"
+    "Hosted Jenkins and registry credentials have not been configured; a stopped local Jenkins linter is not a hosted delivery run",
+    "Docker engine interruptions and isolated-cluster API timeouts prevent current Calico workload, automatic schedule and staging acceptance evidence",
+    "Human labels and trained model evidence for M10 remain pending"
   ],
   "next_tasks": [
     "Collect fresh Kubernetes runtime evidence for the integrated dev branch",
     "Capture live Jenkins scan, commit-tagged registry delivery, staging deployment and nightly evidence",
-    "Activate and verify the dev/main ruleset after the repository becomes eligible",
+    "Keep exact-head review verification; both dev/main effective rulesets are now verified",
     "Open the release PR from dev to main only after remaining acceptance evidence is complete",
     "Record combined gateway and platform runtime evidence for issue #7",
     "Configure an approved hosted scorer endpoint, execute its 60 paired rows, complete the three-model comparison and document one case where fine-tuning did not help"
@@ -140,7 +164,32 @@
       "screenshots and human contribution confirmation"
     ]
   },
-  "last_verified": "2026-12-04",
+  "architecture_remediation_2026_12_05": {
+    "issue": 113,
+    "branch": "fix/bilal/staging-architecture",
+    "dependency_pr": 112,
+    "pull_request": 114,
+    "status": "Implementation and local verification in progress",
+    "scope": [
+      "Explicit staging contexts and real-workload M5 network probes",
+      "Deployment inventory, HPA metrics and bounded load verification",
+      "Persistent application and CronJob recovery journal",
+      "Pre-promotion nightly evaluation and deferred schedule activation",
+      "Independent kind/Calico cluster bootstrap and execution runbook"
+    ],
+    "runtime": "Calico live policy, complete inventory, smoke, rollback, automatic PVC-backed retrieval and HPA scale-out passed in the separate kind cluster. All ten application images passed configured HIGH/CRITICAL vulnerability and secret scans. HPA used kind-only --kubelet-insecure-tls because the node CA is not exposed to metrics-server; hosted staging must use a trusted kubelet CA. Hosted Jenkins/registry remains unverified.",
+    "checks": {
+      "python_tests": 175,
+      "latest_platform_tests": 32,
+      "ruff": "passed",
+      "mypy": "passed",
+      "real_corpus_retrieval": "20/20",
+      "hosted_head": "b9477c754e46ce77b329043a855079118ade5231",
+      "hosted_workflows": "quality #196, frontend-quality #14 and core-quality #33 succeeded; follow-up commits require fresh checks"
+    },
+    "reviews": "Draft PR; no approval or merge claimed"
+  },
+  "last_verified": "2026-12-05",
   "evidence": [
     "GitHub repository metadata: private, admin permission, default branch now main",
     "BILAL-02 local Actions remediation: workflow cancellation for superseded runs, manual recovery dispatch, and pip dependency caching; hosted verification remains blocked by exhausted included minutes",

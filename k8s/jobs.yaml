@@ -5,6 +5,8 @@ metadata:
   namespace: idea-validator
 spec:
   schedule: "17 */6 * * *"
+  timeZone: "Etc/UTC"
+  startingDeadlineSeconds: 300
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
@@ -33,6 +35,8 @@ spec:
                   "1500",
                   "--min-interval",
                   "0.25",
+                  "--max-runtime-seconds",
+                  "900",
                   "--output",
                   "/var/lib/idea-validator/corpus/cards.jsonl",
                   "--metrics-output",
@@ -56,6 +60,8 @@ metadata:
   namespace: idea-validator
 spec:
   schedule: "47 */6 * * *"
+  timeZone: "Etc/UTC"
+  startingDeadlineSeconds: 300
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 3
@@ -69,6 +75,7 @@ spec:
             app: retrieval
         spec:
           restartPolicy: OnFailure
+          securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
           containers:
             - name: retrieval-evaluation
               image: idea-validator-retrieval:ci

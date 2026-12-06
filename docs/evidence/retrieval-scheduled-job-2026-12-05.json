@@ -1,0 +1,119 @@
+{
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "metadata": {
+        "annotations": {
+            "batch.kubernetes.io/cronjob-scheduled-timestamp": "2026-12-05T10:12:00Z"
+        },
+        "creationTimestamp": "2026-12-05T10:12:47Z",
+        "generation": 1,
+        "labels": {
+            "app": "retrieval",
+            "batch.kubernetes.io/controller-uid": "4cf26f9c-ed86-4447-8e4e-3c04a1db2491",
+            "batch.kubernetes.io/job-name": "retrieval-evaluation-29941092",
+            "controller-uid": "4cf26f9c-ed86-4447-8e4e-3c04a1db2491",
+            "job-name": "retrieval-evaluation-29941092"
+        },
+        "name": "retrieval-evaluation-29941092",
+        "namespace": "idea-validator",
+        "ownerReferences": [
+            {
+                "apiVersion": "batch/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "CronJob",
+                "name": "retrieval-evaluation",
+                "uid": "5f99a327-649a-4471-bbc4-93ec90c5f98a"
+            }
+        ],
+        "resourceVersion": "17114",
+        "uid": "4cf26f9c-ed86-4447-8e4e-3c04a1db2491"
+    },
+    "spec": {
+        "activeDeadlineSeconds": 600,
+        "backoffLimit": 1,
+        "completionMode": "NonIndexed",
+        "completions": 1,
+        "manualSelector": false,
+        "parallelism": 1,
+        "podReplacementPolicy": "TerminatingOrFailed",
+        "selector": {
+            "matchLabels": {
+                "batch.kubernetes.io/controller-uid": "4cf26f9c-ed86-4447-8e4e-3c04a1db2491"
+            }
+        },
+        "suspend": false,
+        "template": {
+            "metadata": {
+                "labels": {
+                    "app": "retrieval",
+                    "batch.kubernetes.io/controller-uid": "4cf26f9c-ed86-4447-8e4e-3c04a1db2491",
+                    "batch.kubernetes.io/job-name": "retrieval-evaluation-29941092",
+                    "controller-uid": "4cf26f9c-ed86-4447-8e4e-3c04a1db2491",
+                    "job-name": "retrieval-evaluation-29941092"
+                }
+            },
+            "spec": {
+                "containers": [
+                    {
+                        "args": [
+                            "--input",
+                            "/var/lib/idea-validator/corpus/cards.jsonl",
+                            "--report",
+                            "/var/lib/idea-validator/eval/retrieval-baseline.json"
+                        ],
+                        "command": [
+                            "python",
+                            "-m",
+                            "scripts.evaluate_retrieval"
+                        ],
+                        "image": "architecture.local/idea-validator/retrieval:b9477c754e46ce77b329043a855079118ade5231",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "retrieval-evaluation",
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "1Gi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/var/lib/idea-validator",
+                                "name": "corpus-artifacts"
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "restartPolicy": "OnFailure",
+                "schedulerName": "default-scheduler",
+                "securityContext": {
+                    "fsGroup": 1000,
+                    "fsGroupChangePolicy": "OnRootMismatch"
+                },
+                "terminationGracePeriodSeconds": 30,
+                "volumes": [
+                    {
+                        "name": "corpus-artifacts",
+                        "persistentVolumeClaim": {
+                            "claimName": "corpus-artifacts"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "status": {
+        "active": 1,
+        "ready": 1,
+        "startTime": "2026-12-05T10:12:50Z",
+        "terminating": 0,
+        "uncountedTerminatedPods": {}
+    }
+}

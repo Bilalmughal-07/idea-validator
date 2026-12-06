@@ -1,0 +1,85 @@
+{
+  "checks": {
+    "application_deployments_complete": true,
+    "gateway_hpa_present": true,
+    "hpa_bounds_valid": true,
+    "hpa_cpu_target_valid": true,
+    "hpa_scale_behavior_bounded": true,
+    "probes_and_resources_complete": true,
+    "rolling_update_strategy_valid": true,
+    "selector_template_alignment": true
+  },
+  "deployment_names": [
+    "agentops",
+    "agents",
+    "collection",
+    "gateway",
+    "guardrails",
+    "orchestration",
+    "profile",
+    "redis",
+    "retrieval",
+    "scoring",
+    "tool-gateway",
+    "verdict"
+  ],
+  "hpa_names": [
+    "gateway"
+  ],
+  "live": {
+    "checks": {
+      "bad_rollout_rejected": true,
+      "gateway_rollout_healthy": true,
+      "hpa_status_available": false,
+      "post_rollback_smoke_passed": true,
+      "rollback_command_succeeded": true,
+      "rollback_recovered": true
+    },
+    "context": "kind-idea-validator-architecture",
+    "evidence": {
+      "bad_image": "idea-validator-gateway:rollback-probe-6495943d",
+      "failed_rollout": {
+        "output": "Waiting for deployment spec update to be observed...\nWaiting for deployment \"gateway\" rollout to finish: 0 out of 5 new replicas have been updated...\nWaiting for deployment \"gateway\" rollout to finish: 1 out of 5 new replicas have been updated...\nerror: timed out waiting for the condition",
+        "returncode": 1
+      },
+      "gateway_rollout": {
+        "output": "Waiting for deployment \"gateway\" rollout to finish: 0 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 1 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 2 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 3 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 4 of 5 updated replicas are available...\ndeployment \"gateway\" successfully rolled out",
+        "returncode": 0
+      },
+      "hpa": {
+        "output": "{\n    \"apiVersion\": \"autoscaling/v2\",\n    \"kind\": \"HorizontalPodAutoscaler\",\n    \"metadata\": {\n        \"annotations\": {\n            \"kubectl.kubernetes.io/last-applied-configuration\": \"{\\\"apiVersion\\\":\\\"autoscaling/v2\\\",\\\"kind\\\":\\\"HorizontalPodAutoscaler\\\",\\\"metadata\\\":{\\\"annotations\\\":{},\\\"name\\\":\\\"gateway\\\",\\\"namespace\\\":\\\"idea-validator\\\"},\\\"spec\\\":{\\\"behavior\\\":{\\\"scaleDown\\\":{\\\"policies\\\":[{\\\"periodSeconds\\\":60,\\\"type\\\":\\\"Percent\\\",\\\"value\\\":25}],\\\"stabilizationWindowSeconds\\\":300},\\\"scaleUp\\\":{\\\"policies\\\":[{\\\"periodSeconds\\\":60,\\\"type\\\":\\\"Percent\\\",\\\"value\\\":100}],\\\"stabilizationWindowSeconds\\\":0}},\\\"maxReplicas\\\":5,\\\"metrics\\\":[{\\\"resource\\\":{\\\"name\\\":\\\"cpu\\\",\\\"target\\\":{\\\"averageUtilization\\\":70,\\\"type\\\":\\\"Utilization\\\"}},\\\"type\\\":\\\"Resource\\\"}],\\\"minReplicas\\\":2,\\\"scaleTargetRef\\\":{\\\"apiVersion\\\":\\\"apps/v1\\\",\\\"kind\\\":\\\"Deployment\\\",\\\"name\\\":\\\"gateway\\\"}}}\\n\"\n        },\n        \"creationTimestamp\": \"2026-12-04T19:46:05Z\",\n        \"name\": \"gateway\",\n        \"namespace\": \"idea-validator\",\n        \"resourceVersion\": \"17313\",\n        \"uid\": \"f4971ab9-3b6a-4024-9546-8fda63f1c1bb\"\n    },\n    \"spec\": {\n        \"behavior\": {\n            \"scaleDown\": {\n                \"policies\": [\n                    {\n                        \"periodSeconds\": 60,\n                        \"type\": \"Percent\",\n                        \"value\": 25\n                    }\n                ],\n                \"selectPolicy\": \"Max\",\n                \"stabilizationWindowSeconds\": 300\n            },\n            \"scaleUp\": {\n                \"policies\": [\n                    {\n                        \"periodSeconds\": 60,\n                        \"type\": \"Percent\",\n                        \"value\": 100\n                    }\n                ],\n                \"selectPolicy\": \"Max\",\n                \"stabilizationWindowSeconds\": 0\n            }\n        },\n        \"maxReplicas\": 5,\n        \"metrics\": [\n            {\n                \"resource\": {\n                    \"name\": \"cpu\",\n                    \"target\": {\n                        \"averageUtilization\": 70,\n                        \"type\": \"Utilization\"\n                    }\n                },\n                \"type\": \"Resource\"\n            }\n        ],\n        \"minReplicas\": 2,\n        \"scaleTargetRef\": {\n            \"apiVersion\": \"apps/v1\",\n            \"kind\": \"Deployment\",\n            \"name\": \"gateway\"\n        }\n    },\n    \"status\": {\n        \"conditions\": [\n            {\n                \"lastTransitionTime\": \"2026-12-05T09:51:18Z\",\n                \"message\": \"the HPA controller was able to get the target's current scale\",\n                \"reason\": \"SucceededGetScale\",\n                \"status\": \"True\",\n                \"type\": \"AbleToScale\"\n            },\n            {\n                \"lastTransitionTime\": \"2026-12-05T10:13:02Z\",\n                \"message\": \"the HPA was unable to compute the replica count: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API\",\n                \"reason\": \"FailedGetResourceMetric\",\n                \"status\": \"False\",\n                \"type\": \"ScalingActive\"\n            },\n            {\n                \"lastTransitionTime\": \"2026-12-05T10:08:52Z\",\n                \"message\": \"the desired replica count is more than the maximum replica count\",\n                \"reason\": \"TooManyReplicas\",\n                \"status\": \"True\",\n                \"type\": \"ScalingLimited\"\n            }\n        ],\n        \"currentMetrics\": [\n            {\n                \"type\": \"\"\n            }\n        ],\n        \"currentReplicas\": 5,\n        \"desiredReplicas\": 5,\n        \"lastScaleTime\": \"2026-12-05T10:10:14Z\"\n    }\n}",
+        "returncode": 0
+      },
+      "original_revision": "3",
+      "post_rollback_smoke": {
+        "output": "",
+        "returncode": 0
+      },
+      "recovered_rollout": {
+        "output": "Waiting for deployment spec update to be observed...\nWaiting for deployment spec update to be observed...\nWaiting for deployment \"gateway\" rollout to finish: 1 old replicas are pending termination...\nWaiting for deployment \"gateway\" rollout to finish: 1 old replicas are pending termination...\nWaiting for deployment \"gateway\" rollout to finish: 4 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 3 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 3 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 2 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 1 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 0 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 1 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 2 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 3 of 5 updated replicas are available...\nWaiting for deployment \"gateway\" rollout to finish: 4 of 5 updated replicas are available...\ndeployment \"gateway\" successfully rolled out",
+        "returncode": 0
+      },
+      "rollback": {
+        "output": "deployment.apps/gateway rolled back\nWarning: resource deployments/gateway was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.",
+        "returncode": 0
+      },
+      "set_bad_image": {
+        "output": "deployment.apps/gateway image updated",
+        "returncode": 0
+      }
+    },
+    "exercise_rollback": true,
+    "live_metrics_server_verified": false,
+    "live_rollout_rollback_verified": true,
+    "mode": "live",
+    "namespace": "idea-validator",
+    "observe_hpa": false,
+    "passed": false,
+    "require_scale_out": false
+  },
+  "live_metrics_server_verified": false,
+  "live_rollout_rollback_verified": true,
+  "missing_checks": [],
+  "mode": "live",
+  "passed": false
+}

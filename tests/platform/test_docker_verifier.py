@@ -19,6 +19,7 @@ def test_docker_contract_covers_all_services_and_sha_tags() -> None:
         "retrieval",
         "guardrails",
         "agents",
+        "orchestration", "scoring", "verdict", "agentops",
     }
     assert report["missing_checks"] == []
 

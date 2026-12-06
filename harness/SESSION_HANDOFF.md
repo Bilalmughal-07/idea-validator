@@ -1,5 +1,84 @@
 # Session Handoff
 
+## Bilal staging acceptance follow-up, 2026-12-06
+
+- Separate branch `devops/bilal/live-staging-acceptance`, based on staging PR #114.
+- Calico and metrics-server rolled out in disposable context `kind-iv-calico-stage`.
+  The user successfully redeployed after Docker recovered. Ten SHA-tagged images were pushed to
+  the loopback registry, all eleven deployments were ready, and corpus audit and smoke completed.
+- The pipeline now archives per-image pushes and live pod image IDs, checks the promoted tags,
+  and probes all eleven applications. Structural delivery checks and 32 platform tests passed.
+- The fresh Calico run verified eleven deployments and public HTTPS from M5 only. The HPA run
+  measured 2, 4, and 5 actual replicas and removed the load job. The raw results are checked in,
+  and the screenshot is in the local archive. The local Jenkins image includes Timestamper, a dependency
+  identified by the controller's live Jenkinsfile validator.
+  See `docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md`.
+- Local Jenkins build #4 passed image scanning and publication, promotion, smoke and rollback,
+  and 20 of 20 on-demand retrieval cases. Clean-artifact builds #8, #9 and #10 verified the
+  controlled scan, deployment and smoke failure gates. Timer-triggered build #13 passed all 20
+  retrieval cases. The course guide permits local Jenkins with SCM polling. After the staging PRs
+  merge, verify a delivery run from the merged `dev` SHA. Captions and screenshot sources are in
+  `docs/evidence/SCREENSHOTS_2026-12-06.md`.
+
+## Architecture remediation, 2026-12-05
+
+- Current work is draft PR #114, issue #113, branch `fix/bilal/staging-architecture`.
+  Dependency PR #112 is still open. At `b9477c7`, all three hosted workflows passed.
+  Full Python regression passed 175 tests; latest platform rerun passed 32, Ruff
+  and mypy passed. Follow-up edits require fresh hosted checks.
+- All ten rebuilt application images passed the configured Trivy HIGH/CRITICAL
+  vulnerability and secret scan. An earlier gateway scan found six fixable OpenSSL
+  findings; full before/after reports are retained. Dockerfiles refresh OS packages,
+  with per-build refresh keys in Jenkins and Actions to prevent stale package layers.
+- Effective GitHub rules for both main/dev are now verified: one approval, strict
+  required checks, PRs, deletion and force-push protection. The repo is public.
+  Historical private-plan and exhausted-minutes entries below are superseded.
+- Local runtime remains incomplete: Docker restarted during deployment/scanning.
+  Recovery using `.staging-state/architecture-secure-release.json` later succeeded,
+  deleting only applications introduced by that failed release and retaining PVCs.
+  The next deployment failed before mutation on a TLS/API timeout. No Calico
+  workload-denial, current automatic schedule or hosted delivery success is claimed.
+- Private kubeconfig is `.staging-state/architecture-kubeconfig`, context
+  `kind-idea-validator-architecture`. An isolated loopback relay container maps
+  127.0.0.1:18443 to that cluster's API with normal TLS validation. Do not change
+  or stop the separate pre-existing `iv-m5-check-control-plane` cluster.
+- After Docker resources were raised to 8 GB/4 CPUs, the isolated cluster completed
+  the live acceptance path. Calico M5-only egress passed; all required workloads,
+  storage, services, policies and CronJobs passed inventory; smoke passed; controlled
+  rollback rejected a bad gateway image, undid it and passed smoke. A scheduled
+  retrieval Job completed with `succeeded=1`, 20/20 and `quality_gate=True`; its
+  original suspended schedule was restored. HPA metrics and bounded load observed
+  replicas 2 -> 3 -> 4 -> 5, and the load Job was cleaned up.
+- Metrics-server was installed from the official v0.9.1 manifest. Because kind's
+  kubelet certificate is signed by an unavailable node-specific CA, the disposable
+  cluster used `--kubelet-insecure-tls` after hostname verification also failed.
+  This is explicitly local evidence; hosted staging must use a trusted kubelet CA.
+- A stopped local Jenkins linter maps 127.0.0.1:18502 to port 8080; this is not
+  evidence of a delivery controller. The user does not know an existing hosted
+  Jenkins/registry setup. The runbook now explains where to find/create settings;
+  proposed GHCR prefix is `ghcr.io/bilalmughal-07/idea-validator`. No registry
+  publication is claimed and no credentials were requested or exposed.
+- Root `docker-compose.yml` now contains an opt-in `jenkins` profile that publishes
+  127.0.0.1:18502 to Jenkins HTTP and 127.0.0.1:50000 to inbound agents. The
+  existing container still needs a volume-preserving recreation using that profile;
+  agent connectivity is not yet claimed.
+
+- Issue #113 tracks `fix/bilal/staging-architecture`, based on PR #112's current
+  implementation. PR #112 remains open as of this session's API readback.
+- Implemented explicit Kubernetes context selection throughout Jenkins and runtime
+  verifiers, actual-workload M5-only probes, complete deployment inventory validation,
+  strict HPA metrics/replica evidence, bounded load generation and cleanup, and a
+  persistent deployment/CronJob recovery journal. Nightly evaluation blocks promotion;
+  schedules activate only after runtime gates. Scan reports are archived.
+- Added `deploy/kind-calico.yaml`, a safe separate-cluster bootstrap, and
+  `docs/architecture/STAGING_RUNBOOK.md`. The initial operator installation hit an
+  admission API mismatch; the supported manifest installation recovered and Calico's
+  node DaemonSet became available. Application enforcement tests remain unverified.
+- Initial regression passed 173 Python tests; the final rerun passed 175. Live
+  Jenkins/registry and automatic scheduling evidence remain pending; image scans
+  have now executed and passed. User-modified AGENTS.md and the
+  pre-existing rollout-policy evidence remain unstaged.
+
 ## Remaining Hanan implementation, 2026-12-05
 
 - M10-003 now has a comparison evaluator for executed base, fine-tuned and hosted rows. It refuses

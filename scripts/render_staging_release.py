@@ -38,6 +38,7 @@ def render_release(
             spec = document["spec"]["template"]["spec"]
             deployments.append(document)
         elif kind == "CronJob":
+            document["spec"]["suspend"] = False
             spec = document["spec"]["jobTemplate"]["spec"]["template"]["spec"]
             schedules.append(document)
         else:
@@ -66,9 +67,13 @@ def main() -> None:
     parser.add_argument("--registry", required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--suspend-schedules", action="store_true")
     args = parser.parse_args()
     try:
         release = render_release(load_manifests(), args.registry, args.commit)
+        if args.suspend_schedules:
+            for schedule in release[2]:
+                schedule["spec"]["suspend"] = True
     except ValueError as exc:
         parser.error(str(exc))
     args.output.mkdir(parents=True, exist_ok=True)

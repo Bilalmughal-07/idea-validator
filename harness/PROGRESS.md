@@ -1,5 +1,36 @@
 # Progress
 
+## Architecture remediation, 2026-12-05
+
+- Draft PR #114 links issue #113 and depends on PR #112. Implemented explicit
+  staging contexts, actual-workload M5 probes, all-module inventory checks,
+  journaled rollback, deferred schedule activation and bounded HPA load checks.
+- Full regression passed 175 tests; latest platform checks passed 32, Ruff and
+  mypy passed. At b9477c7, hosted quality, frontend-quality and core-quality passed.
+- All ten rebuilt images passed the configured Trivy vulnerability/secret scan.
+  Fixed six earlier gateway OpenSSL findings through refreshed OS packages.
+- Public repository and effective main/dev protection are verified. Old plan/quota
+  blockers below are historical and superseded by this readback.
+- Calico was installed in an independent cluster. Docker restarts interrupted
+  deployment; journal recovery later succeeded. Subsequent API/TLS timeouts block
+  current workload, automatic scheduling and staging acceptance evidence. Hosted
+  Jenkins/registry credentials and final reviews remain pending.
+
+## Live architecture acceptance, 2026-12-05
+
+- Docker now reports 8.33 billion bytes and four CPUs. The isolated Calico cluster
+  deployed all application workloads and seeded the audited 1,500-card/three-source
+  corpus into the PVC.
+- Live M5-only network policy passed: collection and gateway public access were
+  blocked, tool-gateway public access returned 200, and DNS/internal access passed.
+- Inventory and smoke passed. Controlled rollback rejected a bad gateway image,
+  restored the previous revision and passed smoke. HPA load observed 2 -> 3 -> 4 -> 5
+  replicas, captured 25 samples and deleted the temporary load Job.
+- A real automatic retrieval CronJob completed with `succeeded=1`, logged 20/20 and
+  `quality_gate=True`; the original schedule was restored suspended after the test.
+- Hosted Jenkins/registry publication, hosted failure exercises, trusted kubelet-CA
+  configuration, latest PR review and final human evidence remain pending.
+
 ## Acceptance remediation, 2026-12-04
 
 - A genuine bounded refresh produced 1,500 cards from Hacker News, GitHub, and Dev.to.

@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
       - name: Build image
-        run: docker build -f services/${{ matrix.service }}/Dockerfile -t idea-validator-${{ matrix.service }}:ci .
+        run: docker build --build-arg SECURITY_REFRESH=${{ github.run_id }}-${{ github.run_attempt }} -f services/${{ matrix.service }}/Dockerfile -t idea-validator-${{ matrix.service }}:ci .
       - name: Verify container health and readiness
         env:
           SERVICE: ${{ matrix.service }}

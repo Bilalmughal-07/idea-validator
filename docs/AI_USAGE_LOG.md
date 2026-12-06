@@ -11,6 +11,26 @@ limitations, and the different output-token budgets.
 This log is updated for every meaningful AI-assisted contribution. It records what was requested,
 what the members changed, and why.
 
+On 2026-12-05, Codex implemented issue #113's platform architecture corrections on
+Bilal's branch: consistent staging contexts, M5-only workload probes, cluster inventory
+checks, HPA load/cleanup, deployment and CronJob recovery, nightly promotion gates,
+Calico bootstrap and an execution runbook. Codex ran the tests and runtime checks
+recorded in the architecture evidence; human review and hosted runs are tracked separately.
+
+The same session rebuilt and scanned all ten application images, fixed six earlier
+OpenSSL findings by refreshing OS packages, preserved before/after Trivy reports,
+and verified public-repository branch rules and hosted workflow results. Codex also
+documented Jenkins setup locations after the user reported no known URL or credential
+IDs. Docker/API failures prevented current staging acceptance; no human inspection,
+registry publication or successful hosted Jenkins execution is claimed.
+
+After the user applied the WSL2 resource limit, Codex resumed the isolated Calico
+cluster and verified M5-only public egress, complete inventory, smoke, rollback,
+automatic PVC-backed retrieval and HPA scale-out. The local HPA run used the
+disposable-kind `--kubelet-insecure-tls` compatibility option because the node CA
+was not available to metrics-server; hosted staging still requires trusted kubelet
+certificates. No hosted Jenkins or human review was fabricated.
+
 On 2026-12-02, Codex diagnosed and fixed the M6 hashed-vector collision found in a live browser
 check. Codex ran the API regression, retrieval gate, and before/after browser check. Member review
 is pending. The fix prevents an unrelated source from being counted as decision evidence.
@@ -38,3 +58,6 @@ is pending. The fix prevents an unrelated source from being counted as decision 
 | 2026-12-04 | Codex | Implement BILAL-13 Kubernetes runtime evidence and BILAL-15 rollout/rollback verification | Extended live cluster readback to workloads, storage, scheduled jobs, configuration metadata and logs; added Jenkins runtime and opt-in rollback stages; added HPA/rollout/rollback verifier support. Local cluster readback passed, metrics-server was available, the controlled bad rollout was rejected, `kubectl rollout undo` recovered the service, and post-rollback smoke passed. No hosted Jenkins, screenshot, or HPA scale-out claim was made. | Make runtime acceptance executable and preserve the remaining external evidence boundaries |
 | 2026-12-04 | Codex | Implement BILAL-16 final evidence package | Added a linked Markdown/JSON final audit covering requirements, local verification, CI/CD, Docker, Kubernetes, NetworkPolicy, RAG, M10, GitHub collaboration, contribution integrity, known failures and release blockers. The audit deliberately leaves unresolved requirements pending and records the exact evidence needed for final submission. | Produce a submission-ready evidence index without fabricating hosted, human, screenshot or training evidence |
 | 2026-12-04 | Codex | Implement remaining local acceptance paths | Added a total-runtime bound and source-balancing cap to corpus collection, retried the 1,500-card refresh into a separate snapshot, audited its real 455-card/two-source result, and ran the partial retrieval gate (5/20). Added read-only HPA observation with archived samples; four live samples showed metrics-server availability but no scale-out. Hosted CI, Jenkins, CNI and human-evidence work remains external. | Make the remaining local checks reproducible and fail closed on incomplete data or absent scale-out evidence |
+| 2026-12-06 | Codex | Extend Bilal staging acceptance evidence | Added a Jenkins controller image recipe and pipeline archives for registry, exact deployment tags, runtime digests and all-app egress probes. Verified 32 platform tests, installed Calico and metrics-server, and published ten SHA images to the local registry. The fresh deployment stopped at a TLS timeout while Windows reported zero free bytes. | Distinguish the earlier Calico/HPA results, current local registry proof, and pending Jenkins execution |
+| 2026-12-06 | Codex | Verify the recovered staging deployment | Confirmed the live inventory, ran Calico egress probes from all eleven applications, measured actual HPA growth from two to five replicas, and captured a browser screenshot of the verifier results. Added the Timestamper plugin after the local Jenkins validator flagged it as missing. | Archive the observed staging results and fix a local Jenkins setup dependency |
+| 2026-12-06 | Codex | Run Jenkins staging acceptance and capture the submission screenshots | Fixed pipeline SHA and rollback state, cleared stale artifacts between builds, verified the local staging success and three controlled failure paths, and captured original GitHub, Jenkins and application pages plus screenshots of captured runtime reports. | Preserve genuine delivery evidence and caption each image with its source and result |
