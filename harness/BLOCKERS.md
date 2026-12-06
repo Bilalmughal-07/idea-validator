@@ -1,5 +1,11 @@
 # Blockers and Human Actions
 
+On 2026-12-06, the isolated staging rerun stopped before application mutation when Docker
+Desktop returned HTTP 500 and Windows reported zero free bytes on C:. The current evidence,
+including earlier Calico and HPA observations, is in
+[`STAGING_ACCEPTANCE_2026-12-06.md`](../docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md).
+A hosted Jenkins controller, registry, and staging credential are still needed for hosted proof.
+
 ## Current architecture readback, 2026-12-05
 
 - Resolved: repository is public; effective main/dev rules require PRs, one approval

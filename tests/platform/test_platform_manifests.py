@@ -21,7 +21,12 @@ def test_compose_declares_all_runtime_services() -> None:
         "orchestration", "scoring", "verdict", "agentops", "tool-gateway",
     } <= set(services)
     assert {"postgres", "redis"} <= set(services)
-    assert {name for name, service in services.items() if service.get("ports")} == {"gateway"}
+    assert {
+        name for name, service in services.items()
+        if service.get("ports") and not service.get("profiles")
+    } == {"gateway"}
+    assert services["jenkins"]["profiles"] == ["jenkins"]
+    assert all(port.startswith("127.0.0.1:") for port in services["jenkins"]["ports"])
     assert services["collection"]["environment"]["M5_SERVICE_URL"] == "http://tool-gateway:8000"
 
 

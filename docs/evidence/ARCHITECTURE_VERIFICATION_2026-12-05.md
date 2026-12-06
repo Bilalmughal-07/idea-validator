@@ -63,10 +63,10 @@ Redis, PVC, Services, HPA, NetworkPolicies and CronJobs healthy. Gateway smoke p
 
 The controlled bad-rollout exercise rejected an unavailable gateway image, completed
 `kubectl rollout undo`, restored the gateway and passed post-rollback smoke. A later
-HPA run observed actual replica growth 2 -> 3 -> 4 -> 5 under bounded internal load;
-25 samples were captured and the temporary load Job was deleted. Evidence is in
+HPA run observed actual replica growth 2 -> 3 -> 4 under bounded internal load,
+with a desired count of 5. The 25 samples and load Job cleanup are recorded in
 `network-policy-calico-2026-12-05.json`, `rollout-calico-2026-12-05.json` and
-`hpa-calico-2026-12-05.json`.
+`hpa-calico-2026-12-05.json`. The separate December 4 report recorded five actual replicas.
 The rollback report's top-level `passed` field is false because its later rerun saw
 the metrics cache temporarily empty; its rollback-specific checks are true. The
 separate HPA report passed all metric and scale-out checks.

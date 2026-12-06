@@ -1,5 +1,17 @@
 # Session Handoff
 
+## Bilal staging acceptance follow-up, 2026-12-06
+
+- Separate branch `devops/bilal/live-staging-acceptance`, based on staging PR #114.
+- Calico and metrics-server rolled out in disposable context `kind-iv-calico-stage`.
+  Ten SHA-tagged images pushed to the loopback registry. Deployment stopped before application
+  mutation after a TLS timeout. Windows reported zero free bytes and Docker returned HTTP 500.
+- The pipeline now archives per-image pushes and live pod image IDs, checks the promoted tags,
+  and probes all eleven applications. Structural delivery checks and 32 platform tests passed.
+- Earlier Calico egress, HPA growth, rollback and Kubernetes CronJob evidence is preserved.
+  New runtime screenshots, a completed Jenkins run and a hosted environment remain pending.
+  See `docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md`.
+
 ## Architecture remediation, 2026-12-05
 
 - Current work is draft PR #114, issue #113, branch `fix/bilal/staging-architecture`.

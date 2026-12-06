@@ -130,7 +130,12 @@ pipeline {
                         trap 'docker logout "${REGISTRY%%/*}" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
                         printf '%s' "$REGISTRY_PASSWORD" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
                         for service in ${SERVICES}; do
-                          docker push "${REGISTRY}/${service}:${IMAGE_TAG}"
+                          report="ci-artifacts/registry-push-${service}.log"
+                          if ! docker push "${REGISTRY}/${service}:${IMAGE_TAG}" > "$report" 2>&1; then
+                            cat "$report"
+                            exit 1
+                          fi
+                          cat "$report"
                         done
                     '''
                 }
@@ -162,8 +167,12 @@ pipeline {
                 '''
                 sh '''
                     set -eu
+                    set --
+                    for deployment in ${DEPLOYMENTS}; do
+                      set -- "$@" --deployment "$deployment"
+                    done
                     python scripts/verify_network_policy.py --live --context "$IV_STAGING_CONTEXT" \
-                      --output ci-artifacts/network-policy-live.json
+                      --output ci-artifacts/network-policy-live.json "$@"
                 '''
             }
         }
@@ -175,6 +184,21 @@ pipeline {
             steps {
                 sh 'python scripts/verify_cluster.py --namespace idea-validator --context "$IV_STAGING_CONTEXT" > ci-artifacts/cluster-live.json'
                 sh 'python scripts/verify_rollout_policy.py --live --namespace idea-validator --context "$IV_STAGING_CONTEXT" --output ci-artifacts/rollout-live.json'
+                sh '''
+                    set -eu
+                    for deployment in ${DEPLOYMENTS}; do
+                      image_service="$deployment"
+                      if [ "$deployment" = tool-gateway ]; then image_service=collection; fi
+                      expected="${REGISTRY}/${image_service}:${IMAGE_TAG}"
+                      actual=$(kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator \
+                        get "deployment/$deployment" -o 'jsonpath={.spec.template.spec.containers[0].image}')
+                      printf '%s\t%s\t%s\n' "$deployment" "$expected" "$actual"
+                      test "$actual" = "$expected"
+                    done > ci-artifacts/staging-deployment-images.tsv
+                    kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator get pods \
+                      -o 'custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[*].ready,IMAGE:.status.containerStatuses[*].image,IMAGEID:.status.containerStatuses[*].imageID' \
+                      > ci-artifacts/staging-pod-image-digests.txt
+                '''
             }
         }
 

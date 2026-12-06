@@ -1,5 +1,16 @@
 {
   "project": "idea-validator",
+  "staging_acceptance_2026_12_06": {
+    "branch": "devops/bilal/live-staging-acceptance",
+    "evidence": "docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md",
+    "previous_calico_egress_passed": true,
+    "previous_hpa_actual_replicas": [2, 3, 4],
+    "previous_hpa_desired_peak": 5,
+    "local_registry_images_published": 10,
+    "fresh_staging_deployment_passed": false,
+    "hosted_jenkins_executed": false,
+    "runtime_blocker": "Windows C drive reports zero free bytes; Docker API returns HTTP 500 and cluster TLS times out"
+  },
   "course": "CS4032 Software Construction and Development",
   "phase": 5,
   "status": "In progress",
