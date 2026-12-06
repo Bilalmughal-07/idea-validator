@@ -79,6 +79,36 @@
   have now executed and passed. User-modified AGENTS.md and the
   pre-existing rollout-policy evidence remain unstaged.
 
+## Remaining Hanan implementation, 2026-12-05
+
+- M10-003 now has a comparison evaluator for executed base, fine-tuned and hosted rows. It refuses
+  incomplete model sets and reports MAE, within-one, JSON validity, citation correctness, latency,
+  cost and non-help cases.
+- M13 now exposes replay outputs from persisted traces. EVAL-001 adds a reviewer-metadata-gated
+  verdict confusion matrix and false-GO report. EVAL-002 adds deterministic timeout, budget and
+  drift checks for scheduled evaluation.
+- Focused tests pass (37), Ruff passes, and the behavior evaluator passed. Bilal verified all 60
+  held-out records; the audit reports 10 checks per dimension and `ready_for_training=true`. A
+  CUDA-backed QLoRA run completed 720 steps and wrote a real adapter plus manifest. Base and
+  fine-tuned predictions were executed for all 60 held-out cases; hosted rows and the final
+  three-model comparison remain pending because no hosted scorer endpoint is configured.
+
+## Hanan M10 implementation, 2026-12-05
+
+- M10-001 now accepts real evidence-backed labels and an explicit hand-check manifest. The audit
+  records source provenance, evidence coverage, all six dimensions and score levels, idea-isolated
+  splits, and hand-check metadata. Synthetic starter rows remain deliberately not training-ready.
+- M10-002 now includes a guarded `scripts.train_lora` command, optional ML dependencies, a local
+  LoRA/QLoRA model adapter with one invalid-output retry, hosted-scorer fallback, deterministic
+  baseline fallback, and `services/scoring/Dockerfile.ml`.
+- Focused M10 tests pass (19), the full regression suite passes (176), Ruff passes, and
+  documentation verification passes. The QLoRA manifest records CUDA, a 1,100,048,384-parameter
+  base model, rank 16, learning rate 2e-4, three epochs, batch size 1 and validation loss.
+- The hosted comparison runner is now implemented in `scripts/capture_hosted_predictions.py` and
+  requires only an authorized `M10_HOSTED_SCORER_URL`; the token, if needed, stays in the runtime
+  environment. The deterministic AgenticOps behavior report passed timeout, budget and drift checks
+  locally; scheduled/nightly execution remains external evidence.
+
 ## Acceptance remediation, 2026-12-04
 
 - Current branch `devops/bilal/acceptance-evidence` is based on merged `dev` and contains a
@@ -326,6 +356,14 @@ cross-member review before merging.
 - #78 corrected sensitivity gate recomputation and added persisted run state. #86 added separate service deployments and a hosted PostgreSQL check across two gateway and orchestration replicas. A fresh Kubernetes run for #86 remains open.
 
 ## Next executable steps
+
+### Hosted model comparison update (2026-12-06)
+
+The Groq runner completed 60 hosted calls to `openai/gpt-oss-20b` after switching to HTTPX.
+The comparison confirms 180 responses across 60 matched cases and preserves all scoring failures.
+Eight focused tests, lint, and type checks passed. Results and hashes are documented in
+`docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md`. The base emitted zero scorable outputs, which
+prevents a numeric accuracy comparison with base. The credential is in the ignored `.env`.
 
 1. Obtain Hanan review for consolidated Bilal PR #79 and the remaining Bilal-authored PRs; correct GitHub default/protected main.
 2. Collect fresh Kubernetes runtime evidence for the updated integration in Hanan PR #86.

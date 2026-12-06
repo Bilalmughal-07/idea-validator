@@ -1,23 +1,42 @@
 # M10 dataset gate
 
-`scripts/build_finetuning_dataset.py` creates 300 reproducible starter examples from 50 distinct
-ideas, covering all six dimensions and score levels 0 through 5. The split is by idea: 40 ideas for
-training, 5 for validation and 5 for test. The audit records the label source and refuses to report
-training readiness until at least 60 examples are genuinely hand checked.
+`scripts/build_finetuning_dataset.py` supports two modes. With no `--input`, it creates 300
+reproducible synthetic starter examples from 50 distinct ideas for pipeline tests only. With
+`--input`, it loads real evidence-backed JSONL labels and can apply an explicit hand-check manifest:
+
+```text
+python -m scripts.build_finetuning_dataset \
+  --input data/evaluation/real_labels.jsonl \
+  --checked-manifest data/evaluation/hand_checks.jsonl \
+  --output data/evaluation/scoring_examples.jsonl \
+  --audit data/evaluation/scoring_audit.json
+```
+
+The split is by idea and the audit records dimension coverage, score-level coverage, evidence
+coverage, source provenance and hand-check metadata. Pass `--exclude-ideas` with the IDs reserved
+for labelled verdict evaluation; those ideas are rejected before writing the training artifact. It
+refuses to report training readiness until at least 300 real examples and 60 explicit hand checks
+in validation/test are present.
 
 The checked-in starter artifact is intentionally synthetic and is not a substitute for human
-labels, LoRA/QLoRA training, a 1B-3B serving container, fallback behavior or the required
-base/fine-tuned/hosted comparison. Those gates remain pending.
+labels. The hand-check manifest must be maintained by the designated reviewer; generated or
+AI-written labels do not satisfy that gate.
 
-The scoring service now has an explicit model-router boundary: an unavailable or schema-invalid
-primary backend falls back to the deterministic baseline and reports `fallback_used` and the reason.
-This fallback is tested. An optional remote M10 adapter uses `M10_SCORER_URL` and
-`M10_SCORER_TIMEOUT_SECONDS` to call a separately served `/score` endpoint. It validates the
-response against the existing contract and requires all six dimensions to be scored or explicitly
-abstained before accepting it. `GET /model-status` distinguishes a configured remote primary from
-the supported baseline-only service mode; `GET /ready` means the scoring service can serve its
-baseline, not that a fine-tuned model is available.
+The scoring service has an explicit model-router boundary: an unavailable or schema-invalid local
+LoRA primary retries once, then falls back to an optional hosted scorer, and finally to the
+deterministic baseline. Each response reports `fallback_used` and the failure reason. The local
+adapter is configured with `M10_MODEL_PATH` and `M10_BASE_MODEL`; remote primary and hosted fallback
+adapters use `M10_SCORER_URL` and `M10_HOSTED_SCORER_URL`. All model responses are validated against
+the shared contract and may cite only evidence IDs in the request. `GET /model-status` distinguishes
+local, remote, hosted and baseline modes. `services/scoring/Dockerfile.ml` is the model-serving image
+boundary and expects the trained adapter to be mounted at `/models/adapter`.
 
-The repository still has no human-checked dataset, trained 1B–3B LoRA/QLoRA artifact, or
-base/fine-tuned/hosted comparison evidence. The adapter is a deployment boundary, not proof that
-those requirements are complete.
+Training is executable with `python -m scripts.train_lora` after installing `requirements-ml.txt`.
+The script requires a passing dataset audit, validates the base model is in the required 1B–3B
+range, records LoRA/QLoRA hyperparameters and device information, and writes a training manifest.
+
+The current branch contains the dataset gate, training command, local model adapter, fallback
+router, tests and model-serving image boundary. The 2026-12-06 local run now records 60 Hanan
+checks, a passing 300-example corpus audit, LoRA and QLoRA CUDA artifacts, and a base/fine-tuned
+held-out comparison in `docs/evidence/M10_TRAINING_RUN_2026-12-06.md`. The offline Groq run completes
+the three-way comparison on 60 cases in `docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md`.

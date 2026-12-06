@@ -1,0 +1,49 @@
+{
+  "card_count": 1500,
+  "checks": {
+    "fetch_dates_valid": true,
+    "minimum_card_count": true,
+    "minimum_source_count": true,
+    "non_empty_text": true,
+    "provenance_complete": true,
+    "publication_dates_valid": true,
+    "publication_not_after_fetch": true,
+    "reproducible_manifest": true,
+    "sanitized_text": true,
+    "secret_free_fields": true,
+    "stable_ids": true,
+    "unique_canonical_urls": true,
+    "unique_card_ids": true
+  },
+  "duplicate_card_ids": [],
+  "duplicate_urls": [],
+  "empty_text_lines": [],
+  "invalid_fetched_date_lines": [],
+  "invalid_published_date_lines": [],
+  "manifest": {
+    "checks": {
+      "record_count": true,
+      "schema": true,
+      "secret_free": true,
+      "snapshot_sha256": true,
+      "source_counts": true
+    },
+    "passed": true,
+    "path": "data/local/corpus/cards.manifest.json",
+    "snapshot_sha256": "8dec805e8c65408618e999405174ed3b831fa249aee5e49c5bf9fbe7fd44cb9e"
+  },
+  "minimum_cards": 1500,
+  "minimum_sources": 3,
+  "missing_provenance_lines": [],
+  "passed": true,
+  "publication_after_fetch_lines": [],
+  "sensitive_field_lines": [],
+  "source_count": 3,
+  "source_counts": {
+    "dev_to": 777,
+    "github": 624,
+    "hacker_news": 99
+  },
+  "unsafe_instruction_lines": [],
+  "wrong_stable_id_lines": []
+}

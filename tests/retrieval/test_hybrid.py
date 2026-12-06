@@ -141,6 +141,43 @@ def test_retrieval_top_k_covers_distinct_query_terms() -> None:
     assert "skills" in text
 
 
+def test_retrieval_top_k_covers_independent_sources() -> None:
+    service = CardIngestionService(chunk_size=1_000)
+    service.ingest(
+        [
+            SourceItem(
+                source="hacker_news",
+                external_id="hn-education",
+                title="Education planning",
+                summary="Education planning tool",
+                url="https://news.example/education",
+                text="education planning evidence",
+            ),
+            SourceItem(
+                source="github",
+                external_id="gh-education",
+                title="Education planning",
+                summary="Education planning tool",
+                url="https://github.example/education",
+                text="education planning evidence",
+            ),
+            SourceItem(
+                source="dev_to",
+                external_id="dev-education",
+                title="Education planning",
+                summary="Education planning tool",
+                url="https://dev.example/education",
+                text="education planning evidence",
+            ),
+        ]
+    )
+    retriever = HybridRetriever(service.store)
+
+    hits = retriever.search("education planning", top_k=3)
+
+    assert {hit.source for hit in hits} == {"hacker_news", "github", "dev_to"}
+
+
 def test_retrieval_matches_common_inflections() -> None:
     service = CardIngestionService(chunk_size=1_000)
     service.ingest(

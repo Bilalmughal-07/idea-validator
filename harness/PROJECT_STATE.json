@@ -24,6 +24,17 @@
     "hosted_jenkins_executed": false,
     "previous_runtime_blocker": "Windows ran out of disk space before the first staging deploy attempt. Docker and staging recovered."
   },
+  "hosted_comparison_2026_12_06": {
+    "provider": "Groq free plan",
+    "model": "openai/gpt-oss-20b",
+    "runner": "python -m scripts.compare_hosted_groq",
+    "tests": "8 focused tests passed",
+    "status": "executed and verified 60 paired cases (180 responses), including 60 Groq requests",
+    "comparison_complete": true,
+    "evidence": "docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md",
+    "credentials": "ignored .env or environment only",
+    "guide": "docs/architecture/M10_GROQ_COMPARISON.md"
+  },
   "course": "CS4032 Software Construction and Development",
   "phase": 5,
   "status": "In progress",
@@ -41,7 +52,7 @@
       "Private repository plan prevents the requested dev/main branch protection ruleset.",
       "Hosted Jenkins, registry publication, nightly evaluation, staging acceptance, live Kubernetes enforcement and rollback evidence remain pending where not yet independently verified.",
       "Human confirmation of both members' roll numbers and availability remains pending.",
-      "Human labels and trained model evidence for M10 remain pending."
+      "Hosted scorer rows and a final non-help comparison case for M10 remain pending."
     ]
   },
   "authoritative_sources": [
@@ -109,8 +120,9 @@
     "M14/K8S-003: Bilal HPA and rollout-policy verifier and evidence",
     "FINAL-001/DOC-001/SCREEN-001/BILAL-16: final audit package assembled; hosted, screenshot, training, NetworkPolicy, branch-protection and human-signoff evidence remain pending",
     "GIT-001/GIT-002: Bilal GitHub workflow evidence and intentional conflict resolution",
-    "M3/M9/M13: Hanan orchestration, scoring, approval and AgenticOps integration",
-    "M10: synthetic dataset starter and remote contract adapter. Human checks and trained artifacts remain pending."
+    "M3/M9/M13/E2E: Hanan orchestration, scoring, approval, replay, metrics and Discover/Validate boundaries implemented; integrated runtime evidence remains pending",
+    "M10-001/M10-002/M10-003: 300-row evidence-backed dataset with 60 Bilal-verified held-out checks, fail-closed CUDA QLoRA training, one-dimension local model assembly, hosted-then-baseline fallback routing, model-serving Dockerfile and paired comparison evaluator implemented; base and fine-tuned rows are executed, while hosted rows and the final non-help case remain pending",
+    "EVAL-001/EVAL-002: human-label confusion-matrix evaluator and deterministic AgenticOps behavior/drift evaluator implemented; human-labeled and scheduled evidence remain pending"
   ],
   "blocked": [
     "Human confirmation of both members' roll numbers and availability",
@@ -124,7 +136,7 @@
     "Keep exact-head review verification; both dev/main effective rulesets are now verified",
     "Open the release PR from dev to main only after remaining acceptance evidence is complete",
     "Record combined gateway and platform runtime evidence for issue #7",
-    "Obtain genuine human labels and verify actual model training, serving and comparison"
+    "Configure an approved hosted scorer endpoint, execute its 60 paired rows, complete the three-model comparison and document one case where fine-tuning did not help"
   ],
   "acceptance_evidence_2026_12_04": {
     "branch": "devops/bilal/acceptance-evidence",

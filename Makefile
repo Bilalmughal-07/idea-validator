@@ -96,7 +96,8 @@ rollback:
 
 eval-agents:
 	$(PYTHON) -m pytest -q tests/agents tests/guardrails tests/orchestration
+	$(PYTHON) -m scripts.evaluate_agent_behavior --output eval/results/agent-behavior.json
 
 eval-model:
-	@echo "Target '$@' is pending its phase implementation; it will fail closed until then."
-	@exit 1
+	@test -n "$(M10_COMPARISON_INPUT)" || (echo "Set M10_COMPARISON_INPUT to executed base/fine_tuned/hosted rows" && exit 1)
+	$(PYTHON) scripts/compare_models.py --input "$(M10_COMPARISON_INPUT)" --output eval/results/model-comparison.json

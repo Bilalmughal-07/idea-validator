@@ -45,6 +45,7 @@ class ScoringResponse(BaseModel):
     rubric_versions: dict[str, str]
     backend: str = "deterministic-baseline@m9"
     fallback_used: bool = False
+    fallback_reason: str | None = None
 
 
 @dataclass(frozen=True)
