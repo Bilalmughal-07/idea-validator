@@ -62,5 +62,12 @@ The dedicated loopback Jenkins controller started and reached Docker and the Kub
 readiness endpoint. Its declarative validator identified the missing Timestamper plugin required
 by `timestamps()`. The local controller recipe now includes the plugin.
 
+Build 1 stopped at the Git plugin's local-checkout restriction. The controller now checks out
+Bilal's GitHub branch using HTTPS. Build 2 checked out the expected commit and stopped at the
+Prepare stage. A pipeline-level `environment` declaration kept `IMAGE_TAG` empty after Groovy
+assigned the validated SHA. The same declaration pattern affected the deployment-started flag.
+The pipeline now validates and records the SHA before exporting it, and sets the rollback flag
+in the stage that owns it. Both contract verifiers were updated to check the revised behavior.
+
 The [staging runbook](../architecture/STAGING_RUNBOOK.md) lists the pipeline success run, the
 controlled failure exercises, and the timer-triggered evaluation needed for Jenkins acceptance.

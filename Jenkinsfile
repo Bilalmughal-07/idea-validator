@@ -26,8 +26,6 @@ pipeline {
     environment {
         SERVICES = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops'
         DEPLOYMENTS = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops tool-gateway'
-        IMAGE_TAG = ''
-        DEPLOYMENT_STARTED = 'false'
     }
 
     stages {
@@ -35,14 +33,16 @@ pipeline {
             steps {
                 script {
                     sh 'mkdir -p ci-artifacts'
-                    env.IMAGE_TAG = sh(
+                    env.DEPLOYMENT_STARTED = 'false'
+                    def commitSha = sh(
                         script: 'git rev-parse --verify HEAD',
                         returnStdout: true
                     ).trim()
-                    if (!(env.IMAGE_TAG ==~ /[0-9a-f]{40}/)) {
+                    if (!(commitSha ==~ /[0-9a-f]{40}/)) {
                         error('Jenkins requires a full commit SHA for image tags')
                     }
-                    writeFile file: 'ci-artifacts/commit-sha.txt', text: "${env.IMAGE_TAG}\n"
+                    env.IMAGE_TAG = commitSha
+                    writeFile file: 'ci-artifacts/commit-sha.txt', text: "${commitSha}\n"
                     if (params.DEPLOY_ENV == 'staging' && !params.PUSH_IMAGES) {
                         error('Staging requires publication of the scanned commit images.')
                     }
