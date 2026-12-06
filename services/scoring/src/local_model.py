@@ -127,7 +127,7 @@ class LocalFineTunedBackend:
                 raise LocalScorerError("M10_QUANTIZATION=4bit requires CUDA")
             from transformers import BitsAndBytesConfig
 
-            load_kwargs["quantization_config"] = BitsAndBytesConfig(  # type: ignore[no-untyped-call]
+            load_kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True,
                 bnb_4bit_compute_dtype=torch.float16,
                 bnb_4bit_quant_type="nf4",
@@ -154,8 +154,8 @@ class LocalFineTunedBackend:
             raise LocalScorerError("M10_TORCH_DEVICE must be auto, cpu, or cuda")
         self._device = torch.device(requested_device)
         if quantization != "4bit":
-            model = model.to(self._device)  # type: ignore[arg-type]
-        self._model = model.eval()  # type: ignore[no-untyped-call]
+            model = model.to(self._device)
+        self._model = model.eval()
         self._max_new_tokens = max_new_tokens
 
     def score(self, request: ScoringRequest) -> ScoringResponse:

@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 MIN_MODEL_PARAMETERS = 1_000_000_000
 MAX_MODEL_PARAMETERS = 3_000_000_000
@@ -53,7 +53,10 @@ def build_training_text(row: dict[str, Any]) -> str:
 
 
 def require_training_ready(audit_path: Path) -> dict[str, Any]:
-    audit = json.loads(audit_path.read_text(encoding="utf-8"))
+    audit_value = json.loads(audit_path.read_text(encoding="utf-8"))
+    if not isinstance(audit_value, dict):
+        raise ValueError(f"{audit_path} must contain a JSON object")
+    audit = cast(dict[str, Any], audit_value)
     if not audit.get("ready_for_training", False):
         raise RuntimeError(
             "M10 dataset gate is not satisfied; provide real evidence-backed labels and "
@@ -104,7 +107,10 @@ def train(
         tokenizer.pad_token = tokenizer.eos_token
 
     def tokenize(batch: dict[str, list[str]]) -> dict[str, Any]:
-        return tokenizer(batch["text"], truncation=True, max_length=max_length)
+        return cast(
+            dict[str, Any],
+            tokenizer(batch["text"], truncation=True, max_length=max_length),
+        )
 
     tokenized = dataset.map(tokenize, batched=True, remove_columns=["text"])
     train_rows = [index for index, row in enumerate(rows) if row.get("split") == "train"]
