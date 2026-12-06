@@ -9,6 +9,7 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build /install /usr/local
+COPY schemas/ ./schemas/
 COPY services/collection/ ./services/collection/
 COPY scripts/ ./scripts/
 USER app
