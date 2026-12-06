@@ -2,14 +2,15 @@
 
 CS4032 Software Construction and Development semester project for FAST-NUCES.
 
-This repository will contain an evidence-backed, multi-agent system that helps students discover
+This repository contains an evidence-backed, multi-agent system that helps students discover
 and validate project ideas. The final verdict is computed by a deterministic, unit-tested verdict
 engine; models provide rubric-constrained scores and evidence, not the verdict.
 
 ## Current status
 
-The GitHub repository was empty when this baseline was prepared. Requirements analysis and the
-engineering harness are being established first. See:
+The application runs in Docker Compose for development and in kind with Calico for staging.
+The reports under `docs/evidence/` identify the revision, environment and results of each run.
+See:
 
 - `docs/requirements/REQUIREMENTS_ANALYSIS.md`
 - `docs/requirements/TRACEABILITY_MATRIX.md`
@@ -30,17 +31,27 @@ No feature is marked verified until its implementation and evidence exist.
 - Deterministic M11 verdict engine with gates, thresholds, stability and what-if analysis.
 - Guardrails, AgenticOps, CI/CD, Docker and Kubernetes deployment.
 
-## Local commands
+## Start locally
 
-The commands are introduced incrementally and must remain executable as the system grows:
+Install Docker Desktop with Compose, Python 3.12, and Git. From the repository root:
 
-```text
-make doctor
-make setup
-make lint
-make typecheck
-make test
-make verify
+```sh
+python -m venv .venv
+# Activate .venv for your shell, then install the development dependencies.
+python -m pip install -r requirements-dev.txt
+docker compose up --build --wait
 ```
 
-See `harness/INSTRUCTIONS.md` for the current environment contract and blockers.
+Open [the local application](http://127.0.0.1:8000/ui/). Create an account and save a profile.
+Use Discover with a niche, or enter an idea in Validate. Set private credentials through your
+environment or a local `.env` based on `.env.example`; keep it outside Git.
+
+The default Compose setup uses the starter fixture. To reproduce the public corpus evaluation,
+follow the [corpus acceptance instructions](docs/evidence/CORPUS_RETRIEVAL_ACCEPTANCE_2026-12-06.md)
+and run `python -m scripts.evaluate_retrieval --input data/local/corpus/cards.jsonl`.
+Treat the snapshot and its manifest as a pair and verify them with `scripts.audit_corpus`.
+
+For development checks, run `make lint typecheck test verify` and `npm ci && npm run check:web`.
+For staging delivery, rollback, and local Jenkins setup, see the
+[staging runbook](docs/architecture/STAGING_RUNBOOK.md). For model training and comparison, see the
+[M10 dataset guide](docs/architecture/M10_DATASET_GATE.md).

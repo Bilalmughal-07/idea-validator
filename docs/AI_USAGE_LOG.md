@@ -61,3 +61,15 @@ is pending. The fix prevents an unrelated source from being counted as decision 
 | 2026-12-06 | Codex | Extend Bilal staging acceptance evidence | Added a Jenkins controller image recipe and pipeline archives for registry, exact deployment tags, runtime digests and all-app egress probes. Verified 32 platform tests, installed Calico and metrics-server, and published ten SHA images to the local registry. The fresh deployment stopped at a TLS timeout while Windows reported zero free bytes. | Distinguish the earlier Calico/HPA results, current local registry proof, and pending Jenkins execution |
 | 2026-12-06 | Codex | Verify the recovered staging deployment | Confirmed the live inventory, ran Calico egress probes from all eleven applications, measured actual HPA growth from two to five replicas, and captured a browser screenshot of the verifier results. Added the Timestamper plugin after the local Jenkins validator flagged it as missing. | Archive the observed staging results and fix a local Jenkins setup dependency |
 | 2026-12-06 | Codex | Run Jenkins staging acceptance and capture the submission screenshots | Fixed pipeline SHA and rollback state, cleared stale artifacts between builds, verified the local staging success and three controlled failure paths, and captured original GitHub, Jenkins and application pages plus screenshots of captured runtime reports. | Preserve genuine delivery evidence and caption each image with its source and result |
+# Submission summary
+
+The team used AI to explain concepts, audit the implementation against the project PDFs,
+and help collect, organise, and caption evidence. The team reviewed AI output before
+adopting it, checked technical suggestions against the repository and requirements,
+and used actual test runs, logs, and runtime captures as evidence.
+
+| Date | Tool | Request | Team verification or change | Why |
+|---|---|---|---|---|
+| 2026-12-06 | Codex | Explain Jenkins, Kubernetes isolation, and verdict and model evaluation | Checked the explanation against the PDFs, Jenkinsfile, and live staging setup | Keep the architecture and delivery description accurate |
+| 2026-12-06 | Codex | Audit the merged dev branch and map the remaining gaps | Checked findings against code, CI outcomes, and deployment records before prioritising work | Distinguish implemented features from runtime and submission evidence |
+| 2026-12-06 | Codex | Assemble evaluation results, screenshots, and report text | Preserved actual run outcomes, commit references, and image provenance. Hanan verified the 60 M10 scoring drafts | Make the evidence reproducible and keep human reviews attributable |

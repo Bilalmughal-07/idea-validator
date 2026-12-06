@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
@@ -113,6 +113,7 @@ class PipelineDependencies:
     scorer: ScoringBoundary
     verdict_engine: VerdictBoundary
     estimated_build_hours: float = 24.0
+    verdict_thresholds: VerdictThresholds = field(default_factory=VerdictThresholds)
 
 
 class ScoringBoundary(Protocol):
@@ -126,8 +127,8 @@ class VerdictBoundary(Protocol):
 class ScoringServiceClient:
     """Preserve the deployed scoring service's model and fallback metadata."""
 
-    def __init__(self, url: str) -> None:
-        self._client = RemoteScorerBackend(url)
+    def __init__(self, url: str, *, timeout_seconds: float = 5.0) -> None:
+        self._client = RemoteScorerBackend(url, timeout_seconds=timeout_seconds)
 
     def score(self, request: ScoringRequest) -> BackendResult:
         response = self._client.score(request)
@@ -138,14 +139,22 @@ def default_dependencies() -> PipelineDependencies:
     retrieval_url = os.getenv("RETRIEVAL_URL", "").strip()
     scoring_url = os.getenv("SCORING_SERVICE_URL", "").strip()
     verdict_url = os.getenv("VERDICT_SERVICE_URL", "").strip()
+    thresholds = os.getenv("VERDICT_THRESHOLDS_JSON", "{}")
     provider: EvidenceProvider = (
         RetrievalHTTPProvider(retrieval_url) if retrieval_url else EmptyEvidenceProvider()
     )
     return PipelineDependencies(
         evidence_provider=provider,
-        scorer=ScoringServiceClient(scoring_url) if scoring_url else ModelRouter(),
+        scorer=(
+            ScoringServiceClient(
+                scoring_url,
+                timeout_seconds=float(os.getenv("SCORING_TIMEOUT_SECONDS", "5")),
+            )
+            if scoring_url else ModelRouter()
+        ),
         verdict_engine=VerdictClient(verdict_url) if verdict_url else VerdictEngine(),
         estimated_build_hours=float(os.getenv("DEFAULT_BUILD_HOURS", "24")),
+        verdict_thresholds=VerdictThresholds.model_validate_json(thresholds),
     )
 
 
@@ -261,6 +270,7 @@ class GatewayPipeline:
                     scores=scoring_result.response.scores,
                     evidence=evidence,
                     estimated_build_hours=self.dependencies.estimated_build_hours,
+                    thresholds=self.dependencies.verdict_thresholds,
             )
             if on_verdict_input is not None:
                 on_verdict_input(verdict_input)
@@ -406,6 +416,7 @@ def _verdict_request(
     scores: list[DimensionScore],
     evidence: Sequence[EvidenceItem],
     estimated_build_hours: float,
+    thresholds: VerdictThresholds,
 ) -> VerdictRequest:
     cited_ids = {evidence_id for score in scores for evidence_id in score.evidence_ids}
     platform_by_url: dict[str, str] = {}
@@ -421,7 +432,7 @@ def _verdict_request(
         profile=profile,
         scores=scores,
         weights=GOAL_WEIGHTS[profile.goal].model_copy(),
-        thresholds=VerdictThresholds(),
+        thresholds=thresholds,
         evidence_sources=len(platform_by_url),
         evidence_platforms=len(set(platform_by_url.values())),
         estimated_build_hours=estimated_build_hours,

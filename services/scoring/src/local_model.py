@@ -85,7 +85,7 @@ def build_prompt(request: ScoringRequest) -> str:
 
 
 class LocalFineTunedBackend:
-    """Load a trained adapter lazily and retry invalid output exactly once."""
+    """Load a merged model or adapter and retry invalid output exactly once."""
 
     name = "fine-tuned-lora@m10"
 
@@ -160,9 +160,9 @@ class LocalFineTunedBackend:
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
         scores: list[DimensionScore] = []
-        for dimension in DimensionName:
+        for index, dimension in enumerate(DimensionName):
             if request.evidence:
-                scores.append(self._dimension_score(request, dimension))
+                scores.append(self._dimension_score(request, dimension, index))
         return ScoringResponse(
             idea_id=request.idea_id, run_id=request.run_id, scores=scores,
             abstained_dimensions=[] if scores else list(DimensionName),
@@ -170,11 +170,16 @@ class LocalFineTunedBackend:
             rubric_versions={"m10-lora": request.rubric_version}, backend=self.name,
         )
 
-    def _dimension_score(self, request: ScoringRequest, dimension: DimensionName) -> DimensionScore:
-        ids = [item.evidence_id for item in request.evidence]
+    def _dimension_score(
+        self, request: ScoringRequest, dimension: DimensionName, index: int = 0,
+    ) -> DimensionScore:
+        # The adapter was trained on one short evidence excerpt per dimension. Rotate through
+        # the ranked evidence so different dimensions can cite different public sources.
+        evidence = request.evidence[index % len(request.evidence)]
+        ids = [evidence.evidence_id]
         payload = {
             "idea": request.idea, "dimension": dimension.value,
-            "evidence": "\n".join(item.quote for item in request.evidence), "evidence_ids": ids,
+            "evidence": evidence.quote[:240], "evidence_ids": ids,
         }
         prompt = (
             "<|user|>Return JSON only. Score the requested dimension from 0 to 5 and cite only "
