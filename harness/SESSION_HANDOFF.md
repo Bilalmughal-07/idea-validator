@@ -4,12 +4,14 @@
 
 - Separate branch `devops/bilal/live-staging-acceptance`, based on staging PR #114.
 - Calico and metrics-server rolled out in disposable context `kind-iv-calico-stage`.
-  Ten SHA-tagged images pushed to the loopback registry. Deployment stopped before application
-  mutation after a TLS timeout. Windows reported zero free bytes and Docker returned HTTP 500.
+  The user successfully redeployed after Docker recovered. Ten SHA-tagged images were pushed to
+  the loopback registry, all eleven deployments were ready, and corpus audit and smoke completed.
 - The pipeline now archives per-image pushes and live pod image IDs, checks the promoted tags,
   and probes all eleven applications. Structural delivery checks and 32 platform tests passed.
-- Earlier Calico egress, HPA growth, rollback and Kubernetes CronJob evidence is preserved.
-  New runtime screenshots, a completed Jenkins run and a hosted environment remain pending.
+- The fresh Calico run verified eleven deployments and public HTTPS from M5 only. The HPA run
+  measured 2, 4, and 5 actual replicas and removed the load job. Raw results and a screenshot
+  of the report are checked in. The local Jenkins image now includes Timestamper, a dependency
+  identified by the controller's live Jenkinsfile validator.
   See `docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md`.
 
 ## Architecture remediation, 2026-12-05

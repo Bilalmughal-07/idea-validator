@@ -7,9 +7,14 @@
     "previous_hpa_actual_replicas": [2, 3, 4],
     "previous_hpa_desired_peak": 5,
     "local_registry_images_published": 10,
-    "fresh_staging_deployment_passed": false,
+    "fresh_staging_deployment_passed": true,
+    "fresh_calico_egress_passed": true,
+    "fresh_calico_deployments_probed": 11,
+    "fresh_hpa_actual_replicas": [2, 4, 5],
+    "fresh_hpa_load_job_cleaned_up": true,
+    "local_jenkins_controller_started": true,
     "hosted_jenkins_executed": false,
-    "runtime_blocker": "Windows C drive reports zero free bytes; Docker API returns HTTP 500 and cluster TLS times out"
+    "previous_runtime_blocker": "Windows ran out of disk space before the first staging deploy attempt. Docker and staging recovered."
   },
   "course": "CS4032 Software Construction and Development",
   "phase": 5,

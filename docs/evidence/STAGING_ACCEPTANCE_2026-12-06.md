@@ -5,10 +5,10 @@ Evidence below identifies the environment and the run date.
 
 | Requirement | Latest execution evidence | Pending proof |
 |---|---|---|
-| M5-only public egress | December 5 Calico probe. Tool gateway received HTTP 200, and public HTTPS timed out from gateway and collection. All three deployments resolved DNS and reached internal retrieval. | Capture a fresh staging report that exercises all eleven application deployments. |
-| HPA scale-out | December 5 Calico recorded actual replicas 2, 3, and 4, and the desired count reached 5. December 4's separate run recorded actual counts 2, 4, and 5. | Capture a fresh live screenshot and keep it with the matching report. |
+| M5-only public egress | December 6 Calico probe. All eleven deployments resolved DNS and reached internal retrieval. Tool gateway received HTTP 200 from the public endpoint, and HTTPS timed out from the other ten deployments. | |
+| HPA scale-out | December 6 gateway load test. Actual replicas grew from 2 to 4 to 5. The verifier removed the load job. | |
 | Staging registry | December 6 pushed ten distinct application images tagged with `3e53581fae61815e35574df781360b2b5f7fa57d` to the isolated local registry. Tool gateway shares the collection image. | A hosted registry publish and staging promotion still require hosted infrastructure. |
-| Staging smoke and rollback | December 5 recorded a successful gateway smoke, controlled absent-image rollback, and post-rollback smoke on Calico. | A new staging deployment and Jenkins controlled scan, deployment, and smoke failures. |
+| Staging smoke and rollback | The December 6 redeploy completed the gateway smoke. December 5 recorded a controlled absent-image rollback and post-rollback smoke on Calico. | Jenkins controlled scan, deployment, and smoke failures. |
 | Nightly evaluation | December 5's Kubernetes CronJob created `retrieval-evaluation-29941092`, which succeeded with 20/20 cases. | A Jenkins timer-triggered build on the audited corpus. |
 
 The December 5 evidence is in [NetworkPolicy](network-policy-calico-2026-12-05.json),
@@ -17,7 +17,7 @@ The December 5 evidence is in [NetworkPolicy](network-policy-calico-2026-12-05.j
 event is in [HPA readback](hpa-live-2026-12-04.json). The lower-load HPA observation
 in the earlier audit is a different window.
 
-## December 6 local rehearsal
+## December 6 setup and first attempt
 
 The separate `kind-iv-calico-stage` Kubernetes 1.36.4 cluster started with the default
 CNI disabled. Calico 3.33.1 and metrics-server 0.9.1 both completed their rollout.
@@ -35,12 +35,32 @@ The local Jenkins build reached plugin installation and image export before the 
 The repository contains a [local Jenkins image recipe](../../deploy/jenkins/README.md).
 The pipeline now retains registry push logs, checks every deployed SHA tag, records live pod
 image IDs, and runs public-egress probes from each application deployment. Structural delivery
-checks and 32 focused platform tests passed. Jenkins execution and screenshots remain pending.
+checks and 32 focused platform tests passed.
 
-## Resume
+## December 6 deployment and live verification
 
-After restoring disk headroom and Docker health, check the isolated context's API readiness,
-Calico rollout, and metrics API. Redeploy the SHA release, capture the all-application policy
-and HPA reports, then run the Jenkins success and controlled failure paths using the
-[staging runbook](../architecture/STAGING_RUNBOOK.md). Collect registry digests, smoke and
-recovery output, one timer-triggered evaluation, and screenshots alongside the raw checks.
+After Docker recovered, the user ran the staging deploy command for
+`3e53581fae61815e35574df781360b2b5f7fa57d`. Their deployment transcript reports eleven successful
+rollouts, a passing audit of 1,500 cards across three sources, and both CronJobs created.
+The smoke request returned six scores, five evidence items, seven trace records, and
+`INSUFFICIENT_EVIDENCE`. The corpus snapshot SHA-256 was
+`8dec805e8c65408618e999405174ed3b831fa249aee5e49c5bf9fbe7fd44cb9e`.
+
+- The independent [cluster inventory](cluster-calico-2026-12-06.json) passed with every required
+  application deployment ready.
+- The [NetworkPolicy report](network-policy-calico-2026-12-06.json) records DNS, internal retrieval,
+  and direct public HTTPS probes from all eleven deployments in the isolated Calico context.
+- The [HPA report](hpa-live-2026-12-06.json) records 37 samples over 180 seconds, five actual
+  gateway replicas at peak, CPU utilization peaking at 353% of the CPU request against a 70%
+  target, and successful load-job cleanup.
+- The [screenshot of the verification report](iv-staging-networkpolicy-hpa-2026-12-06.png) shows
+  both results in an HTML page rendered from the two live JSON reports.
+
+## Jenkins rehearsal
+
+The dedicated loopback Jenkins controller started and reached Docker and the Kubernetes
+readiness endpoint. Its declarative validator identified the missing Timestamper plugin required
+by `timestamps()`. The local controller recipe now includes the plugin.
+
+The [staging runbook](../architecture/STAGING_RUNBOOK.md) lists the pipeline success run, the
+controlled failure exercises, and the timer-triggered evaluation needed for Jenkins acceptance.
