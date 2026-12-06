@@ -104,7 +104,7 @@ def test_ci_and_jenkins_fail_closed_before_promotion() -> None:
     assert "git rev-parse --verify HEAD" in jenkinsfile
     assert "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile
     assert (
-        'scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG"'
+        'scripts.render_staging_release --registry "$RELEASE_REGISTRY" --commit "$IMAGE_TAG"'
         in jenkinsfile
     )
     assert "DEPLOYMENTS" in jenkinsfile

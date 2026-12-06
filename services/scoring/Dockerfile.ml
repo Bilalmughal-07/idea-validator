@@ -5,6 +5,11 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --prefix=/install --index-url https://download.pytorch.org/whl/cpu \
     torch==2.11.0
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt transformers==5.24.1
+# The inference process loads safetensors and does not install or compile Python packages.
+RUN rm -rf /install/lib/python3.12/site-packages/setuptools* \
+    /install/lib/python3.12/site-packages/pkg_resources \
+    /install/lib/python3.12/site-packages/_distutils_hack \
+    /install/lib/python3.12/site-packages/distutils-precedence.pth
 
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*

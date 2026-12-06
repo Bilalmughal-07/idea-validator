@@ -1,5 +1,14 @@
 {
   "project": "idea-validator",
+  "post_merge_delivery_2026_12_06": {
+    "jenkins_job": "idea-validator-staging",
+    "build": 16,
+    "branch": "dev",
+    "commit": "d3fa07adf378939131e234890aa8908d17d63c5a",
+    "delivery_verified": true,
+    "scorer": "baseline",
+    "evidence": "docs/evidence/DEV_DELIVERY_2026-12-06.md"
+  },
   "staging_acceptance_2026_12_06": {
     "branch": "devops/bilal/live-staging-acceptance",
     "evidence": "docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md",
@@ -19,7 +28,7 @@
     "local_jenkins_on_demand_evaluation_cases_passed": 20,
     "local_jenkins_timer_run_verified": true,
     "local_jenkins_timer_build": 13,
-    "post_merge_dev_delivery_verified": false,
+    "post_merge_dev_delivery_verified": true,
     "screenshot_index": "docs/evidence/SCREENSHOTS_2026-12-06.md",
     "hosted_jenkins_executed": false,
     "previous_runtime_blocker": "Windows ran out of disk space before the first staging deploy attempt. Docker and staging recovered."

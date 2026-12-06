@@ -125,6 +125,7 @@ spec:
   template:
     metadata: {labels: {app: retrieval}}
     spec:
+      securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
       containers:
         - name: retrieval
           image: idea-validator-retrieval:ci
@@ -132,6 +133,8 @@ spec:
           env:
             - name: CORPUS_INPUT_PATH
               value: /var/lib/idea-validator/corpus/cards.jsonl
+            - name: VECTOR_STORE_PATH
+              value: /var/lib/idea-validator/vectors/embeddings.sqlite3
           volumeMounts:
             - name: corpus-artifacts
               mountPath: /var/lib/idea-validator

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -22,7 +23,8 @@ def smoke(base_url: str, niche: str) -> dict[str, int | float | str]:
         "email": f"smoke-{uuid4().hex}@example.com",
         "password": f"Disposable-{uuid4().hex}",
     }
-    with httpx.Client(base_url=base_url, timeout=20, follow_redirects=True) as client:
+    timeout = float(os.getenv("ORCHESTRATION_TIMEOUT_SECONDS", "15")) + 5
+    with httpx.Client(base_url=base_url, timeout=timeout, follow_redirects=True) as client:
         client.get("/ready").raise_for_status()
         ui = client.get("/").raise_for_status()
         require(ui.url.path == "/ui/" and "Idea Validator" in ui.text, "UI did not load")

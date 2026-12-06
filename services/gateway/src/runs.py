@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -503,6 +504,7 @@ class RunLifecycle:
                 StepDefinition(
                     "run_pipeline", run_pipeline, input_keys=("request", "kind"),
                     depends_on=("accept_request",),
+                    timeout_seconds=float(os.getenv("PIPELINE_TIMEOUT_SECONDS", "30")),
                     estimated_cost_usd=0.05 if request.deep_search else 0.0, max_retries=0,
                 ),
             ),

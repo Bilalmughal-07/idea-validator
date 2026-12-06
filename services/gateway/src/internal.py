@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 from urllib.parse import quote
 
@@ -96,6 +97,12 @@ def _run_path(run_id: str) -> str:
 
 
 class OrchestrationClient(ModuleHttp):
+    def __init__(self, base_url: str, client: httpx.Client | None = None) -> None:
+        super().__init__(base_url, client or httpx.Client(
+            timeout=float(os.getenv("ORCHESTRATION_TIMEOUT_SECONDS", "35")),
+            trust_env=False,
+        ))
+
     def start(self, kind: RunKind, request: RunRequest) -> RunStartedResponse:
         return RunStartedResponse.model_validate(self.request("POST", f"/{kind.value}", request))
 

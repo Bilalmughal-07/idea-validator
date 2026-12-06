@@ -21,7 +21,7 @@ spec:
         spec:
           restartPolicy: OnFailure
           securityContext: {fsGroup: 1000, fsGroupChangePolicy: OnRootMismatch}
-          containers:
+          initContainers:
             - name: collection-refresh
               image: idea-validator-collection:ci
               env:
@@ -48,6 +48,17 @@ spec:
               resources:
                 requests: {cpu: 100m, memory: 256Mi}
                 limits: {cpu: 1000m, memory: 1Gi}
+          containers:
+            - name: ingestion-drift
+              image: idea-validator-retrieval:ci
+              command: ["python", "-m", "scripts.report_ingestion_drift"]
+              args: ["--corpus", "/var/lib/idea-validator/corpus/cards.jsonl",
+                     "--output", "/var/lib/idea-validator/eval/ingestion-drift.json"]
+              volumeMounts:
+                - {name: corpus-artifacts, mountPath: /var/lib/idea-validator}
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: 500m, memory: 1Gi}
           volumes:
             - name: corpus-artifacts
               persistentVolumeClaim:
@@ -79,13 +90,16 @@ spec:
           containers:
             - name: retrieval-evaluation
               image: idea-validator-retrieval:ci
-              command: ["python", "-m", "scripts.evaluate_retrieval"]
+              command: ["sh", "-ec"]
               args:
                 [
-                  "--input",
-                  "/var/lib/idea-validator/corpus/cards.jsonl",
-                  "--report",
-                  "/var/lib/idea-validator/eval/retrieval-baseline.json",
+                  "python -m scripts.evaluate_retrieval --input /var/lib/idea-validator/corpus/cards.jsonl
+                   --report /var/lib/idea-validator/eval/retrieval-baseline.json &&
+                   python -m scripts.calibrate_verdicts --input eval/verdict/reviewed-ideas.jsonl
+                   --corpus /var/lib/idea-validator/corpus/cards.jsonl
+                   --output /var/lib/idea-validator/eval/verdict-calibration.json &&
+                   python -m scripts.evaluate_agent_behavior
+                   --output /var/lib/idea-validator/eval/agent-behavior.json",
                 ]
               volumeMounts:
                 - name: corpus-artifacts

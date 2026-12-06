@@ -147,8 +147,9 @@ def run_local_evaluation(input_path: Path = DEFAULT_CORPUS_INPUT) -> dict[str, A
 
 
 def _command_contains(job: dict[str, Any], *fragments: str) -> bool:
-    containers = job.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
-    containers = containers.get("spec", {}).get("containers", [])
+    template = job.get("spec", {}).get("jobTemplate", {}).get("spec", {}).get("template", {})
+    spec = template.get("spec", {})
+    containers = [*spec.get("initContainers", []), *spec.get("containers", [])]
     command_text = " ".join(
         str(value)
         for container in containers

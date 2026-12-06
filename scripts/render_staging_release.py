@@ -17,6 +17,7 @@ from scripts.verify_rollout_policy import APPLICATIONS, load_manifests
 
 def render_release(
     manifests: Iterable[dict[str, Any]], registry: str, commit: str,
+    *, with_m10: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     if not re.fullmatch(r"[a-z0-9.-]+(?::[0-9]+)?(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)+", registry):
         raise ValueError("A registry host and repository prefix are required.")
@@ -32,6 +33,10 @@ def render_release(
         document = deepcopy(manifest)
         kind = document["kind"]
         name = document["metadata"]["name"]
+        if with_m10 and kind == "ConfigMap" and name == "idea-validator-config":
+            document["data"]["SCORING_TIMEOUT_SECONDS"] = "150"
+            document["data"]["PIPELINE_TIMEOUT_SECONDS"] = "480"
+            document["data"]["ORCHESTRATION_TIMEOUT_SECONDS"] = "510"
         if kind == "Secret":
             continue
         if kind == "Deployment" and name in APPLICATIONS:
@@ -44,12 +49,17 @@ def render_release(
         else:
             platform.append(document)
             continue
-        for container in spec["containers"]:
+        for container in [*spec.get("initContainers", []), *spec["containers"]]:
             image = container["image"]
             if image not in expected_images:
                 raise ValueError(f"Unexpected application image {image!r} for {name}.")
             service = expected_images[image]
             container["image"] = f"{registry}/{service}:{commit}"
+            if with_m10 and kind == "Deployment" and name == "scoring":
+                container["resources"] = {
+                    "requests": {"cpu": "1000m", "memory": "3Gi"},
+                    "limits": {"cpu": "3", "memory": "5Gi"},
+                }
             if kind == "Deployment":
                 seen_services.add(service)
 
@@ -68,9 +78,12 @@ def main() -> None:
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--suspend-schedules", action="store_true")
+    parser.add_argument("--with-m10", action="store_true")
     args = parser.parse_args()
     try:
-        release = render_release(load_manifests(), args.registry, args.commit)
+        release = render_release(
+            load_manifests(), args.registry, args.commit, with_m10=args.with_m10,
+        )
         if args.suspend_schedules:
             for schedule in release[2]:
                 schedule["spec"]["suspend"] = True

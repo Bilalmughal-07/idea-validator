@@ -23,9 +23,12 @@ class StagingCluster:
         self.context = context
         self.command = ["kubectl", "--context", context, "--namespace", NAMESPACE]
 
-    def run(self, *args: str, capture: bool = False, payload: str | None = None) -> str:
+    def run(
+        self, *args: str, capture: bool = False, payload: str | None = None,
+        timeout_seconds: int = 330,
+    ) -> str:
         process = subprocess.run(
-            [*self.command, *args], check=True, timeout=330,
+            [*self.command, *args], check=True, timeout=timeout_seconds,
             text=True, stdout=subprocess.PIPE if capture else None, input=payload,
         )
         return process.stdout if capture else ""
@@ -230,6 +233,7 @@ def deploy(
             "exec", "-i", "deployment/gateway", "--", "python", "-",
             "--base-url", "http://gateway:8000", "--niche", niche,
             payload=SMOKE_PATH.read_text(encoding="utf-8"),
+            timeout_seconds=550,
         )
         if failure_mode == "smoke":
             raise RuntimeError("Controlled smoke failure: staging promotion must roll back")

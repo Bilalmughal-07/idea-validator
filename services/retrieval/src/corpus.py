@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from services.collection.src.connectors import SourceItem
@@ -16,12 +17,18 @@ from .hybrid import HybridRetriever
 class CorpusIndex:
     """Cache a retrieval index and refresh it when the snapshot changes on disk."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, vector_store: Path | None = None) -> None:
         self.path = path
+        self.vector_store = vector_store
+        self._load_lock = Lock()
         self._signature: tuple[int, int] | None = None
         self._retriever: HybridRetriever | None = None
 
     def get(self) -> HybridRetriever:
+        with self._load_lock:
+            return self._get()
+
+    def _get(self) -> HybridRetriever:
         try:
             stat = self.path.stat()
         except FileNotFoundError:
@@ -86,7 +93,7 @@ class CorpusIndex:
         if not items:
             raise ValueError("corpus snapshot is empty")
         service.ingest(items)
-        return HybridRetriever(service.store)
+        return HybridRetriever(service.store, vector_store=self.vector_store)
 
 
 def _record_to_item(raw: dict[str, Any], line_number: int) -> SourceItem:

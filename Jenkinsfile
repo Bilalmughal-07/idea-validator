@@ -20,6 +20,7 @@ pipeline {
         booleanParam(name: 'OBSERVE_HPA', defaultValue: false, description: 'Poll HPA status and archive bounded scaling evidence in staging')
         booleanParam(name: 'RUN_EVALUATION', defaultValue: false, description: 'Run the nightly corpus evaluation on demand as well as on timer builds')
         string(name: 'CORPUS_SNAPSHOT', defaultValue: 'data/local/corpus/cards.jsonl', description: 'Persisted public corpus on the Jenkins agent; required for evaluation builds')
+        string(name: 'M10_MODEL_DIR', defaultValue: '', description: 'Directory containing the merged M10 model for this release')
         choice(name: 'FAILURE_MODE', choices: ['none', 'scan', 'deploy', 'smoke'], description: 'Controlled failure exercise; non-none modes must be used only for gate verification')
     }
 
@@ -45,12 +46,27 @@ pipeline {
                         error('Jenkins requires a full commit SHA for image tags')
                     }
                     env.IMAGE_TAG = commitSha
+                    env.STAGING_RELEASE = (params.DEPLOY_ENV == 'staging').toString()
+                    env.PUBLISH_RELEASE = params.PUSH_IMAGES.toString()
+                    env.RELEASE_REGISTRY = params.REGISTRY
+                    env.RELEASE_CORPUS = params.CORPUS_SNAPSHOT
+                    env.RELEASE_MODEL_DIR = params.M10_MODEL_DIR ?: ''
+                    if (env.IV_AUTO_DELIVER_MAIN == '1' &&
+                        currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause') &&
+                        env.GIT_BRANCH == 'origin/main') {
+                        env.STAGING_RELEASE = 'true'
+                        env.PUBLISH_RELEASE = 'true'
+                        env.RELEASE_REGISTRY = env.IV_STAGING_REGISTRY
+                        env.RELEASE_CORPUS = env.IV_STAGING_CORPUS
+                        env.RELEASE_MODEL_DIR = env.IV_STAGING_MODEL_DIR ?: ''
+                    }
                     writeFile file: 'ci-artifacts/commit-sha.txt', text: "${commitSha}\n"
                     if (params.DEPLOY_ENV == 'staging' && !params.PUSH_IMAGES) {
                         error('Staging requires publication of the scanned commit images.')
                     }
-                    if (params.DEPLOY_ENV == 'staging') {
+                    if (env.STAGING_RELEASE == 'true') {
                         sh ': "${IV_STAGING_CONTEXT:?Configure the explicit staging context}"; : "${IV_STAGING_SMOKE_NICHE:?Configure a corpus-backed niche}"'
+                        sh ': "${RELEASE_REGISTRY:?Configure a staging registry}"; test -f "$RELEASE_CORPUS"'
                     }
                 }
             }
@@ -85,6 +101,8 @@ pipeline {
                 sh 'python -m scripts.audit_corpus "$CORPUS_SNAPSHOT" --manifest "${CORPUS_SNAPSHOT%.jsonl}.manifest.json" --report ci-artifacts/nightly-corpus-audit.json'
                 sh 'python -m scripts.evaluate_retrieval --input "${CORPUS_SNAPSHOT}" --report ci-artifacts/nightly-retrieval.json'
                 sh 'python scripts/verify_scheduled_evaluation.py > ci-artifacts/nightly-schedule-contract.json'
+                sh 'python -m scripts.calibrate_verdicts --input eval/verdict/reviewed-ideas.jsonl --corpus "$RELEASE_CORPUS" --output ci-artifacts/nightly-verdict-calibration.json'
+                sh 'python -m scripts.evaluate_agent_behavior --output ci-artifacts/nightly-agent-behavior.json'
                 sh 'python -m pytest -q --junitxml=ci-artifacts/nightly-tests.xml'
             }
         }
@@ -94,8 +112,15 @@ pipeline {
                 sh '''
                     set -eu
                     for service in ${SERVICES}; do
+                      if [ "$service" = scoring ] && [ -n "${RELEASE_MODEL_DIR:-}" ]; then
+                        test -f "$RELEASE_MODEL_DIR/model.safetensors.index.json"
+                        docker build --build-context "m10-model=$RELEASE_MODEL_DIR" \
+                          --file services/scoring/Dockerfile.ml \
+                          --tag "${RELEASE_REGISTRY}/${service}:${IMAGE_TAG}" .
+                        continue
+                      fi
                       docker build --build-arg SECURITY_REFRESH="$BUILD_TAG" --file "services/${service}/Dockerfile" \
-                        --tag "${REGISTRY}/${service}:${IMAGE_TAG}" .
+                        --tag "${RELEASE_REGISTRY}/${service}:${IMAGE_TAG}" .
                     done
                 '''
             }
@@ -109,7 +134,7 @@ pipeline {
                     for service in ${SERVICES}; do
                       trivy image --ignore-unfixed --severity HIGH,CRITICAL \
                         --format json --output "ci-artifacts/trivy-${service}.json" \
-                        --exit-code 1 "${REGISTRY}/${service}:${IMAGE_TAG}"
+                        --exit-code 1 "${RELEASE_REGISTRY}/${service}:${IMAGE_TAG}"
                     done
                 '''
                 script {
@@ -122,7 +147,7 @@ pipeline {
 
         stage('Push') {
             when {
-                expression { return params.PUSH_IMAGES }
+                expression { return env.PUBLISH_RELEASE == 'true' }
             }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'idea-validator-registry', usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
@@ -130,11 +155,11 @@ pipeline {
                         set +x
                         set -eu
                         export DOCKER_CONFIG=$(mktemp -d)
-                        trap 'docker logout "${REGISTRY%%/*}" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
-                        printf '%s' "$REGISTRY_PASSWORD" | docker login "${REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
+                        trap 'docker logout "${RELEASE_REGISTRY%%/*}" >/dev/null 2>&1 || true; rm -rf -- "$DOCKER_CONFIG"' EXIT
+                        printf '%s' "$REGISTRY_PASSWORD" | docker login "${RELEASE_REGISTRY%%/*}" --username "${REGISTRY_USER}" --password-stdin
                         for service in ${SERVICES}; do
                           report="ci-artifacts/registry-push-${service}.log"
-                          if ! docker push "${REGISTRY}/${service}:${IMAGE_TAG}" > "$report" 2>&1; then
+                          if ! docker push "${RELEASE_REGISTRY}/${service}:${IMAGE_TAG}" > "$report" 2>&1; then
                             cat "$report"
                             exit 1
                           fi
@@ -147,12 +172,14 @@ pipeline {
 
         stage('Deploy and smoke') {
             when {
-                expression { return params.DEPLOY_ENV == 'staging' }
+                expression { return env.STAGING_RELEASE == 'true' }
             }
             steps {
                 sh '''
                     set -eu
-                    python -m scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG" --suspend-schedules --output "staging-release/$BUILD_NUMBER"
+                    set --
+                    if [ -n "${RELEASE_MODEL_DIR:-}" ]; then set -- --with-m10; fi
+                    python -m scripts.render_staging_release --registry "$RELEASE_REGISTRY" --commit "$IMAGE_TAG" --suspend-schedules --output "staging-release/$BUILD_NUMBER" "$@"
                 '''
                 script {
                     env.DEPLOYMENT_STARTED = 'true'
@@ -166,7 +193,7 @@ pipeline {
                     python -m scripts.deploy_staging_release --context "$IV_STAGING_CONTEXT" \
                       --release "staging-release/$BUILD_NUMBER" --niche "$IV_STAGING_SMOKE_NICHE" \
                       --state ".staging-state/$BUILD_NUMBER.json" --failure-mode "$mode" \
-                      --corpus "$CORPUS_SNAPSHOT"
+                      --corpus "$RELEASE_CORPUS"
                 '''
                 sh '''
                     set -eu
@@ -182,7 +209,7 @@ pipeline {
 
         stage('Runtime verification') {
             when {
-                expression { return params.DEPLOY_ENV == 'staging' }
+                expression { return env.STAGING_RELEASE == 'true' }
             }
             steps {
                 sh 'python scripts/verify_cluster.py --namespace idea-validator --context "$IV_STAGING_CONTEXT" > ci-artifacts/cluster-live.json'
@@ -192,7 +219,7 @@ pipeline {
                     for deployment in ${DEPLOYMENTS}; do
                       image_service="$deployment"
                       if [ "$deployment" = tool-gateway ]; then image_service=collection; fi
-                      expected="${REGISTRY}/${image_service}:${IMAGE_TAG}"
+                      expected="${RELEASE_REGISTRY}/${image_service}:${IMAGE_TAG}"
                       actual=$(kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator \
                         get "deployment/$deployment" -o 'jsonpath={.spec.template.spec.containers[0].image}')
                       printf '%s\t%s\t%s\n' "$deployment" "$expected" "$actual"
@@ -208,7 +235,7 @@ pipeline {
         stage('Rollback verification') {
             when {
                 allOf {
-                    expression { return params.DEPLOY_ENV == 'staging' }
+                    expression { return env.STAGING_RELEASE == 'true' }
                     expression { return params.EXERCISE_ROLLBACK }
                 }
             }
@@ -220,7 +247,7 @@ pipeline {
         stage('HPA observation') {
             when {
                 allOf {
-                    expression { return params.DEPLOY_ENV == 'staging' }
+                    expression { return env.STAGING_RELEASE == 'true' }
                     expression { return params.OBSERVE_HPA }
                 }
             }
@@ -231,19 +258,22 @@ pipeline {
 
         stage('Smoke') {
             when {
-                expression { return params.DEPLOY_ENV == 'staging' }
+                expression { return env.STAGING_RELEASE == 'true' }
             }
             steps {
                 sh '''
                     set -eu
-                    kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec deployment/gateway -- python -c 'import urllib.request; urllib.request.urlopen("http://gateway:8000/health", timeout=10).read()'
+                    kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec -i deployment/gateway -- python - < scripts/smoke_ingress.py > ci-artifacts/ingress-smoke.json
+                    if [ -n "${RELEASE_MODEL_DIR:-}" ]; then
+                      kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec deployment/scoring -- python -c 'import json, urllib.request; status = json.load(urllib.request.urlopen("http://127.0.0.1:8000/model-status", timeout=10)); print(json.dumps(status)); assert status["primary_configured"]' > ci-artifacts/m10-status.json
+                    fi
                 '''
             }
         }
 
         stage('Activate schedules') {
             when {
-                expression { return params.DEPLOY_ENV == 'staging' }
+                expression { return env.STAGING_RELEASE == 'true' }
             }
             steps {
                 sh 'python -m scripts.deploy_staging_release --context "$IV_STAGING_CONTEXT" --activate-schedules --state ".staging-state/$BUILD_NUMBER.json"'
@@ -254,7 +284,7 @@ pipeline {
     post {
         failure {
             script {
-                if (params.DEPLOY_ENV == 'staging' && env.DEPLOYMENT_STARTED == 'true') {
+                if (env.STAGING_RELEASE == 'true' && env.DEPLOYMENT_STARTED == 'true') {
                     sh '''
                         set -eu
                         if [ -f ".staging-state/$BUILD_NUMBER.json" ]; then

@@ -104,7 +104,7 @@ def verify_delivery(
             and not re.search(r"(?m)^\s*IMAGE_TAG\s*=", jenkinsfile)
         ),
         "jenkins_deploys_commit_sha_images": (
-            'scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG"'
+            'scripts.render_staging_release --registry "$RELEASE_REGISTRY" --commit "$IMAGE_TAG"'
             in jenkinsfile
             and 'cluster.apply(release / "deployments.yaml")' in staging
         ),

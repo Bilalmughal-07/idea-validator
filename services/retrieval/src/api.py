@@ -17,7 +17,10 @@ app = FastAPI(title="Idea Validator Retrieval Service", version="m6-m7@v1")
 CORPUS_INPUT_PATH = Path(
     os.getenv("CORPUS_INPUT_PATH", "/var/lib/idea-validator/corpus/cards.jsonl")
 )
-corpus_index = CorpusIndex(CORPUS_INPUT_PATH)
+_vector_store_path = os.getenv("VECTOR_STORE_PATH", "").strip()
+corpus_index = CorpusIndex(
+    CORPUS_INPUT_PATH, vector_store=Path(_vector_store_path) if _vector_store_path else None,
+)
 
 
 class SearchRequest(BaseModel):
