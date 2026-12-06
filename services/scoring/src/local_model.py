@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -24,11 +25,11 @@ def _extract_json(raw: str) -> dict[str, Any]:
     try:
         value = json.loads(candidate)
     except json.JSONDecodeError:
-        start, end = candidate.find("{"), candidate.rfind("}")
-        if start < 0 or end <= start:
+        start = candidate.find("{")
+        if start < 0:
             raise LocalScorerError("fine-tuned model did not return JSON") from None
         try:
-            value = json.loads(candidate[start : end + 1])
+            value, _ = json.JSONDecoder().raw_decode(candidate[start:])
         except json.JSONDecodeError as exc:
             raise LocalScorerError("fine-tuned model returned invalid JSON") from exc
     if not isinstance(value, dict):
@@ -111,11 +112,49 @@ class LocalFineTunedBackend:
         if self._tokenizer.pad_token is None:
             self._tokenizer.pad_token = self._tokenizer.eos_token
         model_source = base_model if (path / "adapter_config.json").exists() else str(path)
-        model = AutoModelForCausalLM.from_pretrained(model_source)
+        dtype_name = os.getenv("M10_TORCH_DTYPE", "float32").strip().lower()
+        dtype = getattr(torch, dtype_name, None)
+        if dtype is None or not dtype_name.startswith("float"):
+            raise LocalScorerError(
+                "M10_TORCH_DTYPE must be a torch floating-point dtype such as float32 or float16"
+            )
+        load_kwargs: dict[str, Any] = {"torch_dtype": dtype}
+        quantization = os.getenv("M10_QUANTIZATION", "").strip().lower()
+        if quantization not in {"", "4bit"}:
+            raise LocalScorerError("M10_QUANTIZATION must be empty or 4bit")
+        if quantization == "4bit":
+            if not torch.cuda.is_available():
+                raise LocalScorerError("M10_QUANTIZATION=4bit requires CUDA")
+            from transformers import BitsAndBytesConfig
+
+            load_kwargs["quantization_config"] = BitsAndBytesConfig(  # type: ignore[no-untyped-call]
+                load_in_4bit=True,
+                bnb_4bit_compute_dtype=torch.float16,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_use_double_quant=True,
+            )
+            load_kwargs["device_map"] = {"": "cuda"}
+        if os.getenv("M10_LOW_CPU_MEM_USAGE", "false").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }:
+            load_kwargs["low_cpu_mem_usage"] = True
+        model = AutoModelForCausalLM.from_pretrained(model_source, **load_kwargs)
         if model_source == base_model:
             from peft import PeftModel
 
             model = PeftModel.from_pretrained(model, str(path))
+        requested_device = os.getenv("M10_TORCH_DEVICE", "auto").strip().lower()
+        if requested_device == "auto":
+            requested_device = "cuda" if torch.cuda.is_available() else "cpu"
+        if requested_device == "cuda" and not torch.cuda.is_available():
+            raise LocalScorerError("M10_TORCH_DEVICE=cuda but CUDA is unavailable")
+        if requested_device not in {"cpu", "cuda"}:
+            raise LocalScorerError("M10_TORCH_DEVICE must be auto, cpu, or cuda")
+        self._device = torch.device(requested_device)
+        if quantization != "4bit":
+            model = model.to(self._device)  # type: ignore[arg-type]
         self._model = model.eval()  # type: ignore[no-untyped-call]
         self._max_new_tokens = max_new_tokens
 
@@ -143,9 +182,11 @@ class LocalFineTunedBackend:
             f"{json.dumps(payload, sort_keys=True)}\n<|assistant|>"
         )
         last_error: Exception | None = None
+        last_raw = ""
         for _attempt in range(2):
             try:
                 raw = self._generate(prompt)
+                last_raw = raw
                 fields = _extract_json(raw)
                 fields.update(rubric_version=request.rubric_version, model=self.name)
                 score = DimensionScore.model_validate(fields)
@@ -154,14 +195,16 @@ class LocalFineTunedBackend:
                 return score
             except (LocalScorerError, ValueError, RuntimeError) as exc:
                 last_error = exc
+        detail = str(last_error) if last_error else "unknown generation error"
+        if os.getenv("M10_DEBUG_GENERATION", "").strip().lower() in {"1", "true", "yes"}:
+            detail = f"{detail}; raw={last_raw[:500]!r}"
         raise LocalScorerError(
-            "fine-tuned model failed twice; caller must use fallback"
+            f"fine-tuned model failed twice; caller must use fallback: {detail}"
         ) from last_error
 
     def _generate(self, prompt: str) -> str:
         inputs = self._tokenizer(prompt, return_tensors="pt")
-        device = next(self._model.parameters()).device
-        inputs = {key: value.to(device) for key, value in inputs.items()}
+        inputs = {key: value.to(self._device) for key, value in inputs.items()}
         with self._torch.no_grad():
             output = self._model.generate(
                 **inputs,

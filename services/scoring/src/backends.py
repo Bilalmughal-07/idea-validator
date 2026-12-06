@@ -136,6 +136,7 @@ class ModelRouter:
                     base_model=os.getenv(
                         "M10_BASE_MODEL", "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
                     ),
+                    max_new_tokens=int(os.getenv("M10_MAX_NEW_TOKENS", "128")),
                 )
                 return cls(primary=primary, hosted=hosted)
             except LocalScorerError as exc:

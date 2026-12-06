@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
@@ -60,55 +62,78 @@ def _payload(row: dict[str, object]) -> dict[str, object]:
     }
 
 
+def _capture_row(
+    number: int,
+    row: dict[str, object],
+    url: str,
+    token: str,
+    timeout: float,
+) -> tuple[int, dict[str, object]]:
+    payload = _payload(row)
+    headers = {"content-type": "application/json", "accept": "application/json"}
+    if token:
+        headers["authorization"] = f"Bearer {token}"
+    request = Request(
+        url.rstrip("/") + "/score",
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    started = perf_counter()
+    raw = ""
+    error: str | None = None
+    try:
+        with urlopen(request, timeout=timeout) as response:  # noqa: S310
+            raw = response.read().decode("utf-8")
+    except (HTTPError, URLError, TimeoutError, OSError, UnicodeError) as exc:
+        error = f"{exc.__class__.__name__}: {exc}"
+    return number, {
+        "case_id": f"{row['idea_id']}::{row['dimension']}",
+        "model": "hosted",
+        "raw_output": raw,
+        "error": error,
+        "latency_ms": (perf_counter() - started) * 1000,
+        "cost_usd": 0.0,
+        "cost_basis": "hosted scorer cost supplied separately",
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--url", default=os.getenv("M10_HOSTED_SCORER_URL", ""))
     parser.add_argument("--timeout", type=float, default=30.0)
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     if not args.url.startswith(("http://", "https://")):
         raise SystemExit("provide --url or M10_HOSTED_SCORER_URL using http or https")
+    if args.workers < 1:
+        raise SystemExit("--workers must be at least 1")
     rows = [row for row in _rows(args.input) if row["split"] in {"validation", "test"}]
     token = os.getenv("M10_HOSTED_SCORER_TOKEN", "")
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    jobs = [
+        (number, row, args.url, token, args.timeout)
+        for number, row in enumerate(rows, 1)
+    ]
+    if args.workers == 1:
+        results: Iterable[tuple[int, dict[str, object]]] = (
+            _capture_row(*job) for job in jobs
+        )
+    else:
+        pool = ThreadPoolExecutor(max_workers=args.workers)
+        results = pool.map(lambda job: _capture_row(*job), jobs)
     with args.output.open("w", encoding="utf-8") as output:
-        for number, row in enumerate(rows, 1):
-            payload = _payload(row)
-            headers = {"content-type": "application/json", "accept": "application/json"}
-            if token:
-                headers["authorization"] = f"Bearer {token}"
-            request = Request(
-                args.url.rstrip("/") + "/score",
-                data=json.dumps(payload).encode("utf-8"),
-                headers=headers,
-                method="POST",
-            )
-            started = perf_counter()
-            raw = ""
-            error: str | None = None
-            try:
-                with urlopen(request, timeout=args.timeout) as response:  # noqa: S310
-                    raw = response.read().decode("utf-8")
-            except (HTTPError, URLError, TimeoutError, OSError, UnicodeError) as exc:
-                error = f"{exc.__class__.__name__}: {exc}"
+        for number, record in results:
             output.write(
-                json.dumps(
-                    {
-                        "case_id": f"{row['idea_id']}::{row['dimension']}",
-                        "model": "hosted",
-                        "raw_output": raw,
-                        "error": error,
-                        "latency_ms": (perf_counter() - started) * 1000,
-                        "cost_usd": 0.0,
-                        "cost_basis": "hosted scorer cost supplied separately",
-                    },
-                    sort_keys=True,
-                )
+                json.dumps(record, sort_keys=True)
                 + "\n"
             )
             output.flush()
             print(f"hosted {number}/{len(rows)}", flush=True)
+    if args.workers > 1:
+        pool.shutdown(wait=True)
 
 
 if __name__ == "__main__":
