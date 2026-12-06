@@ -25,6 +25,9 @@ hardware and electricity costs were outside this measurement.
 
 ## Reproducibility
 
+The repository includes copies of the executed [comparison report](m10-2026-12-06/three-way-comparison.json)
+and [run provenance](m10-2026-12-06/comparison-provenance.json).
+
 See the [execution instructions](../architecture/M10_GROQ_COMPARISON.md). The first HTTP client
 received Cloudflare 1010, and the project's HTTPX client completed the run. The offline comparison
 outputs are in `data/local/eval/m10-groq/`. `run_provenance.json` records the dataset and local
