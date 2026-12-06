@@ -42,3 +42,8 @@ The jobs ran inside `idea-validator-m10-train:2026-12-06` with PyTorch CUDA 12.4
 The model files remain under `data/local/` because adapter weights are intentionally ignored by
 Git. The manifests and trainer-state logs preserve reproducibility metadata and hashes are recorded
 above.
+
+The repository includes copies of the executed [LoRA manifest](m10-2026-12-06/lora-training-manifest.json),
+[LoRA trainer state](m10-2026-12-06/lora-trainer-state.json),
+[QLoRA manifest](m10-2026-12-06/qlora-training-manifest.json), and
+[QLoRA trainer state](m10-2026-12-06/qlora-trainer-state.json).

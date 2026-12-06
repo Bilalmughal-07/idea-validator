@@ -1,0 +1,48 @@
+{
+  "case_count": 60,
+  "comparison_complete": true,
+  "format": "m10-model-comparison@v1",
+  "incomplete_cases": [],
+  "inconsistent_cases": [],
+  "metric_limitations": [
+    "JSON validity measures parseable JSON with a numeric score and citations, not full schema",
+    "Local cost excludes electricity/hardware; hosted cost assumes the free plan",
+    "60 reference labels are human-accepted keyword drafts; 240 training rows are weak labels",
+    "Hosted reasoning model has a 1024-token budget; local non-reasoning model used 96"
+  ],
+  "metrics": {
+    "base": {
+      "cases": 60,
+      "json_valid_rate": 0.0,
+      "mae": null,
+      "mean_cost_usd": 0.0,
+      "mean_latency_ms": 1995.4028,
+      "real_evidence_id_rate": 0.0,
+      "within_one_rate": null
+    },
+    "fine_tuned": {
+      "cases": 60,
+      "json_valid_rate": 1.0,
+      "mae": 1.079363,
+      "mean_cost_usd": 0.0,
+      "mean_latency_ms": 3143.4905,
+      "real_evidence_id_rate": 1.0,
+      "within_one_rate": 0.866667
+    },
+    "hosted": {
+      "cases": 60,
+      "json_valid_rate": 0.366667,
+      "mae": 2.554114,
+      "mean_cost_usd": 0.0,
+      "mean_latency_ms": 971.1125,
+      "real_evidence_id_rate": 0.366667,
+      "within_one_rate": 0.136364
+    }
+  },
+  "models_present": [
+    "base",
+    "fine_tuned",
+    "hosted"
+  ],
+  "non_help_example": null
+}

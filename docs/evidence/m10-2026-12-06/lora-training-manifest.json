@@ -1,0 +1,64 @@
+{
+  "base_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "dataset_audit": {
+    "corpus_source_counts": {
+      "dev_to": 120,
+      "github": 90,
+      "hacker_news": 90
+    },
+    "dimension_count": 6,
+    "dimensions": [
+      "demand_pain",
+      "competition",
+      "differentiation",
+      "feasibility",
+      "risk",
+      "learning"
+    ],
+    "evidence_backed_count": 300,
+    "example_count": 300,
+    "format": "m10-corpus-audit@v1",
+    "hand_checked_count": 60,
+    "hand_checked_evaluation_count": 60,
+    "hand_checked_target": 60,
+    "idea_count": 50,
+    "ready_for_training": true,
+    "score_levels": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "source_counts": {
+      "deterministic_baseline_draft": 240,
+      "human_verified_draft": 60
+    },
+    "split_counts": {
+      "test": 30,
+      "train": 240,
+      "validation": 30
+    },
+    "split_idea_overlap_count": 0
+  },
+  "device": "cuda",
+  "format": "m10-lora-manifest@v1",
+  "hyperparameters": {
+    "batch_size": 2,
+    "epochs": 1.0,
+    "learning_rate": 0.0002,
+    "lora_rank": 16,
+    "max_length": 256,
+    "qlora": false
+  },
+  "parameter_count": 1100048384,
+  "train_metrics": {
+    "epoch": 1.0,
+    "total_flos": 335494750961664.0,
+    "train_loss": 1.1489951451619467,
+    "train_runtime": 73.4121,
+    "train_samples_per_second": 3.269,
+    "train_steps_per_second": 1.635
+  }
+}

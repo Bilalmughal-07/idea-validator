@@ -38,6 +38,5 @@ range, records LoRA/QLoRA hyperparameters and device information, and writes a t
 The current branch contains the dataset gate, training command, local model adapter, fallback
 router, tests and model-serving image boundary. The 2026-12-06 local run now records 60 Hanan
 checks, a passing 300-example corpus audit, LoRA and QLoRA CUDA artifacts, and a base/fine-tuned
-held-out comparison in `docs/evidence/M10_TRAINING_RUN_2026-12-06.md` and
-`docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md`. A hosted row set remains pending until a
-hosted scorer URL and credential are configured.
+held-out comparison in `docs/evidence/M10_TRAINING_RUN_2026-12-06.md`. The offline Groq run completes
+the three-way comparison on 60 cases in `docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md`.

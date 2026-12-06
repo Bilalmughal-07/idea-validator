@@ -278,6 +278,14 @@ cross-member review before merging.
 
 ## Next executable steps
 
+### Hosted model comparison update (2026-12-06)
+
+The Groq runner completed 60 hosted calls to `openai/gpt-oss-20b` after switching to HTTPX.
+The comparison confirms 180 responses across 60 matched cases and preserves all scoring failures.
+Eight focused tests, lint, and type checks passed. Results and hashes are documented in
+`docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md`. The base emitted zero scorable outputs, which
+prevents a numeric accuracy comparison with base. The credential is in the ignored `.env`.
+
 1. Obtain Hanan review for consolidated Bilal PR #79 and the remaining Bilal-authored PRs; correct GitHub default/protected main.
 2. Collect fresh Kubernetes runtime evidence for the updated integration in Hanan PR #86.
 3. Run PostgreSQL/Redis integration and collect frontend evidence for M2.

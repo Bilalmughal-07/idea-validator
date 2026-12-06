@@ -1,5 +1,16 @@
 {
   "project": "idea-validator",
+  "hosted_comparison_2026_12_06": {
+    "provider": "Groq free plan",
+    "model": "openai/gpt-oss-20b",
+    "runner": "python -m scripts.compare_hosted_groq",
+    "tests": "8 focused tests passed",
+    "status": "executed and verified 60 paired cases (180 responses), including 60 Groq requests",
+    "comparison_complete": true,
+    "evidence": "docs/evidence/M10_MODEL_COMPARISON_2026-12-06.md",
+    "credentials": "ignored .env or environment only",
+    "guide": "docs/architecture/M10_GROQ_COMPARISON.md"
+  },
   "course": "CS4032 Software Construction and Development",
   "phase": 5,
   "status": "In progress",
