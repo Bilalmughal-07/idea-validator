@@ -34,8 +34,9 @@ def render_release(
         kind = document["kind"]
         name = document["metadata"]["name"]
         if with_m10 and kind == "ConfigMap" and name == "idea-validator-config":
-            document["data"]["SCORING_TIMEOUT_SECONDS"] = "45"
-            document["data"]["PIPELINE_TIMEOUT_SECONDS"] = "240"
+            document["data"]["SCORING_TIMEOUT_SECONDS"] = "150"
+            document["data"]["PIPELINE_TIMEOUT_SECONDS"] = "480"
+            document["data"]["ORCHESTRATION_TIMEOUT_SECONDS"] = "510"
         if kind == "Secret":
             continue
         if kind == "Deployment" and name in APPLICATIONS:

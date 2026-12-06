@@ -50,7 +50,7 @@ pipeline {
                     env.PUBLISH_RELEASE = params.PUSH_IMAGES.toString()
                     env.RELEASE_REGISTRY = params.REGISTRY
                     env.RELEASE_CORPUS = params.CORPUS_SNAPSHOT
-                    env.RELEASE_MODEL_DIR = params.M10_MODEL_DIR
+                    env.RELEASE_MODEL_DIR = params.M10_MODEL_DIR ?: ''
                     if (env.IV_AUTO_DELIVER_MAIN == '1' &&
                         currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause') &&
                         env.GIT_BRANCH == 'origin/main') {
@@ -112,7 +112,7 @@ pipeline {
                 sh '''
                     set -eu
                     for service in ${SERVICES}; do
-                      if [ "$service" = scoring ] && [ -n "$RELEASE_MODEL_DIR" ]; then
+                      if [ "$service" = scoring ] && [ -n "${RELEASE_MODEL_DIR:-}" ]; then
                         test -f "$RELEASE_MODEL_DIR/model.safetensors.index.json"
                         docker build --build-context "m10-model=$RELEASE_MODEL_DIR" \
                           --file services/scoring/Dockerfile.ml \
@@ -178,7 +178,7 @@ pipeline {
                 sh '''
                     set -eu
                     set --
-                    if [ -n "$RELEASE_MODEL_DIR" ]; then set -- --with-m10; fi
+                    if [ -n "${RELEASE_MODEL_DIR:-}" ]; then set -- --with-m10; fi
                     python -m scripts.render_staging_release --registry "$RELEASE_REGISTRY" --commit "$IMAGE_TAG" --suspend-schedules --output "staging-release/$BUILD_NUMBER" "$@"
                 '''
                 script {
@@ -264,7 +264,7 @@ pipeline {
                 sh '''
                     set -eu
                     kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec -i deployment/gateway -- python - < scripts/smoke_ingress.py > ci-artifacts/ingress-smoke.json
-                    if [ -n "$RELEASE_MODEL_DIR" ]; then
+                    if [ -n "${RELEASE_MODEL_DIR:-}" ]; then
                       kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator exec deployment/scoring -- python -c 'import json, urllib.request; status = json.load(urllib.request.urlopen("http://127.0.0.1:8000/model-status", timeout=10)); print(json.dumps(status)); assert status["primary_configured"]' > ci-artifacts/m10-status.json
                     fi
                 '''
