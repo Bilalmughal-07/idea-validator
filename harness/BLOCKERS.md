@@ -18,6 +18,12 @@
   using its journal; PVCs were retained. No API outage was treated as proof of deny.
 - Pending: latest-head review/CI on PR #114, dependency PR #112, M10 evidence,
   screenshots and genuine final human confirmation.
+- The user has provided an NVIDIA GTX 1650 for local M10/M10t execution. The agent must
+  verify the actual GPU, CUDA visibility, VRAM and framework support before training; no
+  training result may be claimed until the command output and evaluation artifacts exist.
+- Human-checked labels, member signatures, contribution confirmation and genuine peer reviews
+  remain human-evidence requirements. The agent may prepare all datasets, worksheets, training,
+  evaluation and documentation around them, but must not fabricate those human actions.
 
 | ID | Blocker/action | Impact | Workaround/status |
 |---|---|---|---|
