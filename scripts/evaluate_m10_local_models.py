@@ -10,7 +10,11 @@ from typing import Any
 
 
 def read_rows(path: Path, limit: int | None) -> list[dict[str, Any]]:
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     held_out = [row for row in rows if row.get("split") in {"validation", "test"}]
     return held_out[:limit] if limit else held_out
 
