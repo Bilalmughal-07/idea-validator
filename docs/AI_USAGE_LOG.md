@@ -1,5 +1,12 @@
 # AI Usage Log
 
+Hosted comparison update, 2026-12-06: Codex verified Groq's official free-plan documentation,
+prepared a direct API comparison runner, and ran eight focused tests plus Ruff and mypy checks.
+The runner uses the same held-out inputs as the local comparison, preserves raw responses/usage,
+and reads credentials only from the environment or ignored `.env`. No hosted execution or metrics
+are claimed until the user creates a Groq key. The guide records weak-label provenance, metric
+limitations, and different output-token budgets for the hosted reasoning model.
+
 This log is updated for every meaningful AI-assisted contribution. It records what was requested,
 what the members changed, and why.
 
