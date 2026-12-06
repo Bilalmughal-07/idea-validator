@@ -85,7 +85,7 @@ def _jenkins_uses_commit_sha_tags(jenkinsfile: str) -> bool:
         "git rev-parse --verify HEAD" in jenkinsfile
         and "Jenkins requires a full commit SHA" in jenkinsfile
         and "${REGISTRY}/${service}:${IMAGE_TAG}" in jenkinsfile
-        and "IMAGE_TAG = ''" in jenkinsfile
+        and "env.IMAGE_TAG = commitSha" in jenkinsfile
     )
 
 

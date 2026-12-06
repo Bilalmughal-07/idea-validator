@@ -100,6 +100,8 @@ def verify_delivery(
         "jenkins_requires_commit_sha": (
             "git rev-parse --verify HEAD" in jenkinsfile
             and "Jenkins requires a full commit SHA" in jenkinsfile
+            and "env.IMAGE_TAG = commitSha" in jenkinsfile
+            and not re.search(r"(?m)^\s*IMAGE_TAG\s*=", jenkinsfile)
         ),
         "jenkins_deploys_commit_sha_images": (
             'scripts.render_staging_release --registry "$REGISTRY" --commit "$IMAGE_TAG"'
@@ -136,6 +138,10 @@ def verify_delivery(
             and "ci-artifacts/hpa-live.json" in jenkinsfile
         ),
         "jenkins_archives_evidence": "archiveArtifacts artifacts: 'ci-artifacts/**'" in jenkinsfile,
+        "jenkins_clears_previous_evidence": (
+            re.search(r"dir\('ci-artifacts'\)\s*\{\s*deleteDir\(\)\s*\}", jenkinsfile) is not None
+            and _ordered(jenkinsfile, "deleteDir()", "mkdir -p ci-artifacts")
+        ),
         "jenkins_failure_mode_parameter": "name: 'FAILURE_MODE'" in jenkinsfile,
         "jenkins_scan_failure_stops_push": _ordered(
             jenkinsfile,
@@ -160,7 +166,8 @@ def verify_delivery(
             in jenkinsfile
         ),
         "jenkins_rollback_is_deployment_scoped": (
-            "DEPLOYMENT_STARTED = 'false'" in jenkinsfile
+            "env.DEPLOYMENT_STARTED = 'false'" in jenkinsfile
+            and not re.search(r"(?m)^\s*DEPLOYMENT_STARTED\s*=", jenkinsfile)
             and "env.DEPLOYMENT_STARTED = 'true'" in jenkinsfile
             and '".staging-state/$BUILD_NUMBER.json"' in jenkinsfile
             and "env.DEPLOYMENT_STARTED == 'true'" in jenkinsfile

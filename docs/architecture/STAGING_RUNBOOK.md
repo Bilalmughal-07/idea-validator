@@ -86,7 +86,8 @@ The seeded data must also support the configured smoke niche.
 ## Promotion and recovery
 
 Validation and nightly evaluation precede image publication and cluster mutation.
-Scan JSON reports are retained in `ci-artifacts`. A failed scan stops publication.
+Scan reports and per-image push logs are retained in `ci-artifacts`.
+A failed scan stops publication.
 The renderer generates all application deployments and both schedules using full-SHA
 registry tags. M5 uses the collection implementation image with its separate tool API.
 
@@ -113,8 +114,10 @@ python scripts/verify_rollout_policy.py --live --context kind-idea-validator-sta
 python scripts/verify_rollout_policy.py --live --context kind-idea-validator-staging --observe-hpa --load-hpa --require-hpa-scale-out --hpa-observation-seconds 180 --output ci-artifacts/hpa-live.json
 ```
 
-M5 must reach public HTTPS. Collection and gateway must time out or reject public
-connections while DNS/internal retrieval stay available. A command error, DNS failure,
+M5 must reach public HTTPS. The Jenkins stage probes every application deployment.
+Each non-M5 deployment must time out or reject the public connection while DNS and
+internal retrieval stay available. Jenkins also verifies the SHA tag of every deployment
+and archives the pod image digests before activating the schedules. A command error, DNS failure,
 missing deployment, unavailable metric or a desired replica count alone cannot prove
 acceptance. Record output and screenshot evidence from the actual run.
 
@@ -125,4 +128,5 @@ an automatically scheduled Job and a Jenkins timer build separately for final ev
 
 Record one passing Jenkins run and controlled failing scan/deploy/smoke runs, registry
 digests, rollout revisions, rollback recovery, network probes and scheduled reports.
-Local evidence does not establish a hosted Jenkins or registry run.
+The [Project Guide](../../Project_Guide.pdf) (§8) permits a local Jenkins controller with SCM
+polling. Configure its delivery job for the integration branch and record the merged commit SHA.

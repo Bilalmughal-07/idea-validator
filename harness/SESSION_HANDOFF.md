@@ -1,5 +1,25 @@
 # Session Handoff
 
+## Bilal staging acceptance follow-up, 2026-12-06
+
+- Separate branch `devops/bilal/live-staging-acceptance`, based on staging PR #114.
+- Calico and metrics-server rolled out in disposable context `kind-iv-calico-stage`.
+  The user successfully redeployed after Docker recovered. Ten SHA-tagged images were pushed to
+  the loopback registry, all eleven deployments were ready, and corpus audit and smoke completed.
+- The pipeline now archives per-image pushes and live pod image IDs, checks the promoted tags,
+  and probes all eleven applications. Structural delivery checks and 32 platform tests passed.
+- The fresh Calico run verified eleven deployments and public HTTPS from M5 only. The HPA run
+  measured 2, 4, and 5 actual replicas and removed the load job. The raw results are checked in,
+  and the screenshot is in the local archive. The local Jenkins image includes Timestamper, a dependency
+  identified by the controller's live Jenkinsfile validator.
+  See `docs/evidence/STAGING_ACCEPTANCE_2026-12-06.md`.
+- Local Jenkins build #4 passed image scanning and publication, promotion, smoke and rollback,
+  and 20 of 20 on-demand retrieval cases. Clean-artifact builds #8, #9 and #10 verified the
+  controlled scan, deployment and smoke failure gates. Timer-triggered build #13 passed all 20
+  retrieval cases. The course guide permits local Jenkins with SCM polling. After the staging PRs
+  merge, verify a delivery run from the merged `dev` SHA. Captions and screenshot sources are in
+  `docs/evidence/SCREENSHOTS_2026-12-06.md`.
+
 ## Architecture remediation, 2026-12-05
 
 - Current work is draft PR #114, issue #113, branch `fix/bilal/staging-architecture`.
