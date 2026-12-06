@@ -13,6 +13,9 @@ the Jenkins parameter `M10_MODEL_DIR` to the resulting directory on the Jenkins 
 The image build consumes it as a separate Docker context. Use the selected local registry
 for the model image. Jenkins checks that the scoring pod reports a configured primary.
 With no model directory, the release uses the deterministic baseline.
+On Docker Desktop, copy the merged directory into the agent's Linux storage and check
+the shard checksums before selecting it. The image build opens each safetensors shard
+before the image is scanned or published.
 
 A local job can verify `dev` through **Build with Parameters** and enable staging and
 registry publication. For the job tracking `main`, configure `IV_AUTO_DELIVER_MAIN=1`,
