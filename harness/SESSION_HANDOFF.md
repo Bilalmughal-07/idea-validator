@@ -38,6 +38,10 @@
   Jenkins/registry setup. The runbook now explains where to find/create settings;
   proposed GHCR prefix is `ghcr.io/bilalmughal-07/idea-validator`. No registry
   publication is claimed and no credentials were requested or exposed.
+- Root `docker-compose.yml` now contains an opt-in `jenkins` profile that publishes
+  127.0.0.1:18502 to Jenkins HTTP and 127.0.0.1:50000 to inbound agents. The
+  existing container still needs a volume-preserving recreation using that profile;
+  agent connectivity is not yet claimed.
 
 - Issue #113 tracks `fix/bilal/staging-architecture`, based on PR #112's current
   implementation. PR #112 remains open as of this session's API readback.

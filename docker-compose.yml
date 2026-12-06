@@ -1,6 +1,19 @@
 name: idea-validator
 
 services:
+  # Local Jenkins controller for delivery verification. It is opt-in so the
+  # application stack does not start Jenkins during normal development.
+  jenkins:
+    image: ${JENKINS_IMAGE:-idea-validator-jenkins:local-linter}
+    container_name: iv-jenkins-local-linter
+    profiles: ["jenkins"]
+    ports:
+      - "127.0.0.1:18502:8080"
+      - "127.0.0.1:50000:50000"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+    restart: unless-stopped
+
   postgres:
     image: postgres:16.4-alpine
     environment:
@@ -149,6 +162,8 @@ services:
     healthcheck: *app-health
 
 volumes:
+  jenkins-home:
+    name: ${JENKINS_HOME_VOLUME:-jenkins-home}
   postgres-data:
   redis-data:
   corpus-artifacts:
