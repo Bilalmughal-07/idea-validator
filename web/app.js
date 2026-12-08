@@ -76,6 +76,8 @@ const dashboardRuns = requiredElement("dashboard-runs", window.HTMLElement);
 const dashboardIdeas = requiredElement("dashboard-ideas", window.HTMLElement);
 const accountEmail = requiredElement("account-email", window.HTMLElement);
 const menuToggle = requiredElement("menu-toggle", window.HTMLButtonElement);
+const sidebar = requiredElement("workspace-sidebar", window.HTMLElement);
+const sidebarBackdrop = requiredElement("sidebar-backdrop", window.HTMLElement);
 const liveRun = requiredElement("live-run", window.HTMLElement);
 const currentAgent = requiredElement("current-agent", window.HTMLElement);
 const tracePanel = requiredElement("run-trace", window.HTMLDetailsElement);
@@ -126,6 +128,20 @@ function positionRun() {
   workspace.querySelector(`[data-run-slot="${view}"]`)?.append(liveRun);
 }
 
+/** @param {boolean} open */
+function setSidebarOpen(open) {
+  workspace.toggleAttribute("data-sidebar-open", open);
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close sidebar" : "Open sidebar");
+  sidebar.toggleAttribute("inert", !open);
+  for (const panel of panels) panel.toggleAttribute("inert", open);
+}
+
+function dismissSidebar() {
+  menuToggle.focus({ preventScroll: true });
+  setSidebarOpen(false);
+}
+
 /** @param {string} id @param {boolean} [focus] */
 function showView(id, focus = true) {
   const selected = panels.find((panel) => panel.id === id) ?? panels[0];
@@ -135,7 +151,7 @@ function showView(id, focus = true) {
     if (link.getAttribute("data-view") === currentView) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  menuToggle.setAttribute("aria-expanded", "false");
+  setSidebarOpen(false);
   positionRun();
   if (focus) selected.querySelector("h1")?.focus();
 }
@@ -160,7 +176,20 @@ window.addEventListener("hashchange", () => {
   }
 });
 menuToggle.addEventListener("click", () => {
-  menuToggle.setAttribute("aria-expanded", String(menuToggle.getAttribute("aria-expanded") !== "true"));
+  if (workspace.hasAttribute("data-sidebar-open")) {
+    dismissSidebar();
+    return;
+  }
+  setSidebarOpen(true);
+  const activeLink = /** @type {HTMLAnchorElement | null} */ (sidebar.querySelector("a[aria-current='page']"));
+  activeLink?.focus({ preventScroll: true });
+});
+sidebarBackdrop.addEventListener("click", dismissSidebar);
+workspace.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && workspace.hasAttribute("data-sidebar-open")) {
+    event.preventDefault();
+    dismissSidebar();
+  }
 });
 
 /** @param {string} message @param {"info" | "success" | "error"} [kind] */

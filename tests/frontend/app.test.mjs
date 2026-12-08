@@ -140,23 +140,72 @@ test("sidebar navigation keeps forms separate and applies the saved research def
     throw new Error(`unexpected request: ${path}`);
   }, undefined, { signedIn: true });
   try {
+    const toggle = document.querySelector("#menu-toggle");
     assert.equal(document.querySelector('[aria-current="page"]').textContent, "Dashboard");
     assert.equal(document.querySelectorAll("[data-panel]:not([hidden])").length, 1);
+    toggle.click();
     document.querySelector('[data-view="settings"]').click();
     assert.equal(document.querySelector('[aria-current="page"]').textContent, "Settings");
     document.querySelector("#default-niche").value = "climate";
     document.querySelector("#default-deep-search").checked = true;
     document.querySelector("#settings-form button").click();
     assert.match(document.querySelector("#settings-status").textContent, /Settings saved/);
+    toggle.click();
     document.querySelector('[data-view="discover"]').click();
     assert.equal(document.querySelector("#discover").hidden, false);
     assert.equal(document.querySelector("#validate").hidden, true);
     assert.equal(document.querySelector("#niche").value, "climate");
     assert.equal(document.querySelector("#deep-search").checked, true);
+    toggle.click();
     document.querySelector('[data-view="validate"]').click();
     assert.equal(document.querySelector("#discover").hidden, true);
     assert.equal(document.querySelector("#validate").hidden, false);
     assert.equal(document.querySelector("#validate-deep-search").checked, true);
+  } finally {
+    app.restore();
+  }
+});
+
+test("the top-right sidebar button opens and closes the drawer with accessible focus", async () => {
+  const app = await loadApplication(async (path) => {
+    throw new Error(`unexpected request: ${path}`);
+  }, undefined, { signedIn: true });
+  try {
+    const workspace = document.querySelector("#workspace");
+    const toggle = document.querySelector(".topbar #menu-toggle");
+    const sidebar = document.querySelector("#workspace-sidebar");
+    const dashboard = document.querySelector("#dashboard");
+    const activeLink = sidebar.querySelector('[aria-current="page"]');
+    const assertClosed = () => {
+      assert.equal(workspace.hasAttribute("data-sidebar-open"), false);
+      assert.equal(sidebar.hasAttribute("inert"), true);
+      assert.equal(dashboard.hasAttribute("inert"), false);
+      assert.equal(toggle.getAttribute("aria-expanded"), "false");
+    };
+    assertClosed();
+    toggle.click();
+    assert.equal(workspace.hasAttribute("data-sidebar-open"), true);
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(document.activeElement, activeLink);
+    assert.equal(sidebar.hasAttribute("inert"), false);
+    assert.equal(dashboard.hasAttribute("inert"), true);
+    toggle.click();
+    assertClosed();
+    assert.equal(document.activeElement, toggle);
+
+    toggle.click();
+    activeLink.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assertClosed();
+    assert.equal(document.activeElement, toggle);
+
+    toggle.click();
+    document.querySelector("#sidebar-backdrop").click();
+    assertClosed();
+
+    toggle.click();
+    sidebar.querySelector('[data-view="discover"]').click();
+    assertClosed();
+    assert.equal(document.activeElement, document.querySelector("#discover h1"));
   } finally {
     app.restore();
   }

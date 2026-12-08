@@ -1,5 +1,11 @@
 # Session Handoff
 
+## Local workspace sidebar
+
+- The top-right Sidebar button opens and closes the slide-out navigation. The drawer starts
+  closed and also closes after navigation, an outside click, or Escape. Verified in the local
+  Docker browser preview. All 15 frontend tests and the production build passed.
+
 ## Local rubric rehearsal
 
 - `feat/hanan/workspace-onboarding` contains the account workspace, actionable errors, gateway

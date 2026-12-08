@@ -9,7 +9,8 @@
     "hosted_fallback_evidence": "docs/evidence/RUBRIC_LOCAL_HOSTED_FALLBACK.json",
     "distinct_application_images": 11,
     "python_tests_passed": 201,
-    "frontend_tests_passed": 14,
+    "frontend_tests_passed": 15,
+    "sidebar_drawer_browser_verified": true,
     "local_only": true
   },
   "post_merge_delivery_2026_12_06": {

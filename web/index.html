@@ -31,9 +31,8 @@
 
     <div id="workspace" class="app-layout" hidden>
       <a class="skip-link" href="#workspace-content">Skip to content</a>
-      <aside class="sidebar">
+      <aside id="workspace-sidebar" class="sidebar" inert>
         <a class="brand" href="#dashboard"><span class="brand-mark" aria-hidden="true">IV</span> Idea Validator</a>
-        <button type="button" id="menu-toggle" class="secondary menu-toggle" aria-expanded="false" aria-controls="sidebar-nav">Menu</button>
         <nav id="sidebar-nav" aria-label="Workspace">
           <div class="nav-group">
             <p id="nav-workspace">Workspace</p>
@@ -55,6 +54,7 @@
           </div>
         </nav>
       </aside>
+      <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
       <main id="workspace-content" class="workspace-main" tabindex="-1">
         <header class="topbar">
@@ -63,6 +63,10 @@
             <span id="signed-in-user"></span>
             <button type="button" data-auth="logout" class="secondary">Sign out</button>
           </div>
+          <button type="button" id="menu-toggle" class="secondary menu-toggle" aria-expanded="false"
+                  aria-controls="workspace-sidebar" aria-label="Open sidebar">
+            <span class="menu-icon" aria-hidden="true"></span> Sidebar
+          </button>
         </header>
 
         <section id="dashboard" data-panel aria-labelledby="workspace-title">
