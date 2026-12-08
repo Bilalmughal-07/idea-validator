@@ -22,7 +22,7 @@ def test_render_deployments_and_schedules_with_the_published_sha() -> None:
     }
     for service in REQUIRED_SERVICES:
         assert images[service] == f"{REGISTRY}/{service}:{COMMIT}"
-    assert images["tool-gateway"] == images["collection"]
+    assert len(set(images.values())) == len(images)
     collection, retrieval = (
         schedule["spec"]["jobTemplate"]["spec"]["template"]["spec"] for schedule in schedules
     )

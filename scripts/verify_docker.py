@@ -13,7 +13,7 @@ import yaml  # type: ignore[import-untyped]
 ROOT = Path(__file__).resolve().parents[1]
 SERVICES = (
     "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
-    "orchestration", "scoring", "verdict", "agentops",
+    "orchestration", "scoring", "verdict", "agentops", "tool-gateway",
 )
 PINNED_BASE = re.compile(r"^FROM\s+\S+@sha256:[0-9a-f]{64}(?:\s+AS\s+\S+)?$", re.MULTILINE)
 

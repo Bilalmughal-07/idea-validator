@@ -16,6 +16,8 @@ harness/
 tests/
 Project.pdf
 Project_Guide.pdf
+Project_Rubric.pdf
+Output/
 *.safetensors
 *.gguf
 *.bin

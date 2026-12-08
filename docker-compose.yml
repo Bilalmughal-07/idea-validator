@@ -99,8 +99,7 @@ services:
   tool-gateway:
     build:
       context: .
-      dockerfile: services/collection/Dockerfile
-    command: ["uvicorn", "services.collection.src.api:tool_app", "--host", "0.0.0.0", "--port", "8000"]
+      dockerfile: services/tool-gateway/Dockerfile
     healthcheck: *app-health
 
   retrieval:

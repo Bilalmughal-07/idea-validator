@@ -54,6 +54,8 @@ def render_release(
             if image not in expected_images:
                 raise ValueError(f"Unexpected application image {image!r} for {name}.")
             service = expected_images[image]
+            if kind == "Deployment" and service != name:
+                raise ValueError(f"Deployment {name!r} must have its own application image.")
             container["image"] = f"{registry}/{service}:{commit}"
             if with_m10 and kind == "Deployment" and name == "scoring":
                 container["resources"] = {

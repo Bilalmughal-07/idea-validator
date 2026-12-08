@@ -25,7 +25,7 @@ pipeline {
     }
 
     environment {
-        SERVICES = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops'
+        SERVICES = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops tool-gateway'
         DEPLOYMENTS = 'gateway profile collection retrieval guardrails agents orchestration scoring verdict agentops tool-gateway'
     }
 
@@ -217,9 +217,7 @@ pipeline {
                 sh '''
                     set -eu
                     for deployment in ${DEPLOYMENTS}; do
-                      image_service="$deployment"
-                      if [ "$deployment" = tool-gateway ]; then image_service=collection; fi
-                      expected="${RELEASE_REGISTRY}/${image_service}:${IMAGE_TAG}"
+                      expected="${RELEASE_REGISTRY}/${deployment}:${IMAGE_TAG}"
                       actual=$(kubectl --context "$IV_STAGING_CONTEXT" -n idea-validator \
                         get "deployment/$deployment" -o 'jsonpath={.spec.template.spec.containers[0].image}')
                       printf '%s\t%s\t%s\n' "$deployment" "$expected" "$actual"

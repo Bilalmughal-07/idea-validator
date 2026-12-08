@@ -148,7 +148,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [gateway, profile, collection, retrieval, guardrails, agents, orchestration, scoring, verdict, agentops]
+        service: [gateway, profile, collection, retrieval, guardrails, agents, orchestration, scoring, verdict, agentops, tool-gateway]
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.2

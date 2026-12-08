@@ -13,8 +13,7 @@ spec:
     spec:
       containers:
         - name: tool-gateway
-          image: idea-validator-collection:ci
-          command: ["uvicorn", "services.collection.src.api:tool_app", "--host", "0.0.0.0", "--port", "8000"]
+          image: idea-validator-tool-gateway:ci
           ports: [{containerPort: 8000}]
           env:
             - name: GROQ_API_KEY

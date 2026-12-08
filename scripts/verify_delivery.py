@@ -19,7 +19,7 @@ REQUIRED_FRONTEND_COMMANDS = ("npm ci", "npm run check:web", "npm audit --audit-
 INTEGRATION_AND_RELEASE_BRANCHES = {"dev", "main"}
 REQUIRED_SERVICES = {
     "gateway", "profile", "collection", "retrieval", "guardrails", "agents",
-    "orchestration", "scoring", "verdict", "agentops",
+    "orchestration", "scoring", "verdict", "agentops", "tool-gateway",
 }
 
 

@@ -38,7 +38,8 @@
           {"context": "container-build-and-scan (orchestration)", "integration_id": 15368},
           {"context": "container-build-and-scan (scoring)", "integration_id": 15368},
           {"context": "container-build-and-scan (verdict)", "integration_id": 15368},
-          {"context": "container-build-and-scan (agentops)", "integration_id": 15368}
+          {"context": "container-build-and-scan (agentops)", "integration_id": 15368},
+          {"context": "container-build-and-scan (tool-gateway)", "integration_id": 15368}
         ],
         "strict_required_status_checks_policy": true
       }
