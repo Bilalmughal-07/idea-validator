@@ -46,36 +46,37 @@ class ScoringResponse(BaseModel):
     backend: str = "deterministic-baseline@m9"
     fallback_used: bool = False
     fallback_reason: str | None = None
+    prompt_version: str | None = None
+    tokens_in: int = Field(default=0, ge=0)
+    tokens_out: int = Field(default=0, ge=0)
 
 
 @dataclass(frozen=True)
 class Rubric:
     name: str
-    dimensions: tuple[DimensionName, ...]
-    keywords: tuple[str, ...]
+    criteria: tuple[tuple[DimensionName, tuple[str, ...]], ...]
 
 
+DELIVERY_TERMS = ("build", "skill", "risk", "privacy", "learn", "prototype", "time")
 RUBRICS: tuple[Rubric, ...] = (
     Rubric(
         "demand",
-        (DimensionName.DEMAND_PAIN,),
-        ("problem", "pain", "need", "customer", "cost", "demand"),
+        ((DimensionName.DEMAND_PAIN, ("problem", "pain", "need", "customer", "cost", "demand")),),
     ),
     Rubric(
-        "competition",
-        (DimensionName.COMPETITION,),
-        ("competitor", "alternative", "market", "existing", "substitute", "crowded"),
+        "market-fit",
+        (
+            (DimensionName.COMPETITION,
+             ("competitor", "alternative", "market", "existing", "substitute", "crowded")),
+            (DimensionName.DIFFERENTIATION,
+             ("unique", "novel", "different", "gap", "advantage", "unserved")),
+        ),
     ),
     Rubric(
-        "differentiation",
-        (DimensionName.DIFFERENTIATION,),
-        ("unique", "novel", "different", "gap", "advantage", "unserved"),
+        "feasibility",
+        ((DimensionName.FEASIBILITY, DELIVERY_TERMS), (DimensionName.LEARNING, DELIVERY_TERMS)),
     ),
-    Rubric(
-        "delivery",
-        (DimensionName.FEASIBILITY, DimensionName.RISK, DimensionName.LEARNING),
-        ("build", "skill", "risk", "privacy", "learn", "prototype", "time"),
-    ),
+    Rubric("risk", ((DimensionName.RISK, DELIVERY_TERMS),)),
 )
 
 
@@ -95,8 +96,12 @@ class ParallelScoringService:
                 for rubric in self.rubrics
             ]
             results = [future.result() for future in futures]
-        scores = [score for result in results for score in result[0]]
-        abstained = [dimension for result in results for dimension in result[1]]
+        scores_by_dimension = {score.dimension: score for result in results for score in result[0]}
+        abstained_dimensions = {dimension for result in results for dimension in result[1]}
+        scores = [
+            scores_by_dimension[name] for name in DimensionName if name in scores_by_dimension
+        ]
+        abstained = [name for name in DimensionName if name in abstained_dimensions]
         return ScoringResponse(
             idea_id=request.idea_id,
             run_id=request.run_id,
@@ -117,30 +122,27 @@ class ParallelScoringService:
         evidence: tuple[EvidenceItem, ...],
     ) -> tuple[list[DimensionScore], list[DimensionName]]:
         if not evidence:
-            return [], list(rubric.dimensions)
+            return [], [dimension for dimension, _ in rubric.criteria]
         text = " ".join(item.quote.lower() for item in evidence)
-        matched = tuple(keyword for keyword in rubric.keywords if keyword in text)
-        coverage = len(matched) / len(rubric.keywords)
-        score = round(min(5.0, 1.0 + coverage * 4.0), 4)
-        confidence = round(min(0.95, 0.35 + min(len(evidence), 5) * 0.08 + coverage * 0.25), 4)
         evidence_ids = [item.evidence_id for item in evidence]
-        reason = (
-            f"Rubric {rubric.name} matched {len(matched)} of {len(rubric.keywords)} "
-            "evidence terms."
-        )
-        return [
-            DimensionScore(
+        scores = []
+        for dimension, keywords in rubric.criteria:
+            matched = sum(keyword in text for keyword in keywords)
+            coverage = matched / len(keywords)
+            score = round(min(5.0, 1.0 + coverage * 4.0), 4)
+            confidence = round(min(0.95, 0.35 + min(len(evidence), 5) * 0.08 + coverage * 0.25), 4)
+            reason = f"Rubric {rubric.name} matched {matched} of {len(keywords)} evidence terms."
+            scores.append(DimensionScore(
                 dimension=dimension,
                 score=score,
                 confidence=confidence,
                 evidence_ids=evidence_ids,
-                features={"matched_terms": len(matched), "evidence_count": len(evidence)},
+                features={"matched_terms": matched, "evidence_count": len(evidence)},
                 reason=reason,
                 rubric_version=request.rubric_version,
                 model="deterministic-baseline@m9",
-            )
-            for dimension in rubric.dimensions
-        ], []
+            ))
+        return scores, []
 
 
 __all__ = ["ParallelScoringService", "RUBRICS", "Rubric", "ScoringRequest", "ScoringResponse"]

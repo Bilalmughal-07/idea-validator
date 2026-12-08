@@ -166,6 +166,13 @@
     "VerdictThresholds": {
       "additionalProperties": false,
       "properties": {
+        "duplicate_min_differentiation": {
+          "default": 3.0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Duplicate Min Differentiation",
+          "type": "number"
+        },
         "floor": {
           "default": 1.5,
           "maximum": 5,
@@ -179,6 +186,20 @@
           "minimum": 0,
           "title": "Min Confidence",
           "type": "number"
+        },
+        "min_evidence_platforms": {
+          "default": 2,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Min Evidence Platforms",
+          "type": "integer"
+        },
+        "min_evidence_sources": {
+          "default": 3,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Min Evidence Sources",
+          "type": "integer"
         },
         "t_go": {
           "default": 70,

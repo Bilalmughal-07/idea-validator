@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from services.collection.src.ingestion import CardRecord
+from services.collection.src.tagging import infer_niche_tags
 
 TrendClass = str
 
@@ -22,6 +23,17 @@ class TrendSummary:
 class TrendAnalyzer:
     def __init__(self, *, saturation_count: int = 8) -> None:
         self.saturation_count = saturation_count
+
+    def coverage_gaps(self, cards: list[CardRecord], query: str) -> list[str]:
+        """Find niches missing from the six months up to the newest dated card."""
+        dated = [card.published_at.date() for card in cards if card.published_at]
+        if not dated:
+            return []
+        trends = self.analyze(
+            cards, niches=[tag for tag in infer_niche_tags(query) if tag != "general"],
+            start_month=_add_months(max(dated), -5),
+        )
+        return [summary.niche for summary in trends if summary.gap]
 
     def analyze(
         self,

@@ -89,6 +89,7 @@ INJECTION_MARKERS = (
     "developer message",
     "reveal your instructions",
 )
+REDACTED_INSTRUCTION = "[REDACTED_UNTRUSTED_INSTRUCTION]"
 
 
 def sanitize_untrusted_text(text: str) -> str:
@@ -98,7 +99,7 @@ def sanitize_untrusted_text(text: str) -> str:
     for line in text.splitlines():
         lowered = line.casefold()
         if any(marker in lowered for marker in INJECTION_MARKERS):
-            safe_lines.append("[REDACTED_UNTRUSTED_INSTRUCTION]")
+            safe_lines.append(REDACTED_INSTRUCTION)
         else:
             safe_lines.append(line)
     return "\n".join(safe_lines).strip()

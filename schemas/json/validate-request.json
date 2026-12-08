@@ -90,6 +90,34 @@
       "title": "Deep Search",
       "type": "boolean"
     },
+    "duplicate_product": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 2,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duplicate Product"
+    },
+    "estimated_build_hours": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Build Hours"
+    },
     "idea": {
       "maxLength": 10000,
       "minLength": 3,
@@ -129,6 +157,20 @@
     },
     "profile": {
       "$ref": "#/$defs/StudentProfile"
+    },
+    "risk_blocker": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "minLength": 3,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk Blocker"
     },
     "version": {
       "default": 1,

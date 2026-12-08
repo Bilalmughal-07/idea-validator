@@ -46,7 +46,10 @@ class InMemoryCache:
 
 class RedisCache:
     def __init__(self, url: str) -> None:
-        self.client = redis.Redis.from_url(url, decode_responses=True)
+        self.client = redis.Redis.from_url(
+            url, decode_responses=True, socket_connect_timeout=1, socket_timeout=1,
+            retry_on_timeout=False,
+        )
 
     def get(self, key: str) -> str | None:
         return cast(str | None, self.client.get(key))
@@ -93,11 +96,16 @@ class CacheKeyBuilder:
         return hashlib.sha256(encoded).hexdigest()[:16]
 
     @classmethod
+    def profile_version(cls, profile: object) -> str:
+        """Content version of the full profile snapshot used for the decision."""
+        return cls._hash(profile)
+
+    @classmethod
     def verdict(
         cls,
         *,
         user_id: str,
-        profile_version: int,
+        profile_version: int | str,
         rubric_version: str,
         config_version: str,
         idea: object,

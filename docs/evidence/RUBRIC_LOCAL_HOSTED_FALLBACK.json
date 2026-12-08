@@ -1,0 +1,13 @@
+{
+  "environment": "isolated local Docker Compose preview",
+  "scope": "one Validate run using a synthetic student profile and public evidence",
+  "primary_setup": "unavailable loopback endpoint inside the scoring container",
+  "status": "completed",
+  "backend": "openai/gpt-oss-20b@groq",
+  "fallback": true,
+  "reason": "primary failed: remote M10 scorer is unavailable or returned invalid JSON",
+  "input_tokens": 1531,
+  "output_tokens": 361,
+  "dimensions": 6,
+  "prompt": "m10-hosted-dimensions@v1"
+}

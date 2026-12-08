@@ -29,7 +29,7 @@ const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFrac
 /** @typedef {keyof typeof verdictLabels} VerdictLabel */
 /** @typedef {{evidence_id: string, source: string, url: string, quote: string}} Evidence */
 /** @typedef {{dimension: Dimension, score: number, reason: string, evidence_ids: string[]}} Score */
-/** @typedef {{idea_id: string, version: number, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[], what_would_make_go?: {change: string, new_score: number, new_verdict: VerdictLabel}[]}} Verdict */
+/** @typedef {{idea_id: string, version: number, verdict: VerdictLabel, score: number, confidence: number, stability: "STABLE" | "BORDERLINE", gates: Record<Gate, "pass" | "fail">, gate_explanations: Partial<Record<Gate, string>>, weights: Record<Dimension, number>, scores: Score[], weakest_dimension?: Dimension | null, thresholds?: {t_go: number, t_no: number, floor: number, min_confidence: number}, sensitivity?: {runs: number, flipped: number, flips: string[]}, what_would_make_go?: {change: string, new_score: number, new_verdict: VerdictLabel}[]}} Verdict */
 /** @typedef {{idea_id: string, title: string, summary: string, evidence_ids: string[], rank: number, score: number | null, verdict: VerdictLabel | null, verdict_details?: Verdict | null, reason: string}} Candidate */
 /** @typedef {{outcome: "completed" | "insufficient_evidence", query: string, candidates: Candidate[], evidence: Evidence[], verdict: Verdict | null, reason: string | null}} RunResult */
 /** @typedef {{idea_id: string, dimension: Dimension, claim: string, action: "keep" | "remove", reason: string, evidence_ids: string[]}} ClaimReview */
@@ -76,6 +76,43 @@ function citations(ids, evidence) {
   return list;
 }
 
+/** @param {Verdict} verdict @param {string | null} reason */
+function decisionReason(verdict, reason) {
+  const failedGate = gateLabels.find(([gate]) => verdict.gates[gate] === "fail");
+  if (failedGate) {
+    const [gate, label] = failedGate;
+    const detail = gate === "evidence" && reason ? reason : verdict.gate_explanations[gate];
+    return detail ? `${label} gate failed. ${detail}` : `${label} gate failed.`;
+  }
+  if (reason) return reason;
+  const { thresholds } = verdict;
+  if (!thresholds) return "Review the gates and dimension scores below for the factors behind this decision.";
+  if (verdict.verdict === "INSUFFICIENT_EVIDENCE") {
+    return `Confidence is below the required ${percent.format(thresholds.min_confidence)}.`;
+  }
+  if (verdict.verdict === "GO") {
+    return `All gates passed and the overall score met the Go threshold of ${thresholds.t_go}.`;
+  }
+  const belowFloor = verdict.scores
+    .filter((score) => score.dimension !== "learning" && score.score < thresholds.floor)
+    .map((score) => dimensionLabels[score.dimension]);
+  if (verdict.verdict === "PIVOT" && belowFloor.length) {
+    return `The following dimensions fell below the minimum of ${thresholds.floor} out of 5: ${belowFloor.join(", ")}.`;
+  }
+  const threshold = verdict.verdict === "PIVOT" ? thresholds.t_go : thresholds.t_no;
+  return `All gates passed, but the overall score fell below ${threshold}.`;
+}
+
+/** @param {string} flip */
+function sensitivityChange(flip) {
+  const [kind, dimension, rawDelta] = flip.split(":");
+  const label = dimensionLabels[/** @type {Dimension} */ (dimension)];
+  if (!label || !rawDelta || !["weight", "score"].includes(kind)) return "A tested change flipped the verdict.";
+  // Older engines serialized weight changes with the direction followed by 20%.
+  const delta = kind === "weight" ? `${rawDelta[0]}20%` : `${rawDelta} point`;
+  return `${label} ${kind} (${delta})`;
+}
+
 /** @param {Verdict} verdict @param {Map<string, Evidence>} evidence @param {string | null} reason @param {string | undefined} title @param {boolean} [challengeable] @param {ClaimReview[]} [reviews] */
 function verdictCard(verdict, evidence, reason, title, challengeable = false, reviews = []) {
   const card = element("section");
@@ -83,14 +120,16 @@ function verdictCard(verdict, evidence, reason, title, challengeable = false, re
   const heading = verdict.version > 1
     ? `${verdictLabels[verdict.verdict]} · Version ${verdict.version}`
     : verdictLabels[verdict.verdict];
-  card.append(element("h3", heading));
+  const badge = element("h3", heading);
+  badge.className = "verdict-label";
+  badge.dataset.verdict = verdict.verdict;
+  card.append(badge);
   if (title) card.append(element("p", title));
-  if (reason) card.append(element("p", reason));
 
   const metrics = element("dl");
   metrics.className = "result-metrics";
   for (const [label, value] of [
-    ["Score", `${number.format(verdict.score)} / 100`],
+    ["Overall score", `${number.format(verdict.score)} / 100`],
     ["Confidence", percent.format(verdict.confidence)],
     ["Stability", verdict.stability === "STABLE" ? "Stable" : "Borderline"],
   ]) {
@@ -98,7 +137,29 @@ function verdictCard(verdict, evidence, reason, title, challengeable = false, re
     metric.append(element("dt", label), element("dd", value));
     metrics.append(metric);
   }
+  if (verdict.weakest_dimension !== undefined) {
+    const metric = element("div");
+    metric.append(element("dt", "Weakest dimension"), element("dd",
+      verdict.weakest_dimension ? dimensionLabels[verdict.weakest_dimension] : "None flagged"));
+    metrics.append(metric);
+  }
   card.append(metrics);
+  card.append(element("h4", "Why this verdict"), element("p", decisionReason(verdict, reason)));
+  if (verdict.sensitivity) {
+    const { runs, flipped, flips } = verdict.sensitivity;
+    const sensitivity = element("details");
+    sensitivity.append(element("summary", "Sensitivity check"));
+    sensitivity.append(element("p", runs
+      ? `${flipped} of ${runs} tested changes flipped the verdict.`
+      : "A hard gate failed, so the engine did not vary the weights or scores."));
+    if (flips.length) {
+      sensitivity.open = verdict.stability === "BORDERLINE";
+      const changes = element("ul");
+      changes.append(...flips.map((flip) => element("li", sensitivityChange(flip))));
+      sensitivity.append(changes);
+    }
+    card.append(sensitivity);
+  }
 
   const gates = element("ul");
   gates.className = "result-list";
@@ -113,7 +174,7 @@ function verdictCard(verdict, evidence, reason, title, challengeable = false, re
     if (explanation) item.append(element("p", explanation));
     gates.append(item);
   }
-  card.append(element("h4", "Gates"), gates);
+  card.append(element("h4", "Hard gates"), gates);
 
   const scores = element("ul");
   scores.className = "result-list";
@@ -167,7 +228,9 @@ function candidateList(candidates, evidence, reviews) {
     item.append(element("strong", `${candidate.rank}. ${candidate.title}`));
     if (candidate.summary !== candidate.title) item.append(element("p", candidate.summary));
     if (candidate.verdict && candidate.score !== null) {
-      item.append(element("p", `${verdictLabels[candidate.verdict]} · ${number.format(candidate.score)} / 100`));
+      const score = element("p", `${verdictLabels[candidate.verdict]} · ${number.format(candidate.score)} / 100`);
+      score.className = "rank-score";
+      item.append(score);
     }
     item.append(element("p", candidate.reason));
     if (candidate.evidence_ids.length) item.append(citations(candidate.evidence_ids, evidence));
@@ -209,16 +272,29 @@ export function showResult(container, run) {
       options.append(element("h3", "What would make this GO?"));
       const revised = element("textarea");
       revised.id = "revised-idea";
-      revised.value = candidate?.summary ?? "";
+      revised.defaultValue = candidate?.summary ?? "";
       revised.setAttribute("aria-label", "Revised idea");
       revised.setAttribute("required", "");
       revised.setAttribute("minlength", "3");
+      revised.maxLength = 10000;
       options.append(element("p", "Revise the idea, then apply a proposed change. The engine will check the available evidence again."), revised);
+      const hours = element("input");
+      hours.id = "revised-build-hours";
+      hours.type = "number";
+      hours.min = "0.1";
+      hours.max = "100000";
+      hours.step = "any";
+      const hoursLabel = element("label", "Revised build hours (optional)");
+      hoursLabel.append(hours);
+      options.append(hoursLabel);
       for (const [index, proposal] of verdict.what_would_make_go.entries()) {
         const button = element("button", `Revise using: ${proposal.change}`);
         button.type = "button";
         button.dataset.proposalIndex = String(index);
-        options.append(button);
+        const action = element("div");
+        action.className = "actions";
+        action.append(button);
+        options.append(action);
       }
       contents.push(options);
     }

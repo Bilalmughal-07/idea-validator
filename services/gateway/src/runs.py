@@ -382,7 +382,10 @@ class RunLifecycle:
             or verdict is None
             or previous.next_run_id is not None
             or application.proposal_index >= len(verdict.what_would_make_go)
-            or application.revised_idea == request.idea
+            or (
+                application.revised_idea == request.idea
+                and application.estimated_build_hours in {None, request.estimated_build_hours}
+            )
         ):
             raise RevisionConflict
         new_run_id = f"run_{uuid4().hex}"
@@ -391,8 +394,21 @@ class RunLifecycle:
                 "idea": application.revised_idea,
                 "idea_card_id": verdict.idea_id,
                 "version": verdict.version + 1,
+                "estimated_build_hours": application.estimated_build_hours
+                if application.estimated_build_hours is not None else request.estimated_build_hours,
             }
         )
+        change = verdict.what_would_make_go[application.proposal_index].change
+        if (
+            application.revised_idea == request.idea
+            and application.estimated_build_hours is not None
+        ):
+            child = self._revise_build_estimate(previous, revised, new_run_id, change)
+            if self.repository.add_revision(parent, child) is None:
+                raise RevisionConflict
+            return RunStartedResponse(
+                run_id=new_run_id, kind=RunKind.VALIDATE, status=RunStatus.COMPLETED,
+            )
         child = RunData(
             request=revised,
             snapshot=RunStatusResponse(
@@ -400,7 +416,7 @@ class RunLifecycle:
                 kind=RunKind.VALIDATE,
                 status=RunStatus.QUEUED,
                 parent_run_id=run_id,
-                applied_change=verdict.what_would_make_go[application.proposal_index].change,
+                applied_change=change,
                 owner_id=previous.snapshot.owner_id,
             ),
         )
@@ -408,6 +424,54 @@ class RunLifecycle:
         if created is None:
             raise RevisionConflict
         return RunStartedResponse(run_id=new_run_id, kind=RunKind.VALIDATE)
+
+    def _revise_build_estimate(
+        self, parent: RunData, revised: ValidateRequest, run_id: str, change: str,
+    ) -> RunData:
+        snapshot = parent.snapshot
+        if snapshot.result is None or snapshot.verdict is None:
+            raise RevisionConflict
+        original = parent.verdict_inputs.get(snapshot.verdict.idea_id)
+        if original is None or revised.estimated_build_hours is None:
+            raise RevisionConflict
+        updated = original.model_copy(update={
+            "run_id": run_id, "version": revised.version,
+            "estimated_build_hours": revised.estimated_build_hours,
+        })
+        verdict = self._pipeline.dependencies.verdict_engine.evaluate(updated)
+        reason = _insufficient_evidence_reason(verdict)
+        candidates = [
+            candidate.model_copy(update={
+                "verdict_details": verdict, "verdict": verdict.verdict, "score": verdict.score,
+                "reason": reason or verdict.gate_explanations["feasibility"],
+            })
+            for candidate in snapshot.result.candidates
+        ]
+        trace = TraceRecorder(run_id)
+        trace.record(
+            agent="verdict", kind=TraceKind.DECISION,
+            input={"estimated_build_hours": revised.estimated_build_hours},
+            output={"verdict": verdict.verdict.value, "reused_steps": ["retrieval", "scoring"]},
+            model=verdict.versions["engine"],
+        )
+        event = RunEvent(
+            sequence=1, run_id=run_id, kind=RunEventKind.RUN_COMPLETED,
+            agent="verdict", message="Reused evidence and scores. Rechecked the build estimate.",
+        )
+        return RunData(
+            request=revised,
+            snapshot=RunStatusResponse(
+                run_id=run_id, kind=RunKind.VALIDATE, status=RunStatus.COMPLETED,
+                owner_id=snapshot.owner_id, parent_run_id=snapshot.run_id, applied_change=change,
+                events=[event], verdict=verdict, challenge_reviews=snapshot.challenge_reviews,
+                result=snapshot.result.model_copy(update={
+                    "verdict": verdict, "candidates": candidates, "reason": reason,
+                }),
+            ),
+            verdict_inputs={verdict.idea_id: updated},
+            trace=tuple(trace.records),
+            clarification=parent.clarification,
+        )
 
     @staticmethod
     def _transition(

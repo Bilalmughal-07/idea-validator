@@ -1,5 +1,20 @@
 # Session Handoff
 
+## Local rubric rehearsal
+
+- `feat/hanan/workspace-onboarding` contains the account workspace, actionable errors, gateway
+  rate limiting and runtime API prefix, Redis verdict cache, verdict gates and estimate-only
+  revision, coverage notes in both workflows, and stored trace details.
+- The isolated Compose preview passed `scripts/smoke_rubric_preview.py`. Python passed 201 tests,
+  frontend passed 14, and Ruff, mypy, and the frontend bundle passed. Calico staging remained
+  available on the previously delivered release.
+- The local release configuration assigns eleven application images to eleven deployments, and
+  the dedicated Tool Gateway image built and passed readiness. A separate controlled preview run
+  successfully used Groq after the primary endpoint failed.
+- `docs/evidence/RUBRIC_WALKTHROUGH.md` maps all rubric rows and identifies what still requires
+  delivery, a live demo, or both students. Keep this later rehearsal separate from the submitted
+  revision and retain it locally as requested.
+
 ## Bilal staging acceptance follow-up, 2026-12-06
 
 - Separate branch `devops/bilal/live-staging-acceptance`, based on staging PR #114.

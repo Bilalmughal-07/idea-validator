@@ -2,6 +2,20 @@
   "$comment": "Generated from WhatIfApplication; contract version contracts-v1.",
   "additionalProperties": false,
   "properties": {
+    "estimated_build_hours": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Build Hours"
+    },
     "proposal_index": {
       "minimum": 0,
       "title": "Proposal Index",

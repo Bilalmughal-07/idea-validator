@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from schemas import (
     ChallengeAdjustment,
     ClaimReview,
+    GateResult,
     ObjectionApplication,
     RunKind,
     ValidateRequest,
@@ -74,6 +75,33 @@ def test_what_if_creates_a_persisted_version_and_rechecks_evidence(
     assert lifecycle.status(first.run_id) == original
     assert [snapshot.verdict.version for snapshot in lifecycle.versions(revised.run_id) or []
             if snapshot.verdict] == [1, 2]
+
+
+def test_estimate_only_what_if_reuses_retrieval_and_scores(tmp_path: Path) -> None:
+    engine = build_engine(f"sqlite:///{(tmp_path / 'estimate.db').as_posix()}")
+    init_database(engine)
+    lifecycle = RunLifecycle(
+        SqlRunRepository(build_session_factory(engine)), pipeline(StaticProvider()),
+    )
+    original = lifecycle.start(RunKind.VALIDATE, ValidateRequest(
+        profile=profile(), idea="Study planner for part-time students", estimated_build_hours=300,
+    ))
+    first = lifecycle.status(original.run_id)
+    assert first is not None and first.verdict is not None
+    assert first.verdict.gates.feasibility == GateResult.FAIL
+    second = lifecycle.apply_what_if(original.run_id, WhatIfApplication(
+        proposal_index=0, revised_idea="Study planner for part-time students",
+        estimated_build_hours=12,
+    ))
+    assert second is not None
+    revised = lifecycle.status(second.run_id)
+    assert revised is not None and revised.verdict is not None
+    assert revised.verdict.version == 2
+    assert revised.verdict.gates.feasibility == GateResult.PASS
+    assert revised.verdict.scores == first.verdict.scores
+    trace = lifecycle.trace(second.run_id)
+    assert trace and len(trace) == 1
+    assert trace[0].output["reused_steps"] == ["retrieval", "scoring"]
 
 
 def test_parallel_revisions_create_one_child(lifecycle: RunLifecycle) -> None:

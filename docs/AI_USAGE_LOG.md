@@ -73,3 +73,11 @@ and used actual test runs, logs, and runtime captures as evidence.
 | 2026-12-06 | Codex | Explain Jenkins, Kubernetes isolation, and verdict and model evaluation | Checked the explanation against the PDFs, Jenkinsfile, and live staging setup | Keep the architecture and delivery description accurate |
 | 2026-12-06 | Codex | Audit the merged dev branch and map the remaining gaps | Checked findings against code, CI outcomes, and deployment records before prioritising work | Distinguish implemented features from runtime and submission evidence |
 | 2026-12-06 | Codex | Assemble evaluation results, screenshots, and report text | Preserved actual run outcomes, commit references, and image provenance. Hanan verified the 60 M10 scoring drafts | Make the evidence reproducible and keep human reviews attributable |
+
+## Later local rehearsal
+
+Codex read the supplied rubric, checked it against the repository and archived runs, and helped
+implement the workspace and verification fixes documented in `docs/evidence/RUBRIC_WALKTHROUGH.md`.
+Verification included Python and frontend tests, a local Docker run, and read-only Kubernetes
+checks. This entry records AI-assisted work and executed checks. The rehearsal is local and separate
+from the earlier submitted artifacts.

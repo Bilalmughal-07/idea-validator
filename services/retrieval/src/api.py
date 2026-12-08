@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from .corpus import CorpusIndex
 from .hybrid import RetrievalFilters
+from .trends import TrendAnalyzer
 
 app = FastAPI(title="Idea Validator Retrieval Service", version="m6-m7@v1")
 CORPUS_INPUT_PATH = Path(
@@ -71,6 +72,7 @@ class SearchResponse(BaseModel):
     results: list[EvidenceResponse]
     count: int
     index: IndexStatus
+    coverage_gaps: list[str] = Field(default_factory=list)
 
 
 @app.get("/health")
@@ -130,6 +132,9 @@ def search(request: SearchRequest) -> SearchResponse:
         results=results,
         count=len(results),
         index=IndexStatus(**corpus_index.status()),
+        coverage_gaps=TrendAnalyzer().coverage_gaps(
+            list(retriever.store.cards.values()), request.query,
+        ),
     )
 
 

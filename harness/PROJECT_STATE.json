@@ -1,5 +1,17 @@
 {
   "project": "idea-validator",
+  "local_rubric_rehearsal": {
+    "branch": "feat/hanan/workspace-onboarding",
+    "delivered_main_baseline": "a7a36dd0a1e62a7ef36e8fc823ad1c9f38317b96",
+    "walkthrough": "docs/evidence/RUBRIC_WALKTHROUGH.md",
+    "preview_smoke": "scripts/smoke_rubric_preview.py",
+    "preview_scorer": "deterministic baseline",
+    "hosted_fallback_evidence": "docs/evidence/RUBRIC_LOCAL_HOSTED_FALLBACK.json",
+    "distinct_application_images": 11,
+    "python_tests_passed": 201,
+    "frontend_tests_passed": 14,
+    "local_only": true
+  },
   "post_merge_delivery_2026_12_06": {
     "jenkins_job": "idea-validator-staging",
     "build": 16,

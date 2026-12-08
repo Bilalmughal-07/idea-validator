@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import os
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
 from schemas import DimensionName, DimensionScore
 
+from .prompts import LOCAL_DIMENSION_PROMPT
 from .scorer import ScoringRequest, ScoringResponse
 
+_token_usage: ContextVar[list[int] | None] = ContextVar("local_scorer_token_usage", default=None)
 
 class LocalScorerError(RuntimeError):
     """The local fine-tuned model could not produce a safe response."""
@@ -161,6 +164,18 @@ class LocalFineTunedBackend:
         self._batch = os.getenv("M10_BATCH_DIMENSIONS", "0") == "1"
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
+        usage = [0, 0]
+        token = _token_usage.set(usage)
+        try:
+            response = self._score_dimensions(request)
+        finally:
+            _token_usage.reset(token)
+        return response.model_copy(update={
+            "prompt_version": LOCAL_DIMENSION_PROMPT[0],
+            "tokens_in": usage[0], "tokens_out": usage[1],
+        })
+
+    def _score_dimensions(self, request: ScoringRequest) -> ScoringResponse:
         scores: list[DimensionScore] = []
         dimensions = list(DimensionName) if request.evidence else []
         initial: list[str | None] = [None] * len(dimensions)
@@ -190,11 +205,7 @@ class LocalFineTunedBackend:
             "idea": request.idea[:400], "dimension": dimension.value,
             "evidence": evidence.quote[:240], "evidence_ids": ids,
         }
-        prompt = (
-            "<|user|>Return JSON only. Score the requested dimension from 0 to 5 and cite only "
-            "the supplied evidence IDs.\n"
-            f"{json.dumps(payload, sort_keys=True)}\n<|assistant|>"
-        )
+        prompt = f"{LOCAL_DIMENSION_PROMPT[1]}{json.dumps(payload, sort_keys=True)}\n<|assistant|>"
         return prompt, ids
 
     def _dimension_score(
@@ -241,9 +252,19 @@ class LocalFineTunedBackend:
                 tokenizer=self._tokenizer,
             )
         prompt_length = inputs["input_ids"].shape[1]
+        generated = output[:, prompt_length:]
+        usage = _token_usage.get()
+        if usage is not None:
+            usage[0] += int(inputs["attention_mask"].sum().item())
+            for row in generated.tolist():
+                pad = self._tokenizer.pad_token_id
+                count = row.index(pad) if pad in row else len(row)
+                if count < len(row) and pad == self._tokenizer.eos_token_id:
+                    count += 1
+                usage[1] += count
         return [
             str(value) for value in self._tokenizer.batch_decode(
-                output[:, prompt_length:], skip_special_tokens=True,
+                generated, skip_special_tokens=True,
             )
         ]
 

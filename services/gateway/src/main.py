@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import re
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from time import monotonic
 from typing import Any
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, status
-from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.middleware.base import RequestResponseEndpoint
 
 from schemas import (
     ApprovalRequest,
@@ -55,6 +58,7 @@ from services.gateway.src.profile import (
     ProfileGatewayError,
     default_profile_client,
 )
+from services.gateway.src.rate_limit import WriteRateLimit
 from services.gateway.src.runs import ApprovalConflict, RunLifecycle, default_run_lifecycle
 
 SERVICE_VERSION = "0.1.0"
@@ -73,6 +77,39 @@ profile_client: ProfileClient = default_profile_client()
 _guardrails_url = os.getenv("GUARDRAILS_URL", "").strip()
 guardrails: GuardrailsClient | None = GuardrailsClient(_guardrails_url) if _guardrails_url else None
 app = FastAPI(title="Idea Validator Gateway", version=SERVICE_VERSION)
+write_rate_limit = WriteRateLimit(
+    auth_limit=int(os.getenv("GATEWAY_AUTH_REQUEST_LIMIT", "12")),
+    write_limit=int(os.getenv("GATEWAY_WRITE_REQUEST_LIMIT", "30")),
+    window_seconds=int(os.getenv("GATEWAY_RATE_WINDOW_SECONDS", "60")),
+)
+
+
+@app.middleware("http")
+async def limit_public_writes(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        peer = request.client.host if request.client else "unknown"
+        retry_after = write_rate_limit.retry_after(peer, auth=request.url.path.startswith("/auth/"))
+        if retry_after is not None:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "gateway rate limit reached"},
+                headers={"Retry-After": str(retry_after)},
+            )
+    return await call_next(request)
+
+
+@app.get("/ui/runtime-config.js", include_in_schema=False)
+def runtime_ui_config() -> Response:
+    prefix = os.getenv("PUBLIC_API_PREFIX", "").rstrip("/")
+    if prefix and not re.fullmatch(r"(?:/[A-Za-z0-9_-]+)+", prefix):
+        prefix = ""
+    return Response(
+        f"globalThis.ideaValidatorConfig = {json.dumps({'apiPrefix': prefix})};",
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 WEB_ROOT = Path(__file__).resolve().parents[3] / "web"
 if WEB_ROOT.exists():
     app.mount("/ui", StaticFiles(directory=WEB_ROOT, html=True), name="ui")
@@ -192,9 +229,13 @@ def _authenticated_owner(authorization: str | None, profile_user_id: str) -> str
 
 
 def _start(kind: RunKind, request: RunRequest, tasks: BackgroundTasks) -> RunStartedResponse:
-    raw_text = request.idea if isinstance(request, ValidateRequest) else request.niche
-    if raw_text:
-        _check_user_text(raw_text)
+    details = (
+        (request.idea, request.risk_blocker, request.duplicate_product)
+        if isinstance(request, ValidateRequest) else (request.niche,)
+    )
+    for raw_text in details:
+        if raw_text:
+            _check_user_text(raw_text)
     if request.live_events and isinstance(runs, RunLifecycle):
         started = runs.enqueue(kind, request)
         tasks.add_task(runs.execute_queued, started.run_id)
@@ -425,7 +466,12 @@ async def _live_events(initial: RunStatusResponse, cursor: int) -> AsyncIterator
 
 
 @app.get("/runs/{run_id}/trace")
-def get_run_trace(run_id: str) -> list[dict[str, Any]]:
+def get_run_trace(
+    run_id: str, authorization: str | None = Header(default=None),
+) -> list[dict[str, Any]]:
+    run = get_run(run_id)
+    if run.owner_id is not None and _authenticated_owner(authorization, run.owner_id) is None:
+        raise HTTPException(status_code=401, detail="authentication required")
     trace = observability.trace(run_id)
     if trace is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="run not found")
@@ -472,6 +518,7 @@ def apply_what_if(
     current = get_run(run_id)
     if current.owner_id is None or current.owner_id != owner.user_id:
         raise HTTPException(status_code=403, detail="run does not belong to the user")
+    _check_user_text(application.revised_idea)
     try:
         started = runs.apply_what_if(run_id, application)
     except RevisionConflict as exc:

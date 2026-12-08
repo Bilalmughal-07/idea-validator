@@ -102,6 +102,20 @@ def test_evidence_gate_abstains_before_score() -> None:
     assert result.sensitivity.runs == 0
 
 
+def test_gate_policy_applies_configured_evidence_and_duplicate_cutoffs() -> None:
+    thresholds = VerdictThresholds(
+        min_evidence_sources=4, min_evidence_platforms=3, duplicate_min_differentiation=4,
+    )
+    thin = VerdictEngine().evaluate(make_request(thresholds=thresholds))
+    assert thin.verdict == VerdictLabel.INSUFFICIENT_EVIDENCE
+    assert "4 independent sources across at least 3 platforms" in thin.what_would_make_go[0].change
+    duplicate = VerdictEngine().evaluate(make_request(
+        thresholds=thresholds, evidence_platforms=3, same_user_duplicate=True,
+    ))
+    assert duplicate.gates.duplicate.value == "fail"
+    assert duplicate.what_would_make_go[0].change.endswith("reaches 4.")
+
+
 def test_feasibility_gate_returns_no_go() -> None:
     result = VerdictEngine().evaluate(make_request(estimated_build_hours=241))
     assert result.verdict == VerdictLabel.NO_GO

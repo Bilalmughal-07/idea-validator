@@ -254,11 +254,16 @@ class VerdictThresholds(StrictModel):
     t_no: float = Field(default=50, ge=0, le=100)
     floor: float = Field(default=1.5, ge=0, le=5)
     min_confidence: float = Field(default=0.5, ge=0, le=1)
+    min_evidence_sources: int = Field(default=3, ge=1, le=5)
+    min_evidence_platforms: int = Field(default=2, ge=1, le=5)
+    duplicate_min_differentiation: float = Field(default=3.0, ge=0, le=5)
 
     @model_validator(mode="after")
     def thresholds_must_be_ordered(self) -> Self:
         if self.t_no > self.t_go:
             raise ValueError("t_no must not exceed t_go")
+        if self.min_evidence_platforms > self.min_evidence_sources:
+            raise ValueError("min_evidence_platforms must not exceed min_evidence_sources")
         return self
 
 
@@ -351,6 +356,9 @@ class DiscoverRequest(StrictModel):
 class ValidateRequest(StrictModel):
     profile: StudentProfile
     idea: str = Field(min_length=3, max_length=10_000)
+    estimated_build_hours: float | None = Field(default=None, gt=0, le=100_000)
+    risk_blocker: str | None = Field(default=None, min_length=3, max_length=500)
+    duplicate_product: str | None = Field(default=None, min_length=2, max_length=200)
     idea_card_id: str | None = Field(default=None, max_length=128)
     version: int = Field(default=1, ge=1)
     owner_id: str | None = Field(default=None, max_length=128)
@@ -370,6 +378,7 @@ class ClarificationAnswer(StrictModel):
 class WhatIfApplication(StrictModel):
     proposal_index: int = Field(ge=0)
     revised_idea: str = Field(min_length=3, max_length=10_000)
+    estimated_build_hours: float | None = Field(default=None, gt=0, le=100_000)
 
 
 class HealthResponse(StrictModel):

@@ -39,10 +39,13 @@ from schemas import (
     VerdictWeights,
 )
 from services.agentops.src.tracing import TraceRecorder
+from services.collection.src.policy import REDACTED_INSTRUCTION
 from services.gateway.src.internal import AgentsClient, DebateRequest, VerdictClient
+from services.gateway.src.verdict_cache import VerdictCache
+from services.profile.src.cache import RedisCache, VersionedCache
 from services.scoring.src.backends import BackendResult, ModelRouter, RemoteScorerBackend
 from services.scoring.src.scorer import ScoringRequest
-from services.verdict.src.engine import MIN_EVIDENCE_PLATFORMS, MIN_EVIDENCE_SOURCES, VerdictEngine
+from services.verdict.src.engine import VerdictEngine
 
 HTTP_URL = TypeAdapter(HttpUrl)
 
@@ -89,7 +92,13 @@ class RetrievalHTTPProvider:
         self.timeout_seconds = timeout_seconds
 
     def search(self, query: str, *, top_k: int = 5) -> list[EvidenceItem]:
-        payload = json.dumps({"query": query, "top_k": top_k}).encode("utf-8")
+        evidence, _ = self.search_with_coverage(query, top_k=top_k)
+        return evidence
+
+    def search_with_coverage(
+        self, query: str, *, top_k: int = 5,
+    ) -> tuple[list[EvidenceItem], list[str]]:
+        payload = json.dumps({"query": query[:500], "top_k": top_k}).encode("utf-8")
         request = Request(
             f"{self.base_url}/search",
             data=payload,
@@ -105,7 +114,10 @@ class RetrievalHTTPProvider:
         results = body.get("results")
         if not isinstance(results, list):
             raise RetrievalHTTPError("retrieval response has no results list")
-        return [_evidence_from_retrieval(item) for item in results[:top_k]]
+        coverage = body.get("coverage_gaps", [])
+        if not isinstance(coverage, list) or not all(isinstance(tag, str) for tag in coverage):
+            raise RetrievalHTTPError("retrieval response has invalid coverage")
+        return [_evidence_from_retrieval(item) for item in results[:top_k]], coverage
 
 
 @dataclass(frozen=True)
@@ -115,7 +127,9 @@ class PipelineDependencies:
     verdict_engine: VerdictBoundary
     estimated_build_hours: float = 24.0
     verdict_thresholds: VerdictThresholds = field(default_factory=VerdictThresholds)
+    goal_weights: dict[Goal, VerdictWeights] = field(default_factory=GOAL_WEIGHTS.copy)
     agents: AgentsClient | None = None
+    verdict_cache: VerdictCache | None = None
 
 
 class ScoringBoundary(Protocol):
@@ -142,7 +156,11 @@ def default_dependencies() -> PipelineDependencies:
     scoring_url = os.getenv("SCORING_SERVICE_URL", "").strip()
     verdict_url = os.getenv("VERDICT_SERVICE_URL", "").strip()
     thresholds = os.getenv("VERDICT_THRESHOLDS_JSON", "{}")
+    configured_weights = TypeAdapter(dict[Goal, VerdictWeights]).validate_json(
+        os.getenv("VERDICT_GOAL_WEIGHTS_JSON", "{}"),
+    )
     agents_url = os.getenv("AGENTS_SERVICE_URL", "").strip()
+    redis_url = os.getenv("VERDICT_CACHE_REDIS_URL", "").strip()
     provider: EvidenceProvider = (
         RetrievalHTTPProvider(retrieval_url) if retrieval_url else EmptyEvidenceProvider()
     )
@@ -158,7 +176,9 @@ def default_dependencies() -> PipelineDependencies:
         verdict_engine=VerdictClient(verdict_url) if verdict_url else VerdictEngine(),
         estimated_build_hours=float(os.getenv("DEFAULT_BUILD_HOURS", "24")),
         verdict_thresholds=VerdictThresholds.model_validate_json(thresholds),
+        goal_weights=GOAL_WEIGHTS | configured_weights,
         agents=AgentsClient(agents_url) if agents_url else None,
+        verdict_cache=VerdictCache(VersionedCache(RedisCache(redis_url))) if redis_url else None,
     )
 
 
@@ -181,11 +201,16 @@ class GatewayPipeline:
         query = _query_for(kind, request)
         if on_tool is not None:
             on_tool("retrieval", "search_kb")
-        evidence = self._search(query, trace=trace)
+        evidence, gaps = self._search_with_coverage(query, trace=trace)
+        seen_gaps = ", ".join(gap.replace("_", " ") for gap in gaps)
+        gap_note = (
+            f"The recent corpus has no dated cards tagged {seen_gaps}. "
+            "Confirm this niche with additional sources."
+        ) if gaps else ""
         if isinstance(request, ValidateRequest):
             ideas = [request.idea]
         else:
-            ideas = _candidate_hypotheses(query, evidence)
+            ideas = _candidate_hypotheses(query, evidence, gap_note=gap_note)
 
         if not evidence or not ideas:
             if trace is not None:
@@ -202,8 +227,8 @@ class GatewayPipeline:
                 evidence=evidence,
                 reason=(
                     "No citable retrieval evidence was available; the workflow abstained without "
-                    "inventing scores or ideas."
-                ),
+                    f"inventing scores or ideas. {gap_note}"
+                ).strip(),
             )
 
         candidates: list[CandidateResult] = []
@@ -252,8 +277,13 @@ class GatewayPipeline:
                             for dimension in scoring_result.response.abstained_dimensions
                         ],
                         "fallback_used": scoring_result.fallback_used,
+                        "fallback_reason": scoring_result.response.fallback_reason,
+                        "rubric_versions": scoring_result.response.rubric_versions,
+                        "prompt_version": scoring_result.response.prompt_version,
                     },
                     model=scoring_result.backend,
+                    tokens_in=scoring_result.response.tokens_in,
+                    tokens_out=scoring_result.response.tokens_out,
                     latency_ms=round((monotonic() - started) * 1000),
                     cache_hit=False,
                 )
@@ -280,12 +310,30 @@ class GatewayPipeline:
                     profile=request.profile,
                     scores=scoring_result.response.scores,
                     evidence=evidence,
-                    estimated_build_hours=self.dependencies.estimated_build_hours,
+                    estimated_build_hours=(
+                        request.estimated_build_hours or self.dependencies.estimated_build_hours
+                        if isinstance(request, ValidateRequest)
+                        else self.dependencies.estimated_build_hours
+                    ),
                     thresholds=self.dependencies.verdict_thresholds,
+                    weights=self.dependencies.goal_weights[request.profile.goal],
+                    risk_blocker=(
+                        request.risk_blocker if isinstance(request, ValidateRequest) else None
+                    ),
+                    duplicate_product=(
+                        request.duplicate_product if isinstance(request, ValidateRequest) else None
+                    ),
             )
             if on_verdict_input is not None:
                 on_verdict_input(verdict_input)
-            verdict = self.dependencies.verdict_engine.evaluate(verdict_input)
+            cache = self.dependencies.verdict_cache
+            cache_key = cache.key(verdict_input) if cache else None
+            verdict = cache.read(cache_key, verdict_input) if cache and cache_key else None
+            cache_hit = verdict is not None
+            if verdict is None:
+                verdict = self.dependencies.verdict_engine.evaluate(verdict_input)
+                if cache and cache_key:
+                    cache.write(cache_key, verdict)
             if trace is not None:
                 trace.record(
                     agent="verdict",
@@ -298,6 +346,7 @@ class GatewayPipeline:
                         "gates": verdict.gates.model_dump(mode="json"),
                     },
                     model=verdict.versions["engine"],
+                    cache_hit=cache_hit,
                 )
             candidates.append(
                 CandidateResult(
@@ -324,6 +373,11 @@ class GatewayPipeline:
         ranked = [idea.model_copy(update={"rank": rank}) for rank, idea in enumerate(candidates, 1)]
         best = ranked[0]
         backend_name, fallback_used = backend_by_idea[best.idea_id]
+        reason = (
+            _insufficient_evidence_reason(best.verdict_details)
+            if best.verdict_details is not None
+            else "The scorer abstained for every candidate."
+        )
         return RunResult(
             outcome="completed" if best.verdict_details is not None else "insufficient_evidence",
             query=query,
@@ -332,11 +386,7 @@ class GatewayPipeline:
             verdict=best.verdict_details,
             backend=backend_name,
             fallback_used=fallback_used,
-            reason=(
-                _insufficient_evidence_reason(best.verdict_details)
-                if best.verdict_details is not None
-                else "The scorer abstained for every candidate."
-            ),
+            reason=" ".join(filter(None, (reason, gap_note))) or None,
         )
 
     def _debate(
@@ -344,7 +394,8 @@ class GatewayPipeline:
         trace: TraceRecorder | None, on_tool: Callable[[str, str], None] | None,
     ) -> bool:
         agents = self.dependencies.agents
-        if agents is None or len(evidence) < MIN_EVIDENCE_SOURCES:
+        min_sources = self.dependencies.verdict_thresholds.min_evidence_sources
+        if agents is None or len(evidence) < min_sources:
             return True  # M11 explains thin evidence using the same gate as Validate.
         statement = _compact_excerpt(claim.quote, 160)
         if not statement:
@@ -366,20 +417,41 @@ class GatewayPipeline:
             )
         return result.status == "ACCEPTED"
 
-    def _search(self, query: str, *, trace: TraceRecorder | None = None) -> list[EvidenceItem]:
+    def _search_with_coverage(
+        self, query: str, *, trace: TraceRecorder | None = None,
+    ) -> tuple[list[EvidenceItem], list[str]]:
         started = monotonic()
         try:
-            evidence = self.dependencies.evidence_provider.search(query, top_k=5)
+            provider = self.dependencies.evidence_provider
+            if isinstance(provider, RetrievalHTTPProvider):
+                evidence, gaps = provider.search_with_coverage(query, top_k=5)
+            else:
+                evidence, gaps = provider.search(query, top_k=5), []
             if trace is not None:
                 trace.record(
                     agent="retrieval",
                     kind=TraceKind.TOOL_CALL,
                     tool="search_kb",
                     input={"query": query, "top_k": 5},
-                    output={"evidence_ids": [item.evidence_id for item in evidence]},
+                    output={
+                        "evidence_ids": [item.evidence_id for item in evidence],
+                        "coverage_gaps": gaps,
+                    },
                     latency_ms=round((monotonic() - started) * 1000),
                 )
-            return evidence
+                redacted = [
+                    item.evidence_id for item in evidence if REDACTED_INSTRUCTION in item.quote
+                ]
+                if redacted:
+                    trace.record(
+                        agent="guardrails", kind=TraceKind.DECISION,
+                        input={"source": "retrieval"},
+                        output={
+                            "action": "removed_untrusted_instruction",
+                            "evidence_ids": redacted,
+                        },
+                    )
+            return evidence, gaps
         except (RetrievalHTTPError, KeyError, TypeError, ValueError):
             if trace is not None:
                 trace.record(
@@ -391,7 +463,7 @@ class GatewayPipeline:
                     error="retrieval service is unavailable",
                     latency_ms=round((monotonic() - started) * 1000),
                 )
-            return []
+            return [], []
 
 
 def _query_for(kind: RunKind, request: DiscoverRequest | ValidateRequest) -> str:
@@ -400,11 +472,14 @@ def _query_for(kind: RunKind, request: DiscoverRequest | ValidateRequest) -> str
     return request.niche or ", ".join(request.profile.interests) or "student product problems"
 
 
-def _candidate_hypotheses(query: str, evidence: Sequence[EvidenceItem]) -> list[str]:
+def _candidate_hypotheses(
+    query: str, evidence: Sequence[EvidenceItem], *, gap_note: str = "",
+) -> list[str]:
     return [
         (
             f"Explore a {query} tool around this observation from {item.source}: "
             f"{_compact_excerpt(item.quote, 160)}"
+            + (f" Research to do: {gap_note}" if gap_note else "")
         )
         for item in evidence[:3]
     ]
@@ -447,8 +522,9 @@ def _insufficient_evidence_reason(verdict: Verdict) -> str | None:
         return None
     if verdict.gates.evidence == GateResult.FAIL:
         return (
-            f"Need at least {MIN_EVIDENCE_SOURCES} independent sources across at least "
-            f"{MIN_EVIDENCE_PLATFORMS} platforms. Found {verdict.gate_explanations['evidence']}."
+            f"Need at least {verdict.thresholds.min_evidence_sources} independent sources across "
+            f"at least {verdict.thresholds.min_evidence_platforms} platforms. "
+            f"Found {verdict.gate_explanations['evidence']}."
         )
     return f"Score confidence is below the required {verdict.thresholds.min_confidence:g}."
 
@@ -463,6 +539,9 @@ def _verdict_request(
     evidence: Sequence[EvidenceItem],
     estimated_build_hours: float,
     thresholds: VerdictThresholds,
+    weights: VerdictWeights,
+    risk_blocker: str | None = None,
+    duplicate_product: str | None = None,
 ) -> VerdictRequest:
     cited_ids = {evidence_id for score in scores for evidence_id in score.evidence_ids}
     platform_by_url: dict[str, str] = {}
@@ -477,11 +556,14 @@ def _verdict_request(
         version=version,
         profile=profile,
         scores=scores,
-        weights=GOAL_WEIGHTS[profile.goal].model_copy(),
+        weights=weights,
         thresholds=thresholds,
         evidence_sources=len(platform_by_url),
         evidence_platforms=len(set(platform_by_url.values())),
         estimated_build_hours=estimated_build_hours,
+        risk_blocker=risk_blocker,
+        duplicate_product=duplicate_product,
+        same_user_duplicate=duplicate_product is not None,
     )
 
 

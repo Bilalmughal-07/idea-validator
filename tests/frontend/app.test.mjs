@@ -3,11 +3,25 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { JSDOM } from "jsdom";
+import { friendlyError, RequestError } from "../../web/errors.js";
 
 const indexHtml = await readFile(new URL("../../web/index.html", import.meta.url), "utf8");
 const appUrl = new URL("../../web/app.js", import.meta.url);
 
-async function loadApplication(fetchImpl, configure = () => {}) {
+const testAccount = { user_id: "student_42", email: "student@example.com" };
+const testProfile = {
+  user_id: testAccount.user_id, skills: ["Python"], hours_per_week: 10,
+  weeks_available: 12, team_size: 1, compute: "laptop", goal: "portfolio", interests: ["education"],
+};
+
+async function signIn() {
+  document.querySelector("#email").value = testAccount.email;
+  document.querySelector("#password").value = "test-password-2026";
+  document.querySelector('[data-auth="login"]').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function loadApplication(fetchImpl, configure = () => {}, { signedIn = false } = {}) {
   const dom = new JSDOM(indexHtml, { url: "http://localhost/" });
   configure(dom.window);
   const previous = {
@@ -20,12 +34,19 @@ async function loadApplication(fetchImpl, configure = () => {}) {
     document: dom.window.document,
     window: dom.window,
     Event: dom.window.Event,
-    fetch: fetchImpl,
+    fetch: signedIn ? (path, options) => {
+      if (path === "/auth/login") return response({ access_token: "test-token", user: testAccount });
+      if (path === "/profile") return response(testProfile);
+      if (path === "/history") return response([]);
+      return fetchImpl(path, options);
+    } : fetchImpl,
   });
   await import(`${appUrl.href}?test=${crypto.randomUUID()}`);
+  if (signedIn) await signIn();
   return {
     dom,
     restore() {
+      dom.window.close();
       Object.assign(globalThis, previous);
     },
   };
@@ -40,6 +61,106 @@ function response(body, status = 200) {
     },
   };
 }
+
+test("signup opens the workspace and sign-out clears the previous account and late history", async () => {
+  let finishHistory;
+  const pendingHistory = new Promise((resolve) => { finishHistory = resolve; });
+  const calls = [];
+  const app = await loadApplication(async (path) => {
+    calls.push(path);
+    if (path === "/auth/register") return response({ access_token: "test-token", user: testAccount }, 201);
+    if (path === "/history") return pendingHistory;
+    throw new Error(`unexpected request: ${path}`);
+  });
+  try {
+    assert.equal(document.querySelector("#workspace").hidden, true);
+    document.querySelector('[data-kind="discover"]').click();
+    assert.deepEqual(calls, []);
+    document.querySelector("#email").value = testAccount.email;
+    document.querySelector("#password").value = "test-password-2026";
+    document.querySelector('[data-auth="register"]').click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelector("#auth-panel").hidden, true);
+    assert.equal(document.querySelector("#workspace").hidden, false);
+    assert.equal(document.querySelector("#password").value, "");
+    assert.match(document.querySelector("#toast-region").textContent, /Account created/);
+    document.querySelector('[data-kind="discover"]').click();
+    assert.match(document.querySelector("#toast-region").textContent, /Save your student profile/);
+    document.querySelector("#skills").value = "Previous account skill";
+    document.querySelector('[data-auth="logout"]').click();
+    finishHistory(response([{ run_id: "old", kind: "validate", status: "completed" }]));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(document.querySelector("#auth-panel").hidden, false);
+    assert.equal(document.querySelector("#workspace").hidden, true);
+    assert.equal(document.querySelector("#signed-in-user").textContent, "");
+    assert.equal(document.querySelector("#history-list").childElementCount, 0);
+    assert.equal(document.querySelector("#skills").value, "python, research");
+    assert.match(document.querySelector("#toast-region").textContent, /signed out/);
+  } finally {
+    app.restore();
+  }
+});
+
+test("sign-in reports friendly errors and leaves the workspace hidden", async () => {
+  const app = await loadApplication(async (path) => {
+    assert.equal(path, "/auth/login");
+    return response({ detail: "profile service rejected the request" }, 401);
+  });
+  try {
+    await signIn();
+    assert.equal(document.querySelector("#workspace").hidden, true);
+    assert.equal(document.querySelector("#auth-status").textContent, "Signed out");
+    assert.equal(document.querySelector("#toast-region [role=alert]").textContent,
+      "That email or password is incorrect. Check both and try again.");
+  } finally {
+    app.restore();
+  }
+});
+
+test("errors explain rejected fields, stale workflow actions, and connection problems", () => {
+  const invalidProfile = new RequestError(422, [{
+    loc: ["body", "hours_per_week"], type: "less_than_equal", ctx: { le: 168 },
+    input: "private payload", msg: "raw server validation message",
+  }]);
+  assert.equal(friendlyError(invalidProfile, "save your profile"), "Hours per week must be no more than 168.");
+  assert.match(friendlyError(new RequestError(409, "profile service rejected the request"), "create your account"),
+    /email already has an account.*Sign in/);
+  assert.match(friendlyError(new RequestError(409, "run is not waiting for approval"), "approve deep search"),
+    /no longer waiting.*History/);
+  assert.match(friendlyError(new RequestError(503, "run service is unavailable"), "start Discover"),
+    /start Discover.*workflow service.*HTTP 503/);
+  assert.match(friendlyError(new RequestError("network"), "load the run result"),
+    /load the run result.*couldn’t reach.*local app is running/);
+  assert.equal(friendlyError(new RequestError(418, "private server details"), "open the saved run"),
+    "Couldn’t open the saved run. The server rejected the request (HTTP 418). Reload the page and try again.");
+});
+
+test("sidebar navigation keeps forms separate and applies the saved research defaults", async () => {
+  const app = await loadApplication(async (path) => {
+    throw new Error(`unexpected request: ${path}`);
+  }, undefined, { signedIn: true });
+  try {
+    assert.equal(document.querySelector('[aria-current="page"]').textContent, "Dashboard");
+    assert.equal(document.querySelectorAll("[data-panel]:not([hidden])").length, 1);
+    document.querySelector('[data-view="settings"]').click();
+    assert.equal(document.querySelector('[aria-current="page"]').textContent, "Settings");
+    document.querySelector("#default-niche").value = "climate";
+    document.querySelector("#default-deep-search").checked = true;
+    document.querySelector("#settings-form button").click();
+    assert.match(document.querySelector("#settings-status").textContent, /Settings saved/);
+    document.querySelector('[data-view="discover"]').click();
+    assert.equal(document.querySelector("#discover").hidden, false);
+    assert.equal(document.querySelector("#validate").hidden, true);
+    assert.equal(document.querySelector("#niche").value, "climate");
+    assert.equal(document.querySelector("#deep-search").checked, true);
+    document.querySelector('[data-view="validate"]').click();
+    assert.equal(document.querySelector("#discover").hidden, true);
+    assert.equal(document.querySelector("#validate").hidden, false);
+    assert.equal(document.querySelector("#validate-deep-search").checked, true);
+  } finally {
+    app.restore();
+  }
+});
 
 test("deep search shows the approval state and decline does not start a pipeline", async () => {
   const calls = [];
@@ -63,7 +184,7 @@ test("deep search shows the approval state and decline does not start a pipeline
       });
     }
     throw new Error(`unexpected request: ${path}`);
-  });
+  }, undefined, { signedIn: true });
 
   try {
     document.querySelector("#deep-search").checked = true;
@@ -75,6 +196,7 @@ test("deep search shows the approval state and decline does not start a pipeline
     assert.match(document.querySelector("#approval-cost").textContent, /\$0\.05/);
     const discover = calls.find((call) => call.path === "/discover");
     assert.equal(JSON.parse(discover.options.body).deep_search, true);
+    assert.equal(JSON.parse(discover.options.body).niche, null);
 
     document.querySelector('[data-approval="decline"]').click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -125,7 +247,7 @@ test("login loads the saved profile and saving sends only editable fields", asyn
     const { user_id: accountId, ...editable } = saved;
     assert.equal(accountId, account.user_id);
     assert.deepEqual(updates, [{ ...editable, hours_per_week: 16 }]);
-    assert.equal(document.querySelector("#auth-status").textContent, "Profile saved");
+    assert.equal(document.querySelector("#profile-status").textContent, "Profile saved.");
   } finally {
     app.restore();
   }
@@ -141,6 +263,7 @@ test("validation renders the M11 verdict, all gates and six evidence-linked scor
     score: 76,
     confidence: 0.72,
     stability: "BORDERLINE",
+    weakest_dimension: "differentiation",
     gates: { evidence: "fail", feasibility: "pass", risk: "pass", duplicate: "pass" },
     gate_explanations: { evidence: "Found 2 independent sources across 1 platform." },
     weights,
@@ -154,8 +277,11 @@ test("validation renders the M11 verdict, all gates and six evidence-linked scor
     { evidence_id: "ev_valid", source: "Public discussion", url: "https://example.com/thread", quote: "<img src=x>" },
     { evidence_id: "ev_invalid", source: "Untrusted", url: "javascript:void(0)", quote: "Plain text" },
   ];
-  const app = await loadApplication(async (path) => {
-    if (path === "/validate") return response({ run_id: "run_verdict" }, 202);
+  const app = await loadApplication(async (path, options) => {
+    if (path === "/validate") {
+      assert.equal(JSON.parse(options.body).idea, "Study planner for students\n\nA checklist around changing work shifts.");
+      return response({ run_id: "run_verdict" }, 202);
+    }
     if (path === "/runs/run_verdict") {
       return response({
         run_id: "run_verdict", kind: "validate", status: "completed", events: [], verdict,
@@ -163,15 +289,17 @@ test("validation renders the M11 verdict, all gates and six evidence-linked scor
       });
     }
     throw new Error(`unexpected request: ${path}`);
-  });
+  }, undefined, { signedIn: true });
 
   try {
+    document.querySelector("#idea").value = "Study planner for students";
+    document.querySelector("#idea-description").value = "A checklist around changing work shifts.";
     document.querySelector('[data-kind="validate"]').click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     const result = document.querySelector("#result");
     assert.equal(result.querySelector("h3").textContent, "Insufficient evidence");
     assert.deepEqual([...result.querySelectorAll("dd")].map((item) => item.textContent), [
-      "76 / 100", new Intl.NumberFormat(undefined, { style: "percent" }).format(0.72), "Borderline",
+      "76 / 100", new Intl.NumberFormat(undefined, { style: "percent" }).format(0.72), "Borderline", "Differentiation",
     ]);
     assert.ok(result.textContent.includes(reason));
     assert.match(result.querySelector(".gate-fail").closest("li").textContent, /Found 2 independent sources/);
@@ -211,7 +339,7 @@ test("discovery keeps the API candidates and explains abstention without a verdi
       });
     }
     throw new Error(`unexpected request: ${path}`);
-  });
+  }, undefined, { signedIn: true });
 
   try {
     document.querySelector('[data-kind="discover"]').click();
@@ -258,7 +386,7 @@ test("each ranked Discover candidate opens its own verdict and source links", as
       });
     }
     throw new Error(`unexpected request: ${path}`);
-  });
+  }, undefined, { signedIn: true });
 
   try {
     document.querySelector('[data-kind="discover"]').click();
@@ -317,7 +445,7 @@ test("live events show tools and spend before the final run is fetched", async (
         this.readyState = 2;
       }
     };
-  });
+  }, { signedIn: true });
 
   try {
     document.querySelector('[data-kind="discover"]').click();
@@ -327,10 +455,16 @@ test("live events show tools and spend before the final run is fetched", async (
     stream.send("run_event", event);
     stream.send("run_event", event);
     assert.deepEqual(calls, ["/discover"]);
-    assert.equal(document.querySelector("#status").textContent, "running");
+    assert.equal(document.querySelector("#status").textContent, "In progress");
     assert.equal(document.querySelector("#run-spend").textContent, "Spent $0.003");
     assert.equal(document.querySelectorAll("#events li").length, 1);
-    assert.match(document.querySelector("#events li").textContent, /retrieval \/ search_kb/);
+    assert.match(document.querySelector("#events li").textContent, /Evidence researcher · Calling: Search knowledge base/);
+    assert.match(document.querySelector("#current-agent").textContent, /Running now: Evidence researcher/);
+    stream.send("run_event", { ...event, sequence: 5, agent: "scoring", tool: "score" });
+    assert.match(document.querySelector("#events li").textContent, /Completed: Search knowledge base/);
+    document.querySelector('[data-view="run-activity"]').click();
+    assert.ok(document.querySelector("#run-activity #live-run"));
+    assert.match(document.querySelector("#current-agent").textContent, /Rubric scorer/);
 
     stream.send("run_state", { status: "waiting_for_approval", pending_cost_usd: 0.05 });
     assert.equal(document.querySelector("#approval-controls").hidden, false);
@@ -340,7 +474,7 @@ test("live events show tools and spend before the final run is fetched", async (
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.equal(stream.readyState, 2);
     assert.deepEqual(calls, ["/discover", "/runs/run_live"]);
-    assert.equal(document.querySelector("#status").textContent, "completed");
+    assert.equal(document.querySelector("#status").textContent, "Completed");
     assert.equal(document.querySelector("#result h3").textContent, "Insufficient evidence");
   } finally {
     app.restore();
@@ -364,7 +498,7 @@ test("a validation question submits the audience and problem on the same run", a
       });
     }
     throw new Error(`unexpected request: ${path}`);
-  });
+  }, undefined, { signedIn: true });
 
   try {
     document.querySelector("#idea").value = "An app";
@@ -490,6 +624,8 @@ test("saved history compares two scored ideas with all six cited dimensions", as
     };
   };
   const left = snapshot("idea_1", "run_1");
+  const revision = snapshot("idea_1", "run_revision");
+  revision.verdict.version = 2;
   const right = snapshot("idea_2", "run_2");
   const calls = [];
   const app = await loadApplication(async (path, options = {}) => {
@@ -498,14 +634,20 @@ test("saved history compares two scored ideas with all six cited dimensions", as
       return response({ access_token: "test-token", user: { user_id: "student_42", email: "student@example.com" } });
     }
     if (path === "/profile") return response(null, 404);
-    if (path === "/history") return response([left, right]);
+    if (path === "/history") return response([left, revision, right]);
     if (path === "/compare?left=run_1&right=run_2") return response({ left, right });
     throw new Error(`unexpected request: ${path}`);
   });
   try {
-    document.querySelector('[data-auth="login"]').click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.equal(document.querySelectorAll("#history-list li").length, 2);
+    await signIn();
+    assert.equal(document.querySelectorAll("#history-list li").length, 3);
+    assert.equal(document.querySelectorAll("#ideas-list li").length, 2);
+    assert.match(document.querySelector("#ideas-list li").textContent, /Version 2/);
+    assert.equal(document.querySelector("#compare-right").value, "run_2");
+    document.querySelector("#compare-right").value = "run_revision";
+    document.querySelector("#compare-ideas").click();
+    assert.match(document.querySelector("#compare-status").textContent, /Two versions of the same idea/);
+    assert.ok(!calls.some(({ path }) => path.startsWith("/compare?")));
     document.querySelector("#compare-left").value = "run_1";
     document.querySelector("#compare-right").value = "run_2";
     document.querySelector("#compare-ideas").click();
@@ -562,7 +704,7 @@ test("supported objection creates and displays a new M11 verdict version", async
     if (path === "/auth/login") {
       return response({ access_token: "test-token", user: { user_id: "student_42", email: "student@example.com" } });
     }
-    if (path === "/profile") return response(null, 404);
+    if (path === "/profile") return response(testProfile);
     if (path === "/history") return response([run, revisedRun]);
     if (path === "/validate") return response({ run_id: "run_challenge" }, 202);
     if (path === "/runs/run_challenge") return response(run);
@@ -577,8 +719,8 @@ test("supported objection creates and displays a new M11 verdict version", async
     throw new Error(`unexpected request: ${path}`);
   });
   try {
-    document.querySelector('[data-auth="login"]').click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await signIn();
+    document.querySelector("#idea").value = "Study planner for students";
     document.querySelector('[data-kind="validate"]').click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     document.querySelector(".challenge-objection").value = "Customers report a painful problem";

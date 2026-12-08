@@ -22,9 +22,6 @@ from schemas import (
 )
 from schemas.models import SensitivityReport
 
-MIN_EVIDENCE_SOURCES = 3
-MIN_EVIDENCE_PLATFORMS = 2
-
 FIRST_FIVE = (
     DimensionName.DEMAND_PAIN,
     DimensionName.COMPETITION,
@@ -105,8 +102,8 @@ class VerdictEngine:
     def _gates(request: VerdictRequest, scores: tuple[DimensionScore, ...]) -> VerdictGates:
         evidence = (
             GateResult.PASS
-            if request.evidence_sources >= MIN_EVIDENCE_SOURCES
-            and request.evidence_platforms >= MIN_EVIDENCE_PLATFORMS
+            if request.evidence_sources >= request.thresholds.min_evidence_sources
+            and request.evidence_platforms >= request.thresholds.min_evidence_platforms
             else GateResult.FAIL
         )
         available_hours = (
@@ -123,7 +120,8 @@ class VerdictEngine:
         )
         duplicate = (
             GateResult.FAIL
-            if request.same_user_duplicate and differentiation < 3
+            if request.same_user_duplicate
+            and differentiation < request.thresholds.duplicate_min_differentiation
             else GateResult.PASS
         )
         return VerdictGates(
@@ -220,7 +218,7 @@ class VerdictEngine:
                 weights = self._move_weight(request.weights, dimension, direction)
                 variant_request = request.model_copy(update={"weights": weights})
                 variant = self._decide(variant_request, scores, gates)
-                variants.append((f"weight:{dimension.value}:{direction:+d}20%", variant.verdict))
+                variants.append((f"weight:{dimension.value}:{direction * 20:+d}%", variant.verdict))
         least_confident = min(scores, key=lambda score: score.confidence).dimension
         for direction in (-1, 1):
             changed = tuple(
@@ -291,15 +289,17 @@ class VerdictEngine:
             ]
 
         if gates.evidence == GateResult.FAIL:
+            min_sources = request.thresholds.min_evidence_sources
+            min_platforms = request.thresholds.min_evidence_platforms
             candidate_request = request.model_copy(
                 update={
-                    "evidence_sources": max(MIN_EVIDENCE_SOURCES, request.evidence_sources),
-                    "evidence_platforms": max(MIN_EVIDENCE_PLATFORMS, request.evidence_platforms),
+                    "evidence_sources": max(min_sources, request.evidence_sources),
+                    "evidence_platforms": max(min_platforms, request.evidence_platforms),
                 }
             )
             return proposal(
-                f"Add at least {MIN_EVIDENCE_SOURCES} independent sources across at least "
-                f"{MIN_EVIDENCE_PLATFORMS} platforms.",
+                f"Add at least {min_sources} independent sources across at least "
+                f"{min_platforms} platforms.",
                 candidate_request,
                 scores,
             )
@@ -325,10 +325,11 @@ class VerdictEngine:
                 scores,
             )
         if gates.duplicate == GateResult.FAIL:
+            cutoff = request.thresholds.duplicate_min_differentiation
             changed = tuple(
                 score.model_copy(
                     update={
-                        "score": max(3.0, score.score)
+                        "score": max(cutoff, score.score)
                         if score.dimension == DimensionName.DIFFERENTIATION
                         else score.score
                     }
@@ -336,7 +337,8 @@ class VerdictEngine:
                 for score in scores
             )
             return proposal(
-                "Differentiate the product for the same user until Differentiation reaches 3.",
+                "Differentiate the product for the same user until Differentiation "
+                f"reaches {cutoff:g}.",
                 request,
                 changed,
             )
