@@ -1,5 +1,12 @@
 {
   "project": "idea-validator",
+  "local_kubernetes_launcher": {
+    "script": "scripts/start_local_kubernetes.ps1",
+    "context": "kind-iv-calico-stage",
+    "expected_primary_backend": "fine-tuned-lora@m10",
+    "default_port": 18080,
+    "verified_existing_and_fresh_forwards": true
+  },
   "local_rubric_rehearsal": {
     "branch": "feat/hanan/workspace-onboarding",
     "delivered_main_baseline": "a7a36dd0a1e62a7ef36e8fc823ad1c9f38317b96",

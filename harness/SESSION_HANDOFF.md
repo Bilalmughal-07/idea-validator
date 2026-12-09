@@ -1,5 +1,12 @@
 # Session Handoff
 
+## Local Kubernetes launcher
+
+- Run `./scripts/start_local_kubernetes.ps1` from PowerShell after restarting Windows. It uses
+  the saved local kind cluster, verifies `fine-tuned-lora@m10`, and opens the application.
+- Verified the launcher in Windows PowerShell with the existing port 18080 forward and a
+  temporary fresh port-forward. It preserves the cluster, volumes, and deployed images.
+
 ## Local workspace sidebar
 
 - The top-right Sidebar button opens and closes the slide-out navigation. The drawer starts

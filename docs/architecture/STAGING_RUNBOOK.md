@@ -1,5 +1,18 @@
 # Staging architecture and acceptance
 
+## Resume the local fine-tuned deployment after a Windows restart
+
+From the repository root in PowerShell, run:
+
+```powershell
+.\scripts\start_local_kubernetes.ps1
+```
+
+The launcher uses the existing `iv-calico-stage` cluster, its saved kubeconfig next to the
+checkout, and the loopback registry. It waits for the fine-tuned scorer, gateway and ingress,
+then opens [Idea Validator](http://127.0.0.1:18080/ui/). Use `-NoBrowser` for a terminal-only
+check or `-Port 18081` to choose another port.
+
 ## Browser entry and model delivery
 
 After creating the application namespace, install the pinned staging Ingress controller
