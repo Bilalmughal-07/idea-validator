@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 from uuid import uuid4
 
 import httpx
@@ -18,24 +19,26 @@ def require(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
-def smoke(base_url: str, niche: str) -> dict[str, int | float | str]:
+def smoke(
+    base_url: str, niche: str, *, api_prefix: str = "", require_m10: bool = False,
+) -> dict[str, int | float | str]:
     credentials = {
         "email": f"smoke-{uuid4().hex}@example.com",
         "password": f"Disposable-{uuid4().hex}",
     }
     timeout = float(os.getenv("ORCHESTRATION_TIMEOUT_SECONDS", "15")) + 5
     with httpx.Client(base_url=base_url, timeout=timeout, follow_redirects=True) as client:
-        client.get("/ready").raise_for_status()
+        client.get(f"{api_prefix}/ready").raise_for_status()
         ui = client.get("/").raise_for_status()
         require(ui.url.path == "/ui/" and "Idea Validator" in ui.text, "UI did not load")
         client.get("/ui/app.js").raise_for_status()
         client.get("/ui/styles.css").raise_for_status()
 
         registered = TokenResponse.model_validate(
-            client.post("/auth/register", json=credentials).raise_for_status().json()
+            client.post(f"{api_prefix}/auth/register", json=credentials).raise_for_status().json()
         )
         logged_in = TokenResponse.model_validate(
-            client.post("/auth/login", json=credentials).raise_for_status().json()
+            client.post(f"{api_prefix}/auth/login", json=credentials).raise_for_status().json()
         )
         require(
             registered.user.user_id == logged_in.user.user_id, "Login returned a different user"
@@ -51,23 +54,27 @@ def smoke(base_url: str, niche: str) -> dict[str, int | float | str]:
             "interests": [niche],
         }
         saved = StudentProfile.model_validate(
-            client.put("/profile", json=settings).raise_for_status().json()
+            client.put(f"{api_prefix}/profile", json=settings).raise_for_status().json()
         )
-        profile = StudentProfile.model_validate(client.get("/profile").raise_for_status().json())
+        profile = StudentProfile.model_validate(
+            client.get(f"{api_prefix}/profile").raise_for_status().json()
+        )
         require(saved == profile, "The profile readback differs from the saved profile")
         require(profile.hours_per_week == 12, "The saved profile has the wrong weekly hours")
 
         payload = {"profile": profile.model_dump(mode="json"), "niche": niche, "deep_search": True}
         started = RunStartedResponse.model_validate(
-            client.post("/discover", json=payload).raise_for_status().json()
+            client.post(f"{api_prefix}/discover", json=payload).raise_for_status().json()
         )
-        run_path = f"/runs/{started.run_id}"
+        run_path = f"{api_prefix}/runs/{started.run_id}"
         waiting = RunStatusResponse.model_validate(client.get(run_path).raise_for_status().json())
         require(waiting.status == RunStatus.WAITING_FOR_APPROVAL, "Run did not pause for approval")
         require(waiting.result is None and waiting.spent_usd == 0, "Run executed before approval")
         require(waiting.pending_cost_usd == 0.05, "Approval estimate was missing or incorrect")
+        discover_started = monotonic()
         approved = client.post(f"{run_path}/approve", json={"decision": "approve"})
         complete = RunStatusResponse.model_validate(approved.raise_for_status().json())
+        discover_seconds = round(monotonic() - discover_started, 2)
         require(complete.status == RunStatus.COMPLETED, "Approved run did not complete")
         result, verdict = complete.result, complete.verdict
         if result is None or verdict is None:
@@ -88,22 +95,75 @@ def smoke(base_url: str, niche: str) -> dict[str, int | float | str]:
             {"retrieval", "scoring", "verdict"} <= {record["agent"] for record in trace},
             "Trace is missing a pipeline stage",
         )
-        return {
+        report: dict[str, str | int | float] = {
             "verdict": verdict.verdict.value,
             "scores": len(verdict.scores),
             "evidence_items": len(citations),
             "trace_records": len(trace),
             "approved_estimate_usd": waiting.pending_cost_usd,
+            "discover_seconds": discover_seconds,
         }
+        if require_m10:
+            report["discover_backend"] = require_primary_scores(complete, trace)
+            validate_started = monotonic()
+            validation = RunStartedResponse.model_validate(
+                client.post(
+                    f"{api_prefix}/validate",
+                    json={
+                        "profile": profile.model_dump(mode="json"),
+                        "idea": "Help part-time students plan study around changing work shifts.",
+                    },
+                ).raise_for_status().json()
+            )
+            validate_path = f"{api_prefix}/runs/{validation.run_id}"
+            validated = RunStatusResponse.model_validate(
+                client.get(validate_path).raise_for_status().json()
+            )
+            require(validated.status == RunStatus.COMPLETED, "Validate did not complete")
+            validation_trace = client.get(f"{validate_path}/trace").raise_for_status().json()
+            report["validate_backend"] = require_primary_scores(validated, validation_trace)
+            report["validate_seconds"] = round(monotonic() - validate_started, 2)
+        return report
+
+
+def require_primary_scores(
+    run: RunStatusResponse, trace: list[dict[str, object]],
+) -> str:
+    result, verdict = run.result, run.verdict
+    if result is None or verdict is None or len(verdict.scores) != 6:
+        raise RuntimeError(f"{run.kind.value} did not return six scores")
+    citations = {item.evidence_id for item in result.evidence}
+    require(
+        all(
+            score.evidence_ids and set(score.evidence_ids) <= citations
+            for score in verdict.scores
+        ),
+        f"{run.kind.value} returned a score without valid evidence",
+    )
+    primary = "fine-tuned-lora@m10"
+    require(
+        result.backend == primary and not result.fallback_used,
+        f"{run.kind.value} used {result.backend} instead of {primary}",
+    )
+    scoring_steps = [record for record in trace if record.get("agent") == "scoring"]
+    require(
+        bool(scoring_steps) and all(record.get("model") == primary for record in scoring_steps),
+        f"{run.kind.value} used a fallback in its scoring trace",
+    )
+    return primary
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", required=True, help="URL of an isolated test gateway")
     parser.add_argument("--niche", default="education")
+    parser.add_argument("--api-prefix", default="", choices=("", "/api"))
+    parser.add_argument("--require-m10", action="store_true")
     parser.add_argument("--replica-url", help="URL of a second gateway and orchestration client")
     args = parser.parse_args()
-    print(json.dumps(smoke(args.base_url, args.niche), sort_keys=True))
+    print(json.dumps(smoke(
+        args.base_url, args.niche, api_prefix=args.api_prefix, require_m10=args.require_m10,
+    ), sort_keys=True))
     if args.replica_url:
         print(json.dumps(verify_replica_consistency(args.base_url, args.replica_url)))
         print(json.dumps(verify_live_approval_stream(args.base_url, args.replica_url)))

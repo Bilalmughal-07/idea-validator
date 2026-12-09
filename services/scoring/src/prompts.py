@@ -5,6 +5,7 @@ LOCAL_DIMENSION_PROMPT = (
     "<|user|>Return JSON only. Score the requested dimension from 0 to 5 and cite only "
     "the supplied evidence IDs.\n",
 )
+LOCAL_SCORE_CHOICE_VERSION = "m10-local-score-choice@v1"
 HOSTED_DIMENSIONS_PROMPT = (
     "m10-hosted-dimensions@v1",
     "Output scores keyed by the requested dimensions. Each dimension "

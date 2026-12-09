@@ -10,10 +10,11 @@ from typing import Any
 
 from schemas import DimensionName, DimensionScore
 
-from .prompts import LOCAL_DIMENSION_PROMPT
+from .prompts import LOCAL_DIMENSION_PROMPT, LOCAL_SCORE_CHOICE_VERSION
 from .scorer import ScoringRequest, ScoringResponse
 
 _token_usage: ContextVar[list[int] | None] = ContextVar("local_scorer_token_usage", default=None)
+
 
 class LocalScorerError(RuntimeError):
     """The local fine-tuned model could not produce a safe response."""
@@ -87,6 +88,21 @@ def build_prompt(request: ScoringRequest) -> str:
     )
 
 
+def _quantize_cpu_feed_forward(module: Any, torch: Any) -> int:
+    """Quantize Llama's feed-forward projections and preserve attention and output precision."""
+    converted = 0
+    for name, child in list(module.named_children()):
+        if name in {"gate_proj", "up_proj", "down_proj"} and isinstance(child, torch.nn.Linear):
+            child.float()
+            child.qconfig = torch.ao.quantization.per_channel_dynamic_qconfig
+            quantized = torch.ao.nn.quantized.dynamic.Linear.from_float(child)
+            setattr(module, name, quantized)
+            converted += 1
+        else:
+            converted += _quantize_cpu_feed_forward(child, torch)
+    return converted
+
+
 class LocalFineTunedBackend:
     """Load a merged model or adapter and retry invalid output exactly once."""
 
@@ -124,8 +140,18 @@ class LocalFineTunedBackend:
             )
         load_kwargs: dict[str, Any] = {"torch_dtype": dtype}
         quantization = os.getenv("M10_QUANTIZATION", "").strip().lower()
-        if quantization not in {"", "4bit"}:
-            raise LocalScorerError("M10_QUANTIZATION must be empty or 4bit")
+        if quantization not in {"", "4bit", "cpu-int8"}:
+            raise LocalScorerError("M10_QUANTIZATION must be empty, 4bit, or cpu-int8")
+        requested_device = os.getenv("M10_TORCH_DEVICE", "auto").strip().lower()
+        if requested_device == "auto":
+            use_cuda = torch.cuda.is_available() and quantization != "cpu-int8"
+            requested_device = "cuda" if use_cuda else "cpu"
+        if requested_device == "cuda" and not torch.cuda.is_available():
+            raise LocalScorerError("M10_TORCH_DEVICE=cuda but CUDA is unavailable")
+        if requested_device not in {"cpu", "cuda"}:
+            raise LocalScorerError("M10_TORCH_DEVICE must be auto, cpu, or cuda")
+        if quantization == "cpu-int8" and requested_device != "cpu":
+            raise LocalScorerError("M10_QUANTIZATION=cpu-int8 requires the CPU device")
         if quantization == "4bit":
             if not torch.cuda.is_available():
                 raise LocalScorerError("M10_QUANTIZATION=4bit requires CUDA")
@@ -149,19 +175,20 @@ class LocalFineTunedBackend:
             from peft import PeftModel
 
             model = PeftModel.from_pretrained(model, str(path))
-        requested_device = os.getenv("M10_TORCH_DEVICE", "auto").strip().lower()
-        if requested_device == "auto":
-            requested_device = "cuda" if torch.cuda.is_available() else "cpu"
-        if requested_device == "cuda" and not torch.cuda.is_available():
-            raise LocalScorerError("M10_TORCH_DEVICE=cuda but CUDA is unavailable")
-        if requested_device not in {"cpu", "cuda"}:
-            raise LocalScorerError("M10_TORCH_DEVICE must be auto, cpu, or cuda")
         self._device = torch.device(requested_device)
-        if quantization != "4bit":
+        if quantization == "cpu-int8":
+            if model_source == base_model:
+                model = model.merge_and_unload()
+            if _quantize_cpu_feed_forward(model, torch) == 0:
+                raise LocalScorerError("the M10 model has no supported CPU INT8 projections")
+            # Dynamic INT8 linear layers take FP32 activations.
+            model.float()
+        elif quantization != "4bit":
             model = model.to(self._device)
         self._model = model.eval()
         self._max_new_tokens = max_new_tokens
         self._batch = os.getenv("M10_BATCH_DIMENSIONS", "0") == "1"
+        self._bounded_cpu_scores = quantization == "cpu-int8"
 
     def score(self, request: ScoringRequest) -> ScoringResponse:
         usage = [0, 0]
@@ -170,28 +197,90 @@ class LocalFineTunedBackend:
             response = self._score_dimensions(request)
         finally:
             _token_usage.reset(token)
+        prompt_version = (
+            LOCAL_SCORE_CHOICE_VERSION
+            if getattr(self, "_bounded_cpu_scores", False) else LOCAL_DIMENSION_PROMPT[0]
+        )
         return response.model_copy(update={
-            "prompt_version": LOCAL_DIMENSION_PROMPT[0],
+            "prompt_version": prompt_version,
             "tokens_in": usage[0], "tokens_out": usage[1],
         })
 
     def _score_dimensions(self, request: ScoringRequest) -> ScoringResponse:
         scores: list[DimensionScore] = []
         dimensions = list(DimensionName) if request.evidence else []
-        initial: list[str | None] = [None] * len(dimensions)
-        if dimensions and getattr(self, "_batch", False):
-            initial = list(self._generate_many([
-                self._dimension_prompt(request, dimension, index)[0]
-                for index, dimension in enumerate(dimensions)
-            ]))
-        for index, (dimension, raw) in enumerate(zip(dimensions, initial, strict=True)):
-            scores.append(self._dimension_score(request, dimension, index, initial_raw=raw))
+        if dimensions and getattr(self, "_bounded_cpu_scores", False):
+            scores = self._choose_bounded_scores(request, dimensions)
+        else:
+            initial: list[str | None] = [None] * len(dimensions)
+            if dimensions and getattr(self, "_batch", False):
+                initial = list(self._generate_many([
+                    self._dimension_prompt(request, dimension, index)[0]
+                    for index, dimension in enumerate(dimensions)
+                ]))
+            for index, (dimension, raw) in enumerate(zip(dimensions, initial, strict=True)):
+                scores.append(self._dimension_score(request, dimension, index, initial_raw=raw))
         return ScoringResponse(
             idea_id=request.idea_id, run_id=request.run_id, scores=scores,
             abstained_dimensions=[] if scores else list(DimensionName),
             abstention_reason=None if scores else "No citable evidence supplied.",
             rubric_versions={"m10-lora": request.rubric_version}, backend=self.name,
         )
+
+    def _choose_bounded_scores(
+        self, request: ScoringRequest, dimensions: list[DimensionName],
+    ) -> list[DimensionScore]:
+        """Read the checkpoint's next-token preference for each of the six legal scores."""
+        prefixes: list[list[int]] = []
+        options: list[list[int]] = []
+        citations: list[list[str]] = []
+        for index, dimension in enumerate(dimensions):
+            prompt, ids = self._dimension_prompt(request, dimension, index)
+            answer_prefix = json.dumps(
+                {
+                    "confidence": 0.5, "dimension": dimension.value, "evidence_ids": ids,
+                    "reason": "Evidence-backed rubric score.",
+                },
+                sort_keys=True,
+            )[:-1] + ', "score":'
+            variants = self._tokenizer(
+                [f"{prompt}{answer_prefix} {score}.0}}" for score in range(6)]
+            )["input_ids"]
+            for position, tokens in enumerate(zip(*variants, strict=False)):
+                if len(set(tokens)) == 1:
+                    continue
+                decoded = [self._tokenizer.decode([token]).strip() for token in tokens]
+                if decoded != [str(score) for score in range(6)]:
+                    raise LocalScorerError("the M10 tokenizer cannot isolate the score digits")
+                prefixes.append(variants[0][:position])
+                options.append(list(tokens))
+                citations.append(ids)
+                break
+            else:
+                raise LocalScorerError("the M10 tokenizer did not produce distinct score digits")
+
+        inputs = self._tokenizer.pad({"input_ids": prefixes}, padding=True, return_tensors="pt")
+        inputs = {key: value.to(self._device) for key, value in inputs.items()}
+        with self._torch.inference_mode():
+            logits = self._model(**inputs, use_cache=False, logits_to_keep=1).logits[:, -1, :]
+            token_ids = self._torch.tensor(options, device=self._device)
+            probabilities = logits.gather(1, token_ids).float().softmax(dim=1)
+            confidence, scores = probabilities.max(dim=1)
+        usage = _token_usage.get()
+        if usage is not None:
+            usage[0] += int(inputs["attention_mask"].sum().item())
+            usage[1] += len(dimensions)
+        return [
+            DimensionScore(
+                dimension=dimension, score=float(score), confidence=round(float(certainty), 4),
+                evidence_ids=ids, features={},
+                reason=f"The fine-tuned scorer selected {score}/5 for the cited evidence.",
+                rubric_version=request.rubric_version, model=self.name,
+            )
+            for dimension, score, certainty, ids in zip(
+                dimensions, scores.tolist(), confidence.tolist(), citations, strict=True,
+            )
+        ]
 
     @staticmethod
     def _dimension_prompt(

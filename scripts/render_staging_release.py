@@ -41,6 +41,11 @@ def render_release(
             continue
         if kind == "Deployment" and name in APPLICATIONS:
             spec = document["spec"]["template"]["spec"]
+            if with_m10 and name == "scoring":
+                # A small kind node cannot schedule two full model pods during a rollout.
+                document["spec"]["strategy"]["rollingUpdate"] = {
+                    "maxSurge": 0, "maxUnavailable": 1,
+                }
             deployments.append(document)
         elif kind == "CronJob":
             document["spec"]["suspend"] = False
@@ -59,9 +64,13 @@ def render_release(
             container["image"] = f"{registry}/{service}:{commit}"
             if with_m10 and kind == "Deployment" and name == "scoring":
                 container["resources"] = {
-                    "requests": {"cpu": "1000m", "memory": "3Gi"},
-                    "limits": {"cpu": "3", "memory": "5Gi"},
+                    "requests": {"cpu": "1000m", "memory": "2Gi"},
+                    "limits": {"cpu": "3", "memory": "3400Mi"},
                 }
+                container.setdefault("env", []).extend((
+                    {"name": "M10_MODEL_PATH", "value": "/models/merged"},
+                    {"name": "M10_REQUIRE_PRIMARY", "value": "1"},
+                ))
             if kind == "Deployment":
                 seen_services.add(service)
 

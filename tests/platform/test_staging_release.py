@@ -34,6 +34,18 @@ def test_render_deployments_and_schedules_with_the_published_sha() -> None:
     assert any(document["kind"] == "Secret" for document in source)
 
 
+def test_render_model_release_replaces_one_scorer_without_a_surge() -> None:
+    config, deployments, _ = render_release(load_manifests(), REGISTRY, COMMIT, with_m10=True)
+    scorer = next(item for item in deployments if item["metadata"]["name"] == "scoring")
+    assert scorer["spec"]["strategy"]["rollingUpdate"] == {"maxSurge": 0, "maxUnavailable": 1}
+    container = scorer["spec"]["template"]["spec"]["containers"][0]
+    serving_env = {item["name"]: item.get("value") for item in container["env"]}
+    assert serving_env["M10_MODEL_PATH"] == "/models/merged"
+    assert serving_env["M10_REQUIRE_PRIMARY"] == "1"
+    config_map = next(item for item in config if item["kind"] == "ConfigMap")
+    assert config_map["data"]["SCORING_TIMEOUT_SECONDS"] == "150"
+
+
 def test_reject_unpublished_application_images() -> None:
     source = load_manifests()
     gateway = next(

@@ -22,8 +22,9 @@ USER app
 EXPOSE 8000
 ENV PYTHONPATH=/app
 ENV M10_MODEL_PATH=/models/merged M10_REQUIRE_PRIMARY=1 HF_HUB_OFFLINE=1 \
-    M10_TORCH_DEVICE=cpu M10_TORCH_DTYPE=float16 M10_MAX_NEW_TOKENS=96 \
-    OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TOKENIZERS_PARALLELISM=false M10_BATCH_DIMENSIONS=1
+    M10_TORCH_DEVICE=cpu M10_TORCH_DTYPE=float16 M10_QUANTIZATION=cpu-int8 \
+    M10_MAX_NEW_TOKENS=96 OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 \
+    TOKENIZERS_PARALLELISM=false M10_BATCH_DIMENSIONS=1
 COPY --from=m10-model --chown=app:app / /models/merged/
 RUN python -c 'import json,pathlib; from safetensors import safe_open; p=pathlib.Path("/models/merged"); shards=set(json.loads((p/"model.safetensors.index.json").read_text())["weight_map"].values()); assert shards; [list(safe_open(str(p/name), framework="pt").keys()) for name in sorted(shards)]'
 CMD ["uvicorn", "services.scoring.src.api:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -17,6 +17,15 @@ On Docker Desktop, copy the merged directory into the agent's Linux storage and 
 the shard checksums before selecting it. The image build opens each safetensors shard
 before the image is scanned or published.
 
+The CPU scoring image applies per-channel INT8 to the model's feed-forward layers and keeps
+attention and the output layer in FP32. It uses the merged LoRA checkpoint's next-token
+probabilities to choose a score from 0 to 5 for each cited excerpt. Confidence is the model's
+relative probability over those six allowed choices. This bounds inference to one batched
+forward pass per idea. The saved model files stay unchanged. The model deployment replaces
+the scoring pod without a surge so it fits on a single kind node.
+Use the deployer's `--require-m10` flag to check that Discover and Validate both return
+six cited scores from the fine-tuned model, including the scoring steps recorded in their traces.
+
 A local job can verify `dev` through **Build with Parameters** and enable staging and
 registry publication. For the job tracking `main`, configure `IV_AUTO_DELIVER_MAIN=1`,
 `IV_STAGING_REGISTRY` and `IV_STAGING_CORPUS` in its trusted environment, and optionally

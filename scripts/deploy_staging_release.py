@@ -184,7 +184,7 @@ def activate_schedules(cluster: StagingCluster, path: Path) -> None:
 def deploy(
     cluster: StagingCluster, release: Path, niche: str, *,
     state_path: Path | None = None, failure_mode: str = "none",
-    corpus_path: Path | None = None,
+    corpus_path: Path | None = None, require_m10: bool = False,
 ) -> None:
     names = (release / "deployments.txt").read_text(encoding="utf-8").splitlines()
     if not names:
@@ -229,9 +229,10 @@ def deploy(
             cluster.wait(f"deployment/{name}")
         if corpus_path is not None:
             cluster.seed_corpus(corpus_path)
+        model_check = ("--require-m10",) if require_m10 else ()
         cluster.run(
             "exec", "-i", "deployment/gateway", "--", "python", "-",
-            "--base-url", "http://gateway:8000", "--niche", niche,
+            "--base-url", "http://gateway:8000", "--niche", niche, *model_check,
             payload=SMOKE_PATH.read_text(encoding="utf-8"),
             timeout_seconds=550,
         )
@@ -256,6 +257,7 @@ def main() -> None:
     parser.add_argument("--activate-schedules", action="store_true")
     parser.add_argument("--failure-mode", choices=["none", "deploy", "smoke"], default="none")
     parser.add_argument("--corpus", type=Path, help="audited snapshot for an initially empty PVC")
+    parser.add_argument("--require-m10", action="store_true")
     args = parser.parse_args()
     cluster = StagingCluster(args.context)
     if args.rollback and args.activate_schedules:
@@ -270,7 +272,7 @@ def main() -> None:
         deploy(
             cluster, args.release, args.niche,
             state_path=args.state, failure_mode=args.failure_mode,
-            corpus_path=args.corpus,
+            corpus_path=args.corpus, require_m10=args.require_m10,
         )
 
 
